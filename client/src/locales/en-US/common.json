@@ -437,5 +437,14 @@
     "error": "Error verifying code",
     "waitingNote": "This page will update automatically once you are approved",
     "logout": "Sign Out"
+  },
+  "entity": {
+    "active": "ACTIVE",
+    "seeing": "Seeing",
+    "hearing": "Hearing",
+    "speaking": "Speaking",
+    "cameraOff": "Camera Off",
+    "transcript": "Listening",
+    "willActivate": "Camera, mic & voice will activate automatically"
   }
 }

@@ -183,7 +183,7 @@ function autoSelectModel(content: string, hasImage: boolean): string {
     return "qwen/qwen3-coder:free";
   }
 
-  return "deepseek/deepseek-chat-v3-0324:free";
+  return "meta-llama/llama-3.3-70b-instruct:free";
 }
 
 const PROJECTS_BASE = path.join(process.cwd(), "projects");
@@ -465,7 +465,7 @@ export function registerChatRoutes(app: Express): void {
       }
 
       const isAutoMode = !requestedModel || requestedModel === "auto";
-      const model = isAutoMode ? autoSelectModel(content, !!imageData) : requestedModel;
+      let model = isAutoMode ? autoSelectModel(content, !!imageData) : requestedModel;
 
       await chatStorage.createMessage(conversationId, "user", content, "text");
 
@@ -521,7 +521,48 @@ export function registerChatRoutes(app: Express): void {
           requestParams.tool_choice = "auto";
         }
 
-        const response = await openrouter.chat.completions.create(requestParams);
+        let response;
+        let lastErr: any = null;
+        const fallbackModels = [
+          "meta-llama/llama-3.3-70b-instruct:free",
+          "google/gemma-3-27b-it:free",
+          "qwen/qwen3-next-80b-a3b-instruct:free",
+          "nvidia/nemotron-3-nano-30b-a3b:free",
+          "arcee-ai/trinity-mini:free",
+          "stepfun/step-3.5-flash:free",
+        ];
+        const modelsToTry = [model, ...fallbackModels.filter(m => m !== model)];
+
+        for (const tryModel of modelsToTry) {
+          try {
+            requestParams.model = tryModel;
+            response = await openrouter.chat.completions.create(requestParams);
+            if (tryModel !== model) {
+              console.warn(`Model ${model} failed, succeeded with ${tryModel}`);
+              model = tryModel;
+            }
+            break;
+          } catch (modelErr: any) {
+            lastErr = modelErr;
+            const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
+            if (errStatus === 404 || errStatus === 429) {
+              console.warn(`Model ${tryModel} unavailable (${errStatus}), trying next...`);
+              await new Promise(r => setTimeout(r, 500));
+              continue;
+            }
+            throw modelErr;
+          }
+        }
+
+        if (!response) {
+          const errMsg = "All AI models are temporarily busy. Please try again in a moment.";
+          res.write(`data: ${JSON.stringify({ type: "token", content: errMsg })}\n\n`);
+          res.write(`data: ${JSON.stringify({ type: "done" })}\n\n`);
+          fullResponse = errMsg;
+          await chatStorage.createMessage(conversationId, "assistant", fullResponse, "text");
+          res.end();
+          return;
+        }
 
         const choice = response.choices[0];
         if (!choice) break;

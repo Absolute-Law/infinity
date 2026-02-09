@@ -314,6 +314,11 @@
   .ice-particle { animation: ice-particle-orbit 2s ease-in-out infinite; }
   .ice-glow-circle { animation: ice-glow-pulse 3s ease-in-out infinite; }
 
+  @keyframes ice-voice-bar {
+    0% { transform: scaleY(0.3); }
+    100% { transform: scaleY(1); }
+  }
+
   @keyframes neon-flicker {
     0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
       text-shadow:

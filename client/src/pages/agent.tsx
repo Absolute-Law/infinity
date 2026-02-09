@@ -69,6 +69,8 @@ import {
 } from "lucide-react";
 import type { Conversation, Message } from "@shared/schema";
 import { useNotifications } from "@/hooks/use-notifications";
+import { useIceEntity } from "@/hooks/use-ice-entity";
+import { IceEntityOverlay } from "@/components/ice-entity-overlay";
 
 interface AgentModel {
   id: string;
@@ -334,72 +336,59 @@ export default function AgentPage() {
   const [agentStatus, setAgentStatus] = useState<string>("");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showWebcam, setShowWebcam] = useState(false);
-  const [isListening, setIsListening] = useState(false);
+  const [ttsEnabled, setTtsEnabled] = useState(true);
+  const [entityStarted, setEntityStarted] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const webcamVideoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const recognitionRef = useRef<any>(null);
+  const webcamStreamRef = useRef<MediaStream | null>(null);
+  const pendingVoiceRef = useRef<string | null>(null);
+  const greetedRef = useRef(false);
 
-  const toggleListening = useCallback(() => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      toast({ title: t("agent.speechNotSupported", "Speech recognition not supported in this browser"), variant: "destructive" });
-      return;
+  const sendMessageRef = useRef<(() => void) | null>(null);
+
+  const handleVoiceInput = useCallback((transcript: string) => {
+    if (isStreaming) return;
+    setInput(transcript);
+    setTimeout(() => {
+      sendMessageRef.current?.();
+    }, 100);
+  }, [isStreaming]);
+
+  const entity = useIceEntity({
+    onVoiceInput: handleVoiceInput,
+  });
+
+  const startEntitySystems = useCallback(async () => {
+    if (entityStarted) return;
+    setEntityStarted(true);
+    await entity.startCamera();
+    entity.startMic();
+
+    if (!greetedRef.current && ttsEnabled) {
+      greetedRef.current = true;
+      setTimeout(() => {
+        const lang = document.documentElement.dir === "rtl" ? "ar" : "en";
+        if (lang === "ar") {
+          entity.speak("مرحبا، أنا ICE. كيانك الذكي. أنا أراك وأسمعك. تكلم وسأنفذ.", "ar-SA");
+        } else {
+          entity.speak("Hello. I am ICE, your intelligent entity. I can see you and hear you. Speak, and I will execute.", "en-US");
+        }
+      }, 1000);
     }
-
-    if (isListening && recognitionRef.current) {
-      recognitionRef.current.stop();
-      setIsListening(false);
-      return;
-    }
-
-    const recognition = new SpeechRecognition();
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.lang = document.documentElement.dir === "rtl" ? "ar-SA" : "en-US";
-
-    recognition.onresult = (event: any) => {
-      let transcript = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        transcript += event.results[i][0].transcript;
-      }
-      if (transcript.trim()) {
-        setInput(prev => {
-          const lastFinal = event.results[event.results.length - 1];
-          if (lastFinal.isFinal) {
-            return prev + (prev ? " " : "") + transcript.trim();
-          }
-          return prev;
-        });
-      }
-    };
-
-    recognition.onerror = () => {
-      setIsListening(false);
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-    };
-
-    recognitionRef.current = recognition;
-    recognition.start();
-    setIsListening(true);
-  }, [isListening, toast, t]);
+  }, [entityStarted, entity, ttsEnabled]);
 
   useEffect(() => {
     return () => {
-      if (recognitionRef.current) {
-        try { recognitionRef.current.stop(); } catch (_) {}
-        recognitionRef.current = null;
+      if (webcamStreamRef.current) {
+        webcamStreamRef.current.getTracks().forEach(t => t.stop());
+        webcamStreamRef.current = null;
       }
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(t => t.stop());
-        streamRef.current = null;
-      }
+      entity.stopCamera();
+      entity.stopMic();
+      entity.stopSpeaking();
     };
   }, []);
 
@@ -455,9 +444,9 @@ export default function AgentPage() {
   const startWebcam = useCallback(async () => {
     try {
       const mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-      streamRef.current = mediaStream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = mediaStream;
+      webcamStreamRef.current = mediaStream;
+      if (webcamVideoRef.current) {
+        webcamVideoRef.current.srcObject = mediaStream;
       }
       setShowWebcam(true);
     } catch {
@@ -466,12 +455,12 @@ export default function AgentPage() {
   }, [toast, t]);
 
   const captureWebcam = useCallback(() => {
-    if (videoRef.current && canvasRef.current) {
+    if (webcamVideoRef.current && canvasRef.current) {
       const ctx = canvasRef.current.getContext("2d");
       if (ctx) {
-        canvasRef.current.width = videoRef.current.videoWidth;
-        canvasRef.current.height = videoRef.current.videoHeight;
-        ctx.drawImage(videoRef.current, 0, 0);
+        canvasRef.current.width = webcamVideoRef.current.videoWidth;
+        canvasRef.current.height = webcamVideoRef.current.videoHeight;
+        ctx.drawImage(webcamVideoRef.current, 0, 0);
         const dataUrl = canvasRef.current.toDataURL("image/jpeg", 0.8);
         setImagePreview(dataUrl);
         stopWebcam();
@@ -480,8 +469,8 @@ export default function AgentPage() {
   }, []);
 
   const stopWebcam = useCallback(() => {
-    streamRef.current?.getTracks().forEach(t => t.stop());
-    streamRef.current = null;
+    webcamStreamRef.current?.getTracks().forEach(t => t.stop());
+    webcamStreamRef.current = null;
     setShowWebcam(false);
   }, []);
 
@@ -489,6 +478,8 @@ export default function AgentPage() {
     if (!input.trim() && !imagePreview) return;
     if (!selectedConversation) return;
     if (isStreaming) return;
+
+    entity.stopSpeaking();
 
     const content = input.trim();
     setInput("");
@@ -552,6 +543,9 @@ export default function AgentPage() {
                     body: accumulated.slice(0, 120) + (accumulated.length > 120 ? "..." : ""),
                     tag: "ice-done",
                   });
+                  if (ttsEnabled && accumulated) {
+                    entity.speak(accumulated);
+                  }
                   break;
                 }
 
@@ -583,10 +577,26 @@ export default function AgentPage() {
     }
   };
 
+  sendMessageRef.current = sendMessage;
+
   const allMessages = activeConversation?.messages || [];
 
   return (
-    <div className="flex h-full" data-testid="agent-page">
+    <div className="relative flex h-full" data-testid="agent-page-wrapper">
+      <IceEntityOverlay
+        isCameraOn={entity.isCameraOn}
+        isMicOn={entity.isMicOn}
+        isSpeaking={entity.isSpeaking}
+        isListening={entity.isListening}
+        currentTranscript={entity.currentTranscript}
+        onToggleCamera={entity.toggleCamera}
+        onToggleMic={entity.toggleMic}
+        onStopSpeaking={entity.stopSpeaking}
+        videoRef={entity.videoRef as React.RefObject<HTMLVideoElement>}
+        isProcessing={isStreaming}
+        agentStatus={agentStatus}
+      />
+      <div className="flex h-full flex-1" data-testid="agent-page">
       <div className="w-72 border-r border-border flex flex-col bg-card/50">
         <div className="p-3 border-b border-border flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -738,16 +748,26 @@ export default function AgentPage() {
                   </Badge>
                 ))}
               </div>
-              <Button
-                size="lg"
-                onClick={() => createConversation.mutate()}
-                disabled={createConversation.isPending}
-                className="gap-2 px-8"
-                data-testid="button-start-conversation"
-              >
-                <Sparkles className="w-4 h-4" />
-                {t("agent.newChat", "New Conversation")}
-              </Button>
+              <div className="flex flex-col items-center gap-3">
+                <Button
+                  size="lg"
+                  onClick={async () => {
+                    await startEntitySystems();
+                    createConversation.mutate();
+                  }}
+                  disabled={createConversation.isPending}
+                  className="gap-2 px-8"
+                  data-testid="button-start-conversation"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {t("agent.newChat", "New Conversation")}
+                </Button>
+                {!entityStarted && (
+                  <p className="text-[11px] text-muted-foreground/60">
+                    {t("entity.willActivate", "Camera, mic & voice will activate automatically")}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         ) : (
@@ -915,13 +935,16 @@ export default function AgentPage() {
                     </Button>
                     <Button
                       size="icon"
-                      variant={isListening ? "default" : "ghost"}
-                      onClick={toggleListening}
+                      variant={entity.isMicOn ? "default" : "ghost"}
+                      onClick={() => {
+                        if (!entityStarted) startEntitySystems();
+                        else entity.toggleMic();
+                      }}
                       disabled={isStreaming}
-                      title={isListening ? t("agent.stopListening", "Stop Listening") : t("agent.startListening", "Voice Input")}
+                      title={entity.isMicOn ? t("agent.stopListening", "Stop Listening") : t("agent.startListening", "Voice Input")}
                       data-testid="button-mic"
                     >
-                      {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                      {entity.isMicOn ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
                     </Button>
                     <Dialog open={showWebcam} onOpenChange={(open) => { if (!open) stopWebcam(); }}>
                       <DialogTrigger asChild>
@@ -942,7 +965,7 @@ export default function AgentPage() {
                         </DialogHeader>
                         <div className="space-y-3">
                           <video
-                            ref={videoRef}
+                            ref={webcamVideoRef}
                             autoPlay
                             playsInline
                             muted
@@ -990,6 +1013,7 @@ export default function AgentPage() {
             </div>
           </>
         )}
+      </div>
       </div>
     </div>
   );

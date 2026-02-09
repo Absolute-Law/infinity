@@ -130,7 +130,18 @@ client/src/components/ - StatusBadge, AppSidebar (with i18n labels + incident co
 - **File system**: Path traversal protection via path.resolve() checks against WORKSPACE root
 - **Voice/camera cleanup**: useEffect cleanup stops recognition and camera stream on component unmount
 
+## ICE Entity (Proactive AI)
+- **Hook**: `client/src/hooks/use-ice-entity.ts` — manages camera stream, continuous speech recognition, text-to-speech
+- **Overlay**: `client/src/components/ice-entity-overlay.tsx` — draggable floating panel with live camera, mic/speaker status, voice bars
+- **Auto-start**: Camera + mic + TTS activate when user starts first conversation
+- **Proactive greeting**: ICE speaks welcome message in detected language on activation
+- **Voice input**: Continuous speech recognition auto-sends transcribed text after 2s silence
+- **TTS responses**: AI responses spoken aloud via Web Speech API (cleanTextForSpeech strips markdown)
+- **Floating overlay**: Draggable, minimizable, hideable panel showing camera feed, status indicators, transcript
+- **States**: minimized pill (drag handle + avatar + status dots), expanded panel (camera + controls), hidden (FAB button)
+
 ## Recent Changes
+- 2026-02-09: ICE Entity system — auto-start camera/mic/TTS on conversation start; proactive AI greeting; continuous voice recognition with auto-send; TTS for AI responses; draggable floating overlay with live camera feed, speaking animation, transcript display; bilingual entity translations
 - 2026-02-09: UX enhancements — quick example prompts grid on Agent page for new users; public Showcase page at /showcase displaying all user projects; browser notification system (use-notifications.ts hook) alerts on task completion when tab is not focused; notification bell toggle in agent header; PWA improvements (offline.html fallback page, 192px icon, improved service worker cache, OG meta tags); bilingual translations for all new features
 - 2026-02-09: Landing page redesign — neural network ↔ `<ICE/>` code tag morphing animation; strengthened shell command safety (regex patterns for chained rm, pipe-to-shell); SQL safety (blocked DROP DATABASE/SCHEMA/GRANT/REVOKE, WHERE required for DELETE/UPDATE); voice/camera cleanup on unmount
 - 2026-02-09: Omnipotent upgrade — expanded from 10 to 24 tools (added web_fetch, http_request, run_sql, edit_file, delete_path, move_rename, copy_path, download_file, install_packages, run_javascript, run_python, file_info, find_files); voice input with speech recognition; per-user project isolation; governance prompt for fully autonomous omnipotent entity; 15 max tool rounds; all-language code support

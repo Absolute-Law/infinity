@@ -1,0 +1,301 @@
+import { useState, useRef, useCallback, useEffect } from "react";
+
+interface UseIceEntityOptions {
+  onVoiceInput?: (transcript: string) => void;
+  autoStart?: boolean;
+  language?: string;
+}
+
+interface UseIceEntityReturn {
+  cameraStream: MediaStream | null;
+  isCameraOn: boolean;
+  isMicOn: boolean;
+  isSpeaking: boolean;
+  isListening: boolean;
+  currentTranscript: string;
+  startCamera: () => Promise<void>;
+  stopCamera: () => void;
+  startMic: () => void;
+  stopMic: () => void;
+  toggleCamera: () => void;
+  toggleMic: () => void;
+  speak: (text: string, lang?: string) => void;
+  stopSpeaking: () => void;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+  permissionsGranted: boolean;
+  requestPermissions: () => Promise<boolean>;
+}
+
+function cleanTextForSpeech(text: string): string {
+  let cleaned = text
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/`[^`]+`/g, (m) => m.slice(1, -1))
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/\*(.*?)\*/g, "$1")
+    .replace(/#{1,6}\s/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[<>{}[\]|\\]/g, "")
+    .replace(/\n{2,}/g, ". ")
+    .replace(/\n/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  if (cleaned.length > 500) {
+    cleaned = cleaned.slice(0, 500);
+    const lastSentence = cleaned.lastIndexOf(".");
+    if (lastSentence > 200) {
+      cleaned = cleaned.slice(0, lastSentence + 1);
+    }
+  }
+
+  return cleaned;
+}
+
+export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityReturn {
+  const { onVoiceInput, language } = options;
+
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [isCameraOn, setIsCameraOn] = useState(false);
+  const [isMicOn, setIsMicOn] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [currentTranscript, setCurrentTranscript] = useState("");
+  const [permissionsGranted, setPermissionsGranted] = useState(false);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recognitionRef = useRef<any>(null);
+  const onVoiceInputRef = useRef(onVoiceInput);
+  const synthRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const micOnRef = useRef(false);
+  const silenceTimerRef = useRef<any>(null);
+
+  useEffect(() => {
+    onVoiceInputRef.current = onVoiceInput;
+  }, [onVoiceInput]);
+
+  const getLang = useCallback(() => {
+    if (language) return language;
+    return document.documentElement.dir === "rtl" ? "ar-SA" : "en-US";
+  }, [language]);
+
+  const startCamera = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
+      });
+      streamRef.current = stream;
+      setCameraStream(stream);
+      setIsCameraOn(true);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch {
+      console.warn("Camera access denied");
+    }
+  }, []);
+
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraStream(null);
+    setIsCameraOn(false);
+  }, []);
+
+  const toggleCamera = useCallback(() => {
+    if (isCameraOn) {
+      stopCamera();
+    } else {
+      startCamera();
+    }
+  }, [isCameraOn, startCamera, stopCamera]);
+
+  const startMic = useCallback(() => {
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch {}
+    }
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = getLang();
+
+    let finalTranscript = "";
+
+    recognition.onresult = (event: any) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (result.isFinal) {
+          finalTranscript += result[0].transcript + " ";
+        } else {
+          interim += result[0].transcript;
+        }
+      }
+
+      setCurrentTranscript(finalTranscript + interim);
+      setIsListening(true);
+
+      if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = setTimeout(() => {
+        const text = finalTranscript.trim();
+        if (text && onVoiceInputRef.current) {
+          onVoiceInputRef.current(text);
+          finalTranscript = "";
+          setCurrentTranscript("");
+        }
+        silenceTimerRef.current = null;
+      }, 2000);
+    };
+
+    recognition.onerror = (e: any) => {
+      if (e.error !== "no-speech" && e.error !== "aborted") {
+        console.warn("Speech recognition error:", e.error);
+      }
+    };
+
+    recognition.onend = () => {
+      if (micOnRef.current && recognitionRef.current) {
+        try {
+          recognition.start();
+        } catch {}
+      } else {
+        setIsListening(false);
+      }
+    };
+
+    recognitionRef.current = recognition;
+    micOnRef.current = true;
+    try {
+      recognition.start();
+      setIsMicOn(true);
+      setIsListening(true);
+    } catch {}
+  }, [getLang]);
+
+  const stopMic = useCallback(() => {
+    micOnRef.current = false;
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch {}
+      recognitionRef.current = null;
+    }
+    setIsMicOn(false);
+    setIsListening(false);
+    setCurrentTranscript("");
+  }, []);
+
+  const toggleMic = useCallback(() => {
+    if (isMicOn) {
+      stopMic();
+    } else {
+      startMic();
+    }
+  }, [isMicOn, startMic, stopMic]);
+
+  const speak = useCallback((text: string, lang?: string) => {
+    if (!("speechSynthesis" in window)) return;
+
+    window.speechSynthesis.cancel();
+
+    const cleaned = cleanTextForSpeech(text);
+    if (!cleaned) return;
+
+    const utterance = new SpeechSynthesisUtterance(cleaned);
+    utterance.lang = lang || getLang();
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+
+    const voices = window.speechSynthesis.getVoices();
+    const targetLang = utterance.lang;
+    const preferredVoice = voices.find(
+      (v) => v.lang.startsWith(targetLang.split("-")[0]) && v.localService
+    ) || voices.find((v) => v.lang.startsWith(targetLang.split("-")[0]));
+    if (preferredVoice) {
+      utterance.voice = preferredVoice;
+    }
+
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+
+    synthRef.current = utterance;
+    window.speechSynthesis.speak(utterance);
+  }, [getLang]);
+
+  const stopSpeaking = useCallback(() => {
+    window.speechSynthesis.cancel();
+    setIsSpeaking(false);
+  }, []);
+
+  const requestPermissions = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+      setPermissionsGranted(true);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      micOnRef.current = false;
+      if (silenceTimerRef.current) {
+        clearTimeout(silenceTimerRef.current);
+        silenceTimerRef.current = null;
+      }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch {}
+        recognitionRef.current = null;
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  return {
+    cameraStream,
+    isCameraOn,
+    isMicOn,
+    isSpeaking,
+    isListening,
+    currentTranscript,
+    startCamera,
+    stopCamera,
+    startMic,
+    stopMic,
+    toggleCamera,
+    toggleMic,
+    speak,
+    stopSpeaking,
+    videoRef,
+    permissionsGranted,
+    requestPermissions,
+  };
+}
