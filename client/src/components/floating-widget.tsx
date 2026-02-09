@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,6 +45,7 @@ interface FloatingWidgetProps {
   visible: boolean;
   onClose: () => void;
   onOpen: () => void;
+  syncConversationId?: number | null;
 }
 
 interface MiniToolCall {
@@ -146,8 +147,9 @@ function MiniMarkdown({ content }: { content: string }) {
   );
 }
 
-export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps) {
+export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }: FloatingWidgetProps) {
   const { t } = useTranslation();
+  const qc = useQueryClient();
   const [minimized, setMinimized] = useState(false);
   const [position, setPosition] = useState({ x: 20, y: 100 });
   const [isDragging, setIsDragging] = useState(false);
@@ -164,10 +166,51 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
   const [avatarState, setAvatarState] = useState<"idle" | "thinking" | "processing" | "success" | "error" | "listening">("idle");
   const widgetRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const lastSyncedIdRef = useRef<number | null>(null);
 
   const { data: models } = useQuery<AgentModel[]>({
     queryKey: ["/api/agent/models"],
   });
+
+  const { data: conversations } = useQuery<Conversation[]>({
+    queryKey: ["/api/conversations"],
+    refetchInterval: 5000,
+  });
+
+  useEffect(() => {
+    if (!visible || isStreaming) return;
+
+    const targetId = syncConversationId || null;
+    let convToLoad: number | null = targetId;
+
+    if (!convToLoad && conversations && conversations.length > 0) {
+      const sorted = [...conversations].sort((a, b) => {
+        const da = new Date((a as any).updatedAt || a.createdAt).getTime();
+        const db = new Date((b as any).updatedAt || b.createdAt).getTime();
+        return db - da;
+      });
+      convToLoad = sorted[0]?.id || null;
+    }
+
+    if (convToLoad && convToLoad !== lastSyncedIdRef.current) {
+      lastSyncedIdRef.current = convToLoad;
+      setConversationId(convToLoad);
+      fetch(`/api/conversations/${convToLoad}`)
+        .then(r => { if (!r.ok) throw new Error("Failed"); return r.json(); })
+        .then(data => {
+          if (data?.messages?.length > 0) {
+            const mapped: MiniMessage[] = data.messages.map((m: any) => ({
+              role: m.role === "user" ? "user" as const : "assistant" as const,
+              content: m.content || "",
+              toolCalls: m.toolCalls,
+              toolResults: m.toolResults,
+            }));
+            setMessages(mapped);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [visible, conversations, isStreaming, syncConversationId]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -309,6 +352,10 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
       setLiveToolCalls([]);
       setLiveToolResults([]);
       setStatus("");
+      qc.invalidateQueries({ queryKey: ["/api/conversations"] });
+      if (conversationId) {
+        qc.invalidateQueries({ queryKey: ["/api/conversations", conversationId] });
+      }
     }
   };
 

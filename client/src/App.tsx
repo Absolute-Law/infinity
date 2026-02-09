@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Switch, Route, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { queryClient } from "./lib/queryClient";
@@ -137,12 +137,30 @@ function UserMenu() {
 
 function AuthenticatedApp() {
   const [location] = useLocation();
-  const [showFloatingWidget, setShowFloatingWidget] = useState(true);
+  const [manualClose, setManualClose] = useState(false);
+  const [tabHidden, setTabHidden] = useState(false);
   const isAgentPage = location === "/" || location === "/agent";
   const style = {
     "--sidebar-width": "16rem",
     "--sidebar-width-icon": "3rem",
   };
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      setTabHidden(document.hidden);
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, []);
+
+  const widgetVisible = manualClose
+    ? false
+    : isAgentPage
+      ? tabHidden
+      : true;
+
+  const handleClose = useCallback(() => setManualClose(true), []);
+  const handleOpen = useCallback(() => setManualClose(false), []);
 
   return (
     <>
@@ -165,13 +183,11 @@ function AuthenticatedApp() {
           </div>
         </div>
       </SidebarProvider>
-      {!isAgentPage && (
-        <FloatingWidget
-          visible={showFloatingWidget}
-          onClose={() => setShowFloatingWidget(false)}
-          onOpen={() => setShowFloatingWidget(true)}
-        />
-      )}
+      <FloatingWidget
+        visible={widgetVisible}
+        onClose={handleClose}
+        onOpen={handleOpen}
+      />
     </>
   );
 }
