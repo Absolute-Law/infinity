@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -136,7 +136,9 @@ function UserMenu() {
 }
 
 function AuthenticatedApp() {
+  const [location] = useLocation();
   const [showFloatingWidget, setShowFloatingWidget] = useState(true);
+  const isAgentPage = location === "/" || location === "/agent";
   const style = {
     "--sidebar-width": "16rem",
     "--sidebar-width-icon": "3rem",
@@ -163,11 +165,13 @@ function AuthenticatedApp() {
           </div>
         </div>
       </SidebarProvider>
-      <FloatingWidget
-        visible={showFloatingWidget}
-        onClose={() => setShowFloatingWidget(false)}
-        onOpen={() => setShowFloatingWidget(true)}
-      />
+      {!isAgentPage && (
+        <FloatingWidget
+          visible={showFloatingWidget}
+          onClose={() => setShowFloatingWidget(false)}
+          onOpen={() => setShowFloatingWidget(true)}
+        />
+      )}
     </>
   );
 }

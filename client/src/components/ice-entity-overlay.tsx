@@ -92,7 +92,7 @@ function mEase(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function MiniAnimatedLogo({ size = 64, className = "" }: { size?: number; className?: string }) {
+export function MiniAnimatedLogo({ size = 64, className = "" }: { size?: number; className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef(0);
 

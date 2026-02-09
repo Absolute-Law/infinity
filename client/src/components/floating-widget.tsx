@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  Zap,
   X,
   Minus,
   Send,
@@ -32,8 +31,7 @@ import {
 } from "lucide-react";
 import DOMPurify from "dompurify";
 import type { Conversation } from "@shared/schema";
-import { WidgetAvatar, MiniAvatar } from "@/components/widget-avatar";
-import type { AvatarState } from "@/components/widget-avatar";
+import { MiniAnimatedLogo } from "@/components/ice-entity-overlay";
 
 interface AgentModel {
   id: string;
@@ -163,7 +161,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
   const [status, setStatus] = useState("");
   const [lastModel, setLastModel] = useState("");
   const [conversationId, setConversationId] = useState<number | null>(null);
-  const [avatarState, setAvatarState] = useState<AvatarState>("idle");
+  const [avatarState, setAvatarState] = useState<"idle" | "thinking" | "processing" | "success" | "error" | "listening">("idle");
   const widgetRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -322,7 +320,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
         data-testid="button-open-widget"
         style={{ zIndex: 9999, background: "transparent" }}
       >
-        <WidgetAvatar state={avatarState} size={56} />
+        <MiniAnimatedLogo size={48} />
       </button>
     );
   }
@@ -336,7 +334,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
         onMouseDown={handleMouseDown}
         data-testid="widget-minimized"
       >
-        <MiniAvatar state={avatarState} size={26} />
+        <MiniAnimatedLogo size={22} />
         <span className="text-xs font-semibold">ICE</span>
         {isStreaming && <Loader2 className="w-3 h-3 animate-spin text-primary" />}
         {lastModel && (
@@ -366,7 +364,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
         onMouseDown={handleMouseDown}
       >
         <GripHorizontal className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-        <WidgetAvatar state={avatarState} size={32} />
+        <MiniAnimatedLogo size={28} />
         <div className="flex-1 min-w-0">
           <div className="text-xs font-semibold truncate" data-testid="widget-title">{t("widget.title", "ICE")}</div>
           <div className="text-[9px] text-muted-foreground flex items-center gap-1 flex-wrap">
@@ -390,7 +388,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
         {messages.length === 0 && !isStreaming && (
           <div className="text-center py-6">
             <div className="flex justify-center mb-2">
-              <WidgetAvatar state="idle" size={48} />
+              <MiniAnimatedLogo size={40} />
             </div>
             <p className="text-[11px] text-muted-foreground" data-testid="widget-empty-text">
               {t("widget.emptyMessage", "Ask ICE anything. Auto model selection is enabled.")}
@@ -409,7 +407,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
         {messages.map((msg, i) => (
           <div key={i} className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`} data-testid={`widget-msg-${msg.role}-${i}`}>
             {msg.role === "assistant" && (
-              <MiniAvatar state="idle" size={20} />
+              <MiniAnimatedLogo size={18} />
             )}
             <div className={`max-w-[85%] rounded-lg px-2.5 py-1.5 ${
               msg.role === "user"
@@ -439,7 +437,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
 
         {isStreaming && (
           <div className="flex gap-2 justify-start" data-testid="widget-streaming">
-            <MiniAvatar state={avatarState} size={20} />
+            <MiniAnimatedLogo size={18} />
             <div className="max-w-[85%] rounded-lg px-2.5 py-1.5 bg-muted/30 border border-border">
               {liveToolCalls.length > 0 && (
                 <div>
