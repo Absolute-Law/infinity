@@ -1585,10 +1585,604 @@ export async function registerRoutes(
     }
   });
 
+  // ===============================================
+  // ADMIN SUPERPOWERS - Revolutionary Features
+  // ===============================================
+
+  const requireAdmin = async (req: any, res: any): Promise<boolean> => {
+    const userId = req.user?.claims?.sub;
+    if (!userId) { res.status(401).json({ message: "Unauthorized" }); return false; }
+    const { authStorage } = await import("./replit_integrations/auth/storage");
+    const adminUser = await authStorage.getUser(userId);
+    if (!adminUser || !adminUser.isAdmin) { res.status(403).json({ message: "Forbidden" }); return false; }
+    return true;
+  };
+
+  // 1. BEHAVIORAL DNA FINGERPRINTING
+  app.get("/api/admin/superpowers/behavioral-dna", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!(await requireAdmin(req, res))) return;
+
+      const windowDays = parseInt(req.query.window as string) || 30;
+      const recentDays = 7;
+      const now = new Date();
+      const windowStart = new Date(now.getTime() - windowDays * 24 * 60 * 60 * 1000);
+      const recentStart = new Date(now.getTime() - recentDays * 24 * 60 * 60 * 1000);
+
+      const [allActionLogs, allTasks, allAuditLogs] = await Promise.all([
+        db.select().from(actionLogs).where(gte(actionLogs.createdAt, windowStart)),
+        db.select().from(tasks).where(gte(tasks.createdAt, windowStart)),
+        db.select().from(auditLogsTable).where(gte(auditLogsTable.createdAt, windowStart)),
+      ]);
+
+      const userMap = new Map<string, {
+        totalActions: number;
+        recentActions: number;
+        toolUsage: Record<string, number>;
+        riskProfile: number[];
+        hourHistogram: number[];
+        actionTypes: Record<string, number>;
+        severityCounts: Record<string, number>;
+      }>();
+
+      const getOrCreate = (uid: string) => {
+        if (!userMap.has(uid)) {
+          userMap.set(uid, {
+            totalActions: 0, recentActions: 0,
+            toolUsage: {}, riskProfile: [],
+            hourHistogram: new Array(24).fill(0),
+            actionTypes: {}, severityCounts: {},
+          });
+        }
+        return userMap.get(uid)!;
+      };
+
+      for (const log of allActionLogs) {
+        const uid = log.userId || "system";
+        const data = getOrCreate(uid);
+        data.totalActions++;
+        if (log.createdAt && new Date(log.createdAt) >= recentStart) data.recentActions++;
+        if (log.toolName) data.toolUsage[log.toolName] = (data.toolUsage[log.toolName] || 0) + 1;
+        if (log.actionType) data.actionTypes[log.actionType] = (data.actionTypes[log.actionType] || 0) + 1;
+        if (log.createdAt) data.hourHistogram[new Date(log.createdAt).getHours()]++;
+      }
+
+      for (const task of allTasks) {
+        const uid = task.createdBy || "system";
+        const data = getOrCreate(uid);
+        data.riskProfile.push(task.riskScore || 0);
+      }
+
+      for (const audit of allAuditLogs) {
+        const uid = audit.actor || "system";
+        const data = getOrCreate(uid);
+        const sev = audit.severity || "info";
+        data.severityCounts[sev] = (data.severityCounts[sev] || 0) + 1;
+      }
+
+      const dnaProfiles = Array.from(userMap.entries()).map(([userId, data]) => {
+        const toolEntropy = Object.keys(data.toolUsage).length;
+        const avgRisk = data.riskProfile.length > 0
+          ? data.riskProfile.reduce((a, b) => a + b, 0) / data.riskProfile.length : 0;
+        const peakHour = data.hourHistogram.indexOf(Math.max(...data.hourHistogram));
+        const actionDiversity = Object.keys(data.actionTypes).length;
+        const errorRate = (data.severityCounts["error"] || 0) / Math.max(1, data.totalActions);
+
+        const vector = [
+          Math.min(1, data.totalActions / 100),
+          Math.min(1, toolEntropy / 15),
+          avgRisk / 100,
+          peakHour / 24,
+          Math.min(1, actionDiversity / 10),
+          Math.min(1, errorRate * 5),
+        ];
+
+        const dnaColors = vector.map(v => {
+          const hue = Math.round(v * 360);
+          const sat = 60 + Math.round(v * 40);
+          const light = 35 + Math.round((1 - v) * 30);
+          return `hsl(${hue}, ${sat}%, ${light}%)`;
+        });
+
+        const recentRatio = data.totalActions > 0 ? data.recentActions / data.totalActions : 0;
+        const expectedRatio = recentDays / windowDays;
+        const anomalyScore = Math.min(100, Math.round(Math.abs(recentRatio - expectedRatio) * 300));
+
+        const dnaHash = createHash("md5").update(vector.map(v => v.toFixed(4)).join("-")).digest("hex").substring(0, 12);
+
+        return {
+          userId,
+          dnaHash,
+          dnaColors,
+          vector: vector.map(v => Math.round(v * 100)),
+          totalActions: data.totalActions,
+          topTools: Object.entries(data.toolUsage).sort(([, a], [, b]) => b - a).slice(0, 5).map(([name, count]) => ({ name, count })),
+          avgRisk: Math.round(avgRisk),
+          peakHour,
+          actionDiversity,
+          anomalyScore,
+          anomalyLevel: anomalyScore > 60 ? "HIGH" : anomalyScore > 30 ? "MEDIUM" : "LOW",
+        };
+      });
+
+      dnaProfiles.sort((a, b) => b.totalActions - a.totalActions);
+
+      res.json({
+        profiles: dnaProfiles,
+        windowDays,
+        totalUsersAnalyzed: dnaProfiles.length,
+        generatedAt: now.toISOString(),
+      });
+    } catch (error) {
+      console.error("Error computing behavioral DNA:", error);
+      res.status(500).json({ message: "Failed to compute behavioral DNA" });
+    }
+  });
+
+  // 2. PREDICTIVE COMMAND INTELLIGENCE (PCI)
+  app.get("/api/admin/superpowers/pci", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!(await requireAdmin(req, res))) return;
+
+      const limit = Math.min(parseInt(req.query.limit as string) || 8, 20);
+      const now = new Date();
+      const windowStart = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+
+      const [recentActions, recentTasks] = await Promise.all([
+        db.select().from(actionLogs).where(gte(actionLogs.createdAt, windowStart)),
+        db.select().from(tasks).where(gte(tasks.createdAt, windowStart)),
+      ]);
+
+      const actionFreq: Record<string, number> = {};
+      const toolFreq: Record<string, number> = {};
+      const bigramFreq: Record<string, Record<string, number>> = {};
+      const hourlyFreq: Record<number, Record<string, number>> = {};
+      let prevAction = "";
+
+      const sortedActions = [...recentActions].sort((a, b) =>
+        new Date(a.createdAt!).getTime() - new Date(b.createdAt!).getTime()
+      );
+
+      for (const action of sortedActions) {
+        const type = action.actionType || "unknown";
+        const recency = (now.getTime() - new Date(action.createdAt!).getTime()) / (14 * 24 * 60 * 60 * 1000);
+        const weight = 1 + (1 - recency) * 2;
+
+        actionFreq[type] = (actionFreq[type] || 0) + weight;
+        if (action.toolName) toolFreq[action.toolName] = (toolFreq[action.toolName] || 0) + weight;
+
+        if (prevAction) {
+          if (!bigramFreq[prevAction]) bigramFreq[prevAction] = {};
+          bigramFreq[prevAction][type] = (bigramFreq[prevAction][type] || 0) + weight;
+        }
+        prevAction = type;
+
+        const hour = new Date(action.createdAt!).getHours();
+        if (!hourlyFreq[hour]) hourlyFreq[hour] = {};
+        hourlyFreq[hour][type] = (hourlyFreq[hour][type] || 0) + weight;
+      }
+
+      const currentHour = now.getHours();
+      const predictions: { action: string; confidence: number; reason: string; source: string }[] = [];
+
+      if (prevAction && bigramFreq[prevAction]) {
+        const nextActions = bigramFreq[prevAction];
+        const total = Object.values(nextActions).reduce((a, b) => a + b, 0);
+        for (const [action, freq] of Object.entries(nextActions).sort(([, a], [, b]) => b - a).slice(0, 3)) {
+          predictions.push({
+            action,
+            confidence: Math.round((freq / total) * 100),
+            reason: `Follows "${prevAction}" pattern`,
+            source: "sequence",
+          });
+        }
+      }
+
+      const hourActions = hourlyFreq[currentHour] || {};
+      const hourTotal = Object.values(hourActions).reduce((a, b) => a + b, 0);
+      for (const [action, freq] of Object.entries(hourActions).sort(([, a], [, b]) => b - a).slice(0, 3)) {
+        if (!predictions.find(p => p.action === action)) {
+          predictions.push({
+            action,
+            confidence: Math.round((freq / Math.max(1, hourTotal)) * 80),
+            reason: `Common at ${currentHour}:00`,
+            source: "temporal",
+          });
+        }
+      }
+
+      const totalActionFreq = Object.values(actionFreq).reduce((a, b) => a + b, 0);
+      for (const [action, freq] of Object.entries(actionFreq).sort(([, a], [, b]) => b - a).slice(0, 5)) {
+        if (!predictions.find(p => p.action === action)) {
+          predictions.push({
+            action,
+            confidence: Math.round((freq / Math.max(1, totalActionFreq)) * 60),
+            reason: "Frequently used",
+            source: "frequency",
+          });
+        }
+      }
+
+      predictions.sort((a, b) => b.confidence - a.confidence);
+
+      const topTools = Object.entries(toolFreq)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 5)
+        .map(([name, weight]) => ({ name, weight: Math.round(weight) }));
+
+      const taskKeywords: Record<string, number> = {};
+      for (const task of recentTasks) {
+        const words = (task.title || "").toLowerCase().split(/\s+/).filter(w => w.length > 3);
+        for (const word of words) {
+          taskKeywords[word] = (taskKeywords[word] || 0) + 1;
+        }
+      }
+      const trendingKeywords = Object.entries(taskKeywords)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 8)
+        .map(([word, count]) => ({ word, count }));
+
+      res.json({
+        predictions: predictions.slice(0, limit),
+        topTools,
+        trendingKeywords,
+        lastAction: prevAction || null,
+        currentHour,
+        totalActionsAnalyzed: recentActions.length,
+        generatedAt: now.toISOString(),
+      });
+    } catch (error) {
+      console.error("Error computing PCI:", error);
+      res.status(500).json({ message: "Failed to compute predictions" });
+    }
+  });
+
+  // 3. NEURAL THREAT MATRIX
+  app.get("/api/admin/superpowers/threat-matrix", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!(await requireAdmin(req, res))) return;
+
+      const now = new Date();
+      const windowDays = parseInt(req.query.window as string) || 14;
+      const windowStart = new Date(now.getTime() - windowDays * 24 * 60 * 60 * 1000);
+
+      const [actions, allTasks, audits, allIncidents, allRuns] = await Promise.all([
+        db.select().from(actionLogs).where(gte(actionLogs.createdAt, windowStart)),
+        db.select().from(tasks).where(gte(tasks.createdAt, windowStart)),
+        db.select().from(auditLogsTable).where(gte(auditLogsTable.createdAt, windowStart)),
+        db.select().from(incidents).where(gte(incidents.createdAt, windowStart)),
+        db.select().from(commandRuns).where(gte(commandRuns.createdAt, windowStart)),
+      ]);
+
+      const dailyActivity: Record<string, number> = {};
+      for (const a of actions) {
+        const day = new Date(a.createdAt!).toISOString().split("T")[0];
+        dailyActivity[day] = (dailyActivity[day] || 0) + 1;
+      }
+      const dailyValues = Object.values(dailyActivity);
+      const dailyMean = dailyValues.length > 0 ? dailyValues.reduce((a, b) => a + b, 0) / dailyValues.length : 0;
+      const dailyStd = dailyValues.length > 1
+        ? Math.sqrt(dailyValues.reduce((sum, v) => sum + (v - dailyMean) ** 2, 0) / dailyValues.length) : 1;
+
+      const highRiskTasks = allTasks.filter(t => (t.riskScore || 0) >= 70).length;
+      const riskEscalation = allTasks.length > 0 ? (highRiskTasks / allTasks.length) * 100 : 0;
+
+      const errorAudits = audits.filter(a => a.severity === "error" || a.severity === "critical").length;
+      const errorRate = audits.length > 0 ? (errorAudits / audits.length) * 100 : 0;
+
+      const failedRuns = allRuns.filter(r => r.status === "FAILED").length;
+      const failureRate = allRuns.length > 0 ? (failedRuns / allRuns.length) * 100 : 0;
+
+      const toolUsage: Record<string, number> = {};
+      for (const a of actions) {
+        if (a.toolName) toolUsage[a.toolName] = (toolUsage[a.toolName] || 0) + 1;
+      }
+      const totalToolUse = Object.values(toolUsage).reduce((a, b) => a + b, 0);
+      const rareToolScore = Object.entries(toolUsage)
+        .filter(([, count]) => count / Math.max(1, totalToolUse) < 0.02)
+        .reduce((sum, [, count]) => sum + count, 0);
+      const rareToolRate = totalToolUse > 0 ? (rareToolScore / totalToolUse) * 100 : 0;
+
+      const today = new Date().toISOString().split("T")[0];
+      const todayActivity = dailyActivity[today] || 0;
+      const activityZScore = dailyStd > 0 ? (todayActivity - dailyMean) / dailyStd : 0;
+
+      const signals = [
+        { name: "activity_spike", value: Math.min(100, Math.abs(activityZScore) * 25), zScore: activityZScore, level: Math.abs(activityZScore) > 2 ? "HIGH" : Math.abs(activityZScore) > 1 ? "MEDIUM" : "LOW" },
+        { name: "risk_escalation", value: Math.min(100, riskEscalation * 2), zScore: riskEscalation / 10, level: riskEscalation > 30 ? "HIGH" : riskEscalation > 15 ? "MEDIUM" : "LOW" },
+        { name: "error_frequency", value: Math.min(100, errorRate * 3), zScore: errorRate / 10, level: errorRate > 20 ? "HIGH" : errorRate > 10 ? "MEDIUM" : "LOW" },
+        { name: "failure_rate", value: Math.min(100, failureRate * 2), zScore: failureRate / 10, level: failureRate > 30 ? "HIGH" : failureRate > 15 ? "MEDIUM" : "LOW" },
+        { name: "rare_tool_usage", value: Math.min(100, rareToolRate * 5), zScore: rareToolRate / 5, level: rareToolRate > 15 ? "HIGH" : rareToolRate > 5 ? "MEDIUM" : "LOW" },
+        { name: "incident_density", value: Math.min(100, (allIncidents.length / Math.max(1, windowDays)) * 20), zScore: allIncidents.length / Math.max(1, windowDays), level: allIncidents.length / windowDays > 3 ? "HIGH" : allIncidents.length / windowDays > 1 ? "MEDIUM" : "LOW" },
+      ];
+
+      const overallThreat = Math.round(signals.reduce((sum, s) => sum + s.value, 0) / signals.length);
+      const threatLevel = overallThreat > 60 ? "CRITICAL" : overallThreat > 40 ? "HIGH" : overallThreat > 20 ? "MEDIUM" : "LOW";
+
+      const recentThreats = signals
+        .filter(s => s.level !== "LOW")
+        .map(s => ({
+          signal: s.name,
+          severity: s.level,
+          value: Math.round(s.value),
+          description: getSignalDescription(s.name, s.level as string),
+        }));
+
+      res.json({
+        overallThreat,
+        threatLevel,
+        signals: signals.map(s => ({ ...s, value: Math.round(s.value), zScore: Math.round(s.zScore * 100) / 100 })),
+        activeThreats: recentThreats,
+        stats: {
+          totalActions: actions.length,
+          totalTasks: allTasks.length,
+          highRiskTasks,
+          totalIncidents: allIncidents.length,
+          failedRuns,
+          dailyMean: Math.round(dailyMean),
+          todayActivity,
+        },
+        windowDays,
+        generatedAt: now.toISOString(),
+      });
+    } catch (error) {
+      console.error("Error computing threat matrix:", error);
+      res.status(500).json({ message: "Failed to compute threat matrix" });
+    }
+  });
+
+  // 4. SYSTEM PULSE WAVEFORM
+  app.get("/api/admin/superpowers/system-pulse", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!(await requireAdmin(req, res))) return;
+
+      const hours = Math.min(parseInt(req.query.hours as string) || 24, 72);
+      const now = new Date();
+      const windowStart = new Date(now.getTime() - hours * 60 * 60 * 1000);
+
+      const [actions, allTasks, allRuns, audits] = await Promise.all([
+        db.select().from(actionLogs).where(gte(actionLogs.createdAt, windowStart)),
+        db.select().from(tasks).where(gte(tasks.createdAt, windowStart)),
+        db.select().from(commandRuns).where(gte(commandRuns.createdAt, windowStart)),
+        db.select().from(auditLogsTable).where(gte(auditLogsTable.createdAt, windowStart)),
+      ]);
+
+      const pulseData: { hour: string; actions: number; tasks: number; runs: number; errors: number; total: number }[] = [];
+
+      for (let i = hours - 1; i >= 0; i--) {
+        const hourStart = new Date(now.getTime() - (i + 1) * 60 * 60 * 1000);
+        const hourEnd = new Date(now.getTime() - i * 60 * 60 * 1000);
+
+        const actionCount = actions.filter(a => {
+          const t = new Date(a.createdAt!).getTime();
+          return t >= hourStart.getTime() && t < hourEnd.getTime();
+        }).length;
+
+        const taskCount = allTasks.filter(t => {
+          const time = new Date(t.createdAt!).getTime();
+          return time >= hourStart.getTime() && time < hourEnd.getTime();
+        }).length;
+
+        const runCount = allRuns.filter(r => {
+          const time = new Date(r.createdAt!).getTime();
+          return time >= hourStart.getTime() && time < hourEnd.getTime();
+        }).length;
+
+        const errorCount = audits.filter(a => {
+          const time = new Date(a.createdAt!).getTime();
+          return time >= hourStart.getTime() && time < hourEnd.getTime() && (a.severity === "error" || a.severity === "critical");
+        }).length;
+
+        pulseData.push({
+          hour: hourEnd.toISOString(),
+          actions: actionCount,
+          tasks: taskCount,
+          runs: runCount,
+          errors: errorCount,
+          total: actionCount + taskCount + runCount,
+        });
+      }
+
+      const totals = pulseData.map(p => p.total);
+      const mean = totals.length > 0 ? totals.reduce((a, b) => a + b, 0) / totals.length : 0;
+      const std = totals.length > 1
+        ? Math.sqrt(totals.reduce((sum, v) => sum + (v - mean) ** 2, 0) / totals.length) : 1;
+
+      const anomalies = pulseData
+        .map((p, i) => ({ ...p, index: i, zScore: std > 0 ? (p.total - mean) / std : 0 }))
+        .filter(p => Math.abs(p.zScore) > 2)
+        .map(p => ({
+          hour: p.hour,
+          total: p.total,
+          zScore: Math.round(p.zScore * 100) / 100,
+          type: p.zScore > 0 ? "spike" : "silence",
+        }));
+
+      const peakHour = pulseData.reduce((max, p) => p.total > max.total ? p : max, pulseData[0] || { hour: "", total: 0 });
+
+      res.json({
+        pulse: pulseData,
+        anomalies,
+        stats: {
+          mean: Math.round(mean * 10) / 10,
+          std: Math.round(std * 10) / 10,
+          peak: { hour: peakHour?.hour, total: peakHour?.total || 0 },
+          totalEvents: totals.reduce((a, b) => a + b, 0),
+        },
+        hours,
+        generatedAt: now.toISOString(),
+      });
+    } catch (error) {
+      console.error("Error computing system pulse:", error);
+      res.status(500).json({ message: "Failed to compute system pulse" });
+    }
+  });
+
+  // 5. TEMPORAL DRIFT ANALYZER
+  app.get("/api/admin/superpowers/temporal-drift", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!(await requireAdmin(req, res))) return;
+
+      const baselineDays = parseInt(req.query.baseline as string) || 30;
+      const currentDays = parseInt(req.query.current as string) || 7;
+      const now = new Date();
+      const baselineStart = new Date(now.getTime() - baselineDays * 24 * 60 * 60 * 1000);
+      const currentStart = new Date(now.getTime() - currentDays * 24 * 60 * 60 * 1000);
+
+      const [baselineActions, currentActions, baselineTasks, currentTasks, baselineAudits, currentAudits, baselineRuns, currentRuns] = await Promise.all([
+        db.select().from(actionLogs).where(and(gte(actionLogs.createdAt, baselineStart), gte(actionLogs.createdAt, baselineStart))),
+        db.select().from(actionLogs).where(gte(actionLogs.createdAt, currentStart)),
+        db.select().from(tasks).where(gte(tasks.createdAt, baselineStart)),
+        db.select().from(tasks).where(gte(tasks.createdAt, currentStart)),
+        db.select().from(auditLogsTable).where(gte(auditLogsTable.createdAt, baselineStart)),
+        db.select().from(auditLogsTable).where(gte(auditLogsTable.createdAt, currentStart)),
+        db.select().from(commandRuns).where(gte(commandRuns.createdAt, baselineStart)),
+        db.select().from(commandRuns).where(gte(commandRuns.createdAt, currentStart)),
+      ]);
+
+      const normalize = (value: number, days: number) => days > 0 ? value / days : 0;
+
+      const baseActionRate = normalize(baselineActions.length, baselineDays);
+      const currActionRate = normalize(currentActions.length, currentDays);
+      const baseTaskRate = normalize(baselineTasks.length, baselineDays);
+      const currTaskRate = normalize(currentTasks.length, currentDays);
+
+      const baseAvgRisk = baselineTasks.length > 0
+        ? baselineTasks.reduce((s, t) => s + (t.riskScore || 0), 0) / baselineTasks.length : 0;
+      const currAvgRisk = currentTasks.length > 0
+        ? currentTasks.reduce((s, t) => s + (t.riskScore || 0), 0) / currentTasks.length : 0;
+
+      const baseErrorRate = baselineAudits.length > 0
+        ? baselineAudits.filter(a => a.severity === "error" || a.severity === "critical").length / baselineAudits.length * 100 : 0;
+      const currErrorRate = currentAudits.length > 0
+        ? currentAudits.filter(a => a.severity === "error" || a.severity === "critical").length / currentAudits.length * 100 : 0;
+
+      const baseRunSuccess = baselineRuns.length > 0
+        ? baselineRuns.filter(r => r.status === "SUCCESS").length / baselineRuns.length * 100 : 0;
+      const currRunSuccess = currentRuns.length > 0
+        ? currentRuns.filter(r => r.status === "SUCCESS").length / currentRuns.length * 100 : 0;
+
+      const baseToolDiv = new Set(baselineActions.map(a => a.toolName).filter(Boolean)).size;
+      const currToolDiv = new Set(currentActions.map(a => a.toolName).filter(Boolean)).size;
+
+      const computeDelta = (baseline: number, current: number): number => {
+        if (baseline === 0 && current === 0) return 0;
+        if (baseline === 0) return 100;
+        return Math.round(((current - baseline) / Math.max(0.01, baseline)) * 100);
+      };
+
+      const metrics = [
+        {
+          name: "action_rate",
+          baseline: Math.round(baseActionRate * 10) / 10,
+          current: Math.round(currActionRate * 10) / 10,
+          unit: "/day",
+          delta: computeDelta(baseActionRate, currActionRate),
+        },
+        {
+          name: "task_rate",
+          baseline: Math.round(baseTaskRate * 10) / 10,
+          current: Math.round(currTaskRate * 10) / 10,
+          unit: "/day",
+          delta: computeDelta(baseTaskRate, currTaskRate),
+        },
+        {
+          name: "avg_risk",
+          baseline: Math.round(baseAvgRisk),
+          current: Math.round(currAvgRisk),
+          unit: "score",
+          delta: computeDelta(baseAvgRisk, currAvgRisk),
+        },
+        {
+          name: "error_rate",
+          baseline: Math.round(baseErrorRate * 10) / 10,
+          current: Math.round(currErrorRate * 10) / 10,
+          unit: "%",
+          delta: computeDelta(baseErrorRate, currErrorRate),
+        },
+        {
+          name: "run_success",
+          baseline: Math.round(baseRunSuccess),
+          current: Math.round(currRunSuccess),
+          unit: "%",
+          delta: computeDelta(baseRunSuccess, currRunSuccess),
+        },
+        {
+          name: "tool_diversity",
+          baseline: baseToolDiv,
+          current: currToolDiv,
+          unit: "tools",
+          delta: computeDelta(baseToolDiv, currToolDiv),
+        },
+      ];
+
+      const driftScores = metrics.map(m => Math.min(100, Math.abs(m.delta)));
+      const overallDrift = Math.round(driftScores.reduce((a, b) => a + b, 0) / driftScores.length);
+      const driftLevel = overallDrift > 50 ? "HIGH" : overallDrift > 25 ? "MEDIUM" : "LOW";
+
+      const driftingMetrics = metrics
+        .filter(m => Math.abs(m.delta) > 30)
+        .map(m => ({
+          name: m.name,
+          delta: m.delta,
+          direction: m.delta > 0 ? "increasing" : "decreasing",
+          severity: Math.abs(m.delta) > 60 ? "HIGH" : "MEDIUM",
+        }));
+
+      res.json({
+        overallDrift,
+        driftLevel,
+        metrics: metrics.map(m => ({
+          ...m,
+          driftSeverity: Math.abs(m.delta) > 50 ? "HIGH" : Math.abs(m.delta) > 25 ? "MEDIUM" : "LOW",
+        })),
+        driftingMetrics,
+        windows: {
+          baseline: { days: baselineDays, start: baselineStart.toISOString() },
+          current: { days: currentDays, start: currentStart.toISOString() },
+        },
+        generatedAt: now.toISOString(),
+      });
+    } catch (error) {
+      console.error("Error computing temporal drift:", error);
+      res.status(500).json({ message: "Failed to compute temporal drift" });
+    }
+  });
+
   return httpServer;
 }
 
 // === Helper functions ===
+
+function getSignalDescription(signal: string, level: string): string {
+  const descriptions: Record<string, Record<string, string>> = {
+    activity_spike: {
+      HIGH: "Unusual activity spike detected - significantly above normal levels",
+      MEDIUM: "Moderate activity increase above baseline patterns",
+    },
+    risk_escalation: {
+      HIGH: "High proportion of high-risk tasks submitted recently",
+      MEDIUM: "Noticeable increase in task risk levels",
+    },
+    error_frequency: {
+      HIGH: "Elevated error rate in system audit logs",
+      MEDIUM: "Above-average error occurrences detected",
+    },
+    failure_rate: {
+      HIGH: "Command execution failure rate critically elevated",
+      MEDIUM: "Command failure rate above normal threshold",
+    },
+    rare_tool_usage: {
+      HIGH: "Unusual tools being used frequently - possible exploration or misuse",
+      MEDIUM: "Some uncommon tools used more than expected",
+    },
+    incident_density: {
+      HIGH: "High incident rate - multiple incidents per day",
+      MEDIUM: "Above-average incident frequency detected",
+    },
+  };
+  return descriptions[signal]?.[level] || "Signal deviation detected";
+}
 
 function computeObjectChecksum(obj: any): string {
   return createHash("sha256").update(JSON.stringify(obj)).digest("hex");

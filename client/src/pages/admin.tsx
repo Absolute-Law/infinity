@@ -36,7 +36,9 @@ import {
   TrendingUp,
   Target,
   Shield,
+  Sparkles,
 } from "lucide-react";
+import AdminSuperpowers from "@/components/admin-superpowers";
 
 interface AdminUser {
   id: string;
@@ -228,6 +230,9 @@ export default function AdminPage() {
             <TabsTrigger value="overview" data-testid="tab-overview">{t("admin.tabOverview", "Overview")}</TabsTrigger>
             <TabsTrigger value="users" data-testid="tab-users">{t("admin.tabUsers", "Users")}</TabsTrigger>
             <TabsTrigger value="system" data-testid="tab-system">{t("admin.tabSystem", "System")}</TabsTrigger>
+            <TabsTrigger value="superpowers" data-testid="tab-superpowers" className="gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />{t("admin.tabSuperpowers", "Superpowers")}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6 mt-4">
@@ -528,6 +533,10 @@ export default function AdminPage() {
                 ))}
               </div>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="superpowers" className="mt-4">
+            <AdminSuperpowers />
           </TabsContent>
         </Tabs>
       </div>

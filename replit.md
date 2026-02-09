@@ -28,7 +28,13 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
 - **Persistent Memory System**: Automatically summarizes conversations exceeding 30 messages using an LLM. Action logs record all tool executions. Summaries and action logs are injected into the AI's system prompt for enhanced context.
 - **ICE Entity (Proactive AI)**: Manages camera stream, continuous speech recognition, and Google TTS. An overlay provides a draggable floating panel with live camera, mic/speaker status, and voice bars. It activates on the first conversation with a proactive greeting.
 - **Landing Page Animation**: Features a hexagonal shape morphing into "ICE" text using bezier curves with deep blue gradient background, per-point drift animation (2.5px), and shimmering gradient effect.
-- **Admin Dashboard**: Comprehensive 3-tab dashboard (Overview/Users/System) with 25+ stat cards, real-time metrics (15s refresh), progress bars, user management with approve/reject/code-copy actions. API endpoint queries 20+ tables concurrently.
+- **Admin Dashboard**: Comprehensive 4-tab dashboard (Overview/Users/System/Superpowers) with 25+ stat cards, real-time metrics (15s refresh), progress bars, user management with approve/reject/code-copy actions. API endpoint queries 20+ tables concurrently.
+- **Admin Superpowers** (5 revolutionary features):
+  1. **Behavioral DNA Fingerprinting**: Generates unique per-user behavioral fingerprints from command patterns, tool usage, risk affinity, timing, diversity. Visualized as color DNA strands with anomaly detection.
+  2. **Predictive Command Intelligence (PCI)**: N-gram sequence modeling + temporal + frequency analysis to predict next likely admin/user actions with confidence scores.
+  3. **Neural Threat Matrix**: Autonomous z-score anomaly detection across 6 signals (activity spikes, risk escalation, error frequency, failure rate, rare tools, incident density). Visual threat ring.
+  4. **System Pulse Waveform**: 24h animated heartbeat visualization of system activity with hourly event bars, error highlighting, and anomaly detection via standard deviation analysis.
+  5. **Temporal Drift Analyzer**: Compares current 7-day behavioral patterns against 30-day baseline to detect drift in action rates, risk levels, error rates, execution success, and tool diversity.
 - **Comprehensive Report**: Full project documentation saved in `ICE_PROJECT_REPORT.md`.
 
 ## External Dependencies
