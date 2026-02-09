@@ -1,7 +1,7 @@
 # ICE - Intelligent Command Executor
 
 ## Overview
-ICE is a production-grade, bilingual (Arabic/English) command-driven execution system designed for complex projects. It provides a web-based command center with capabilities including a two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, full audit trail, and a voice command interface. The system features an omnipotent autonomous AI agent with 24 tools for total system control, supporting all major programming languages and project building with templates. It aims to offer a zero-API-cost solution by utilizing 15 free AI models. Key ambitions include providing supreme authority governance, self-upgrade management, and episodic memory recall to ensure robust and secure project execution.
+ICE is a production-grade, bilingual (Arabic/English) command-driven execution system designed for complex projects. It provides a web-based command center with capabilities including a two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, full audit trail, and a voice command interface. The system features an omnipotent autonomous AI agent with 24 tools for total system control, supporting all major programming languages and project building with templates. It aims to offer a zero-API-cost solution by utilizing 17 free AI models including 3 NVIDIA Nemotron models (30B MoE for agents, 12B VL for vision, 9B for reasoning). Key ambitions include providing supreme authority governance, self-upgrade management, and episodic memory recall to ensure robust and secure project execution.
 
 ## User Preferences
 - **Communication style**: I prefer detailed explanations and clear communication regarding major changes or decisions.
@@ -30,7 +30,7 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
 - **Landing Page Animation**: Features a star shape morphing into "ICE" text using bezier curves with a pastel gradient background, inspired by Datalands aesthetics.
 
 ## External Dependencies
-- **LLMs**: Free models from DeepSeek, OpenAI, Qwen, NVIDIA, Arcee, Meta, Google, StepFun (accessed via OpenRouter).
+- **LLMs**: Free models from DeepSeek, OpenAI, Qwen, NVIDIA (Nemotron 30B MoE, 12B VL, 9B Reasoning), Arcee, Meta, Google, StepFun, TNG, Z.AI (accessed via OpenRouter). Auto-select routes agentic tasks to NVIDIA Nemotron 30B, reasoning to Nemotron 9B, vision to Nemotron 12B VL, coding to Qwen3 Coder.
 - **Database**: PostgreSQL
 - **Authentication**: Replit Auth (OpenID Connect)
 - **Internationalization**: react-i18next
