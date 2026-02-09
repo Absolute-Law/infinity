@@ -66,7 +66,11 @@ import {
   MicOff,
   Bell,
   BellOff,
+  Share2,
+  Users,
+  FileText,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import type { Conversation, Message } from "@shared/schema";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useIceEntity } from "@/hooks/use-ice-entity";
@@ -257,6 +261,61 @@ function ToolCallBlock({ toolCall, toolResult, isLive }: {
   );
 }
 
+function LivePreview({ code, lang }: { code: string; lang: string }) {
+  const [showPreview, setShowPreview] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const { t } = useTranslation();
+
+  const isPreviewable = /^(html|htm|svg|css|javascript|js|tsx|jsx)$/i.test(lang);
+
+  const buildPreviewContent = () => {
+    const darkBase = `body{font-family:system-ui,-apple-system,sans-serif;margin:12px;color:#e4e4e7;background:#18181b}*{box-sizing:border-box}`;
+    if (/^(html|htm|svg)$/i.test(lang)) {
+      const hasFullHtml = /<html|<!doctype/i.test(code);
+      return hasFullHtml
+        ? code
+        : `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${darkBase}</style></head><body>${code}</body></html>`;
+    }
+    if (/^css$/i.test(lang)) {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${darkBase}\n${code}</style></head><body><div class="preview-root"><h3>CSS Preview</h3><p>Sample paragraph text</p><button>Sample Button</button><div class="box">Box Element</div></div></body></html>`;
+    }
+    if (/^(javascript|js|tsx|jsx)$/i.test(lang)) {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${darkBase}</style></head><body><div id="root"></div><div id="output"></div><script>try{${code}}catch(e){document.getElementById('output').textContent='Error: '+e.message;}</script></body></html>`;
+    }
+    return "";
+  };
+
+  const previewContent = buildPreviewContent();
+  if (!isPreviewable) return null;
+
+  return (
+    <div className="border-t border-border">
+      <button
+        className="flex items-center gap-1.5 w-full px-3 py-1.5 text-[10px] text-muted-foreground hover-elevate font-mono uppercase tracking-wider"
+        onClick={() => setShowPreview(!showPreview)}
+        data-testid="button-toggle-preview"
+      >
+        <Monitor className="w-3 h-3" />
+        {showPreview ? t("agent.hidePreview", "Hide Preview") : t("agent.showPreview", "Live Preview")}
+        {showPreview ? <ChevronDown className="w-3 h-3 ml-auto" /> : <ChevronRight className="w-3 h-3 ml-auto" />}
+      </button>
+      {showPreview && (
+        <div className="bg-background border-t border-border">
+          <iframe
+            ref={iframeRef}
+            srcDoc={previewContent}
+            sandbox="allow-scripts"
+            className="w-full border-0 rounded-b-md bg-white"
+            style={{ minHeight: "200px", maxHeight: "500px", height: "300px" }}
+            title="Live Preview"
+            data-testid="iframe-live-preview"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MarkdownContent({ content }: { content: string }) {
   const parts = content.split(/(```[\s\S]*?```)/g);
   return (
@@ -266,17 +325,25 @@ function MarkdownContent({ content }: { content: string }) {
           const lines = part.slice(3, -3).split("\n");
           const lang = lines[0]?.trim() || "";
           const code = lang ? lines.slice(1).join("\n") : lines.join("\n");
+          const isPreviewable = /^(html|htm|svg|css|javascript|js|tsx|jsx)$/i.test(lang);
           return (
             <div key={i} className="rounded-md overflow-hidden border border-border">
               {lang && (
                 <div className="bg-muted/80 px-3 py-1.5 text-[10px] text-muted-foreground font-mono uppercase tracking-wider flex items-center gap-1.5">
                   <FileCode className="w-3 h-3" />
                   {lang}
+                  {isPreviewable && (
+                    <Badge variant="secondary" className="text-[8px] px-1 py-0 ml-auto no-default-hover-elevate no-default-active-elevate">
+                      <Play className="w-2 h-2 mr-0.5" />
+                      {("Preview")}
+                    </Badge>
+                  )}
                 </div>
               )}
               <pre className="bg-muted/30 p-3 overflow-x-auto text-xs">
                 <code className="font-mono">{code}</code>
               </pre>
+              <LivePreview code={code} lang={lang} />
             </div>
           );
         }
@@ -338,6 +405,8 @@ export default function AgentPage() {
   const [showWebcam, setShowWebcam] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(true);
   const [entityStarted, setEntityStarted] = useState(false);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [shareUserId, setShareUserId] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -426,18 +495,57 @@ export default function AgentPage() {
     },
   });
 
+  const shareConversation = useMutation({
+    mutationFn: async ({ conversationId, sharedWithId }: { conversationId: number; sharedWithId: string }) => {
+      const res = await apiRequest("POST", `/api/conversations/${conversationId}/shares`, {
+        sharedWithId,
+        permission: "view",
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: t("agent.shareSuccess", "Conversation shared successfully") });
+      setShareDialogOpen(false);
+      setShareUserId("");
+    },
+    onError: (err: Error) => {
+      toast({ title: err.message, variant: "destructive" });
+    },
+  });
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [activeConversation?.messages, streamingContent, liveToolCalls, liveToolResults]);
 
   const currentModel = models?.find(m => m.id === selectedModel);
 
+  const [uploadedFileName, setUploadedFileName] = useState<string>("");
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => setImagePreview(reader.result as string);
-      reader.readAsDataURL(file);
+      setUploadedFileName(file.name);
+      if (file.type.startsWith("image/")) {
+        const reader = new FileReader();
+        reader.onloadend = () => setImagePreview(reader.result as string);
+        reader.readAsDataURL(file);
+      } else if (file.type === "application/pdf") {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const base64 = reader.result as string;
+          setImagePreview(base64);
+          setInput((prev) => prev || `[Attached PDF: ${file.name}] Please analyze this document.`);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const text = reader.result as string;
+          const prefix = `[Attached file: ${file.name}]\n\n`;
+          setInput((prev) => prefix + text.slice(0, 10000) + (text.length > 10000 ? "\n...(truncated)" : ""));
+        };
+        reader.readAsText(file);
+      }
     }
   };
 
@@ -640,18 +748,31 @@ export default function AgentPage() {
                 >
                   <MessageSquare className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   <span className="text-sm truncate flex-1">{conv.title}</span>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="invisible group-hover:visible shrink-0"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteConversation.mutate(conv.id);
-                    }}
-                    data-testid={`button-delete-conversation-${conv.id}`}
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </Button>
+                  <div className="invisible group-hover:visible shrink-0 flex gap-0.5">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedConversation(conv.id);
+                        setShareDialogOpen(true);
+                      }}
+                      data-testid={`button-share-conversation-${conv.id}`}
+                    >
+                      <Share2 className="w-3 h-3" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteConversation.mutate(conv.id);
+                      }}
+                      data-testid={`button-delete-conversation-${conv.id}`}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </Button>
+                  </div>
                 </div>
               ))
             )}
@@ -980,7 +1101,7 @@ export default function AgentPage() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*"
+                      accept="image/*,.pdf,.txt,.csv,.json,.md"
                       className="hidden"
                       onChange={handleImageUpload}
                     />
@@ -989,8 +1110,8 @@ export default function AgentPage() {
                       variant="ghost"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isStreaming}
-                      title={t("agent.uploadImage", "Upload Image")}
-                      data-testid="button-upload-image"
+                      title={t("agent.uploadFile", "Upload File (Image, PDF, Text)")}
+                      data-testid="button-upload-file"
                     >
                       <ImagePlus className="w-4 h-4" />
                     </Button>
@@ -1076,6 +1197,52 @@ export default function AgentPage() {
         )}
       </div>
       </div>
+
+      <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Share2 className="w-4 h-4" />
+              {t("agent.shareConversation", "Share Conversation")}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">{t("agent.shareWithUser", "Share with User ID")}</label>
+              <Input
+                value={shareUserId}
+                onChange={(e) => setShareUserId(e.target.value)}
+                placeholder={t("agent.enterUserId", "Enter user ID or email...")}
+                data-testid="input-share-user-id"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setShareDialogOpen(false)}>
+                {t("common.cancel", "Cancel")}
+              </Button>
+              <Button
+                onClick={() => {
+                  if (selectedConversation && shareUserId.trim()) {
+                    shareConversation.mutate({
+                      conversationId: selectedConversation,
+                      sharedWithId: shareUserId.trim(),
+                    });
+                  }
+                }}
+                disabled={!shareUserId.trim() || shareConversation.isPending}
+                data-testid="button-confirm-share"
+              >
+                {shareConversation.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Share2 className="w-4 h-4 mr-1" />
+                )}
+                {t("agent.share", "Share")}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

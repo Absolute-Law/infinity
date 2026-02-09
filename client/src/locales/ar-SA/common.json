@@ -21,7 +21,10 @@
     "showcase": "معرض الأعمال",
     "admin": "إدارة المستخدمين",
     "settings": "الإعدادات",
-    "agent": "وكيل ICE"
+    "agent": "وكيل ICE",
+    "aiDashboard": "لوحة الذكاء الاصطناعي",
+    "scheduledTasks": "المهام المجدولة",
+    "plugins": "الإضافات"
   },
   "projects": {
     "title": "المشاريع",
@@ -465,5 +468,80 @@
     "cameraOff": "الكاميرا مغلقة",
     "transcript": "يستمع",
     "willActivate": "الكاميرا والميكروفون والصوت سيتفعلون تلقائياً"
+  },
+  "aiDashboard": {
+    "title": "لوحة تحليلات الذكاء الاصطناعي",
+    "subtitle": "مراقبة أداء الوكيل الذكي وأنماط الاستخدام",
+    "totalConversations": "إجمالي المحادثات",
+    "totalToolCalls": "إجمالي استدعاءات الأدوات",
+    "totalMessages": "إجمالي الرسائل",
+    "activeModels": "النماذج النشطة",
+    "toolUsage": "استخدام الأدوات",
+    "dailyActivity": "النشاط اليومي (آخر 30 يوم)",
+    "modelUsage": "توزيع استخدام النماذج",
+    "models": "النماذج"
+  },
+  "scheduledTasks": {
+    "title": "المهام المجدولة",
+    "subtitle": "أتمتة المهام المتكررة بجدولة كرون",
+    "newTask": "مهمة جديدة",
+    "createTask": "إنشاء مهمة مجدولة",
+    "taskTitle": "عنوان المهمة",
+    "taskTitlePlaceholder": "مثال: تقرير الطقس اليومي",
+    "description": "الوصف",
+    "descriptionPlaceholder": "ماذا يجب أن تفعل هذه المهمة؟",
+    "prompt": "أمر الذكاء الاصطناعي",
+    "promptPlaceholder": "الرسالة المراد إرسالها لـ ICE...",
+    "cronExpression": "الجدول",
+    "cronPreset": "إعدادات سريعة",
+    "model": "نموذج الذكاء الاصطناعي",
+    "everyHour": "كل ساعة",
+    "everyDay": "كل يوم (منتصف الليل)",
+    "everyWeek": "كل أسبوع (الأحد)",
+    "everyMonth": "كل شهر (الأول)",
+    "custom": "كرون مخصص",
+    "enabled": "مفعّل",
+    "disabled": "معطّل",
+    "runs": "عمليات التشغيل",
+    "lastRun": "آخر تشغيل",
+    "nextRun": "التشغيل التالي",
+    "never": "أبداً",
+    "noTasks": "لا توجد مهام مجدولة",
+    "noTasksHint": "أنشئ مهمة لأتمتة العمليات المتكررة",
+    "created": "تم إنشاء المهمة",
+    "deleted": "تم حذف المهمة",
+    "updated": "تم تحديث المهمة"
+  },
+  "plugins": {
+    "title": "نظام الإضافات",
+    "subtitle": "وسّع قدرات ICE بأدوات وتكاملات مخصصة",
+    "newPlugin": "إضافة جديدة",
+    "createPlugin": "إنشاء إضافة",
+    "pluginName": "اسم الإضافة",
+    "pluginNamePlaceholder": "مثال: موصل API الخاص بي",
+    "description": "الوصف",
+    "descriptionPlaceholder": "ماذا تفعل هذه الإضافة؟",
+    "category": "الفئة",
+    "categories": {
+      "web": "ويب و API",
+      "data": "معالجة البيانات",
+      "utility": "أدوات مساعدة",
+      "custom": "مخصص"
+    },
+    "handlerType": "نوع المعالج",
+    "handlers": {
+      "http": "طلب HTTP",
+      "script": "سكربت",
+      "sql": "استعلام SQL"
+    },
+    "handlerConfig": "إعدادات المعالج (JSON)",
+    "configPlaceholder": "{\"url\": \"https://api.example.com\", \"method\": \"GET\"}",
+    "enabled": "مفعّل",
+    "disabled": "معطّل",
+    "noPlugins": "لا توجد إضافات مثبتة",
+    "noPluginsHint": "أنشئ إضافة لتوسيع قدرات ICE",
+    "created": "تم إنشاء الإضافة",
+    "deleted": "تم حذف الإضافة",
+    "updated": "تم تحديث الإضافة"
   }
 }

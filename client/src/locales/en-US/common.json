@@ -21,7 +21,10 @@
     "showcase": "Showcase",
     "admin": "User Management",
     "settings": "Settings",
-    "agent": "ICE Agent"
+    "agent": "ICE Agent",
+    "aiDashboard": "AI Dashboard",
+    "scheduledTasks": "Scheduled Tasks",
+    "plugins": "Plugins"
   },
   "projects": {
     "title": "Projects",
@@ -465,5 +468,80 @@
     "cameraOff": "Camera Off",
     "transcript": "Listening",
     "willActivate": "Camera, mic & voice will activate automatically"
+  },
+  "aiDashboard": {
+    "title": "AI Analytics Dashboard",
+    "subtitle": "Monitor AI agent performance and usage patterns",
+    "totalConversations": "Total Conversations",
+    "totalToolCalls": "Total Tool Calls",
+    "totalMessages": "Total Messages",
+    "activeModels": "Active Models",
+    "toolUsage": "Tool Usage",
+    "dailyActivity": "Daily Activity (Last 30 Days)",
+    "modelUsage": "Model Usage Distribution",
+    "models": "Models"
+  },
+  "scheduledTasks": {
+    "title": "Scheduled Tasks",
+    "subtitle": "Automate recurring tasks with cron scheduling",
+    "newTask": "New Task",
+    "createTask": "Create Scheduled Task",
+    "taskTitle": "Task Title",
+    "taskTitlePlaceholder": "e.g., Daily Weather Report",
+    "description": "Description",
+    "descriptionPlaceholder": "What should this task do?",
+    "prompt": "AI Prompt",
+    "promptPlaceholder": "The message to send to ICE...",
+    "cronExpression": "Schedule",
+    "cronPreset": "Quick Presets",
+    "model": "AI Model",
+    "everyHour": "Every Hour",
+    "everyDay": "Every Day (midnight)",
+    "everyWeek": "Every Week (Sunday)",
+    "everyMonth": "Every Month (1st)",
+    "custom": "Custom Cron",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "runs": "Runs",
+    "lastRun": "Last Run",
+    "nextRun": "Next Run",
+    "never": "Never",
+    "noTasks": "No scheduled tasks",
+    "noTasksHint": "Create a task to automate recurring operations",
+    "created": "Task created",
+    "deleted": "Task deleted",
+    "updated": "Task updated"
+  },
+  "plugins": {
+    "title": "Plugin System",
+    "subtitle": "Extend ICE with custom tools and integrations",
+    "newPlugin": "New Plugin",
+    "createPlugin": "Create Plugin",
+    "pluginName": "Plugin Name",
+    "pluginNamePlaceholder": "e.g., My API Connector",
+    "description": "Description",
+    "descriptionPlaceholder": "What does this plugin do?",
+    "category": "Category",
+    "categories": {
+      "web": "Web & API",
+      "data": "Data Processing",
+      "utility": "Utility",
+      "custom": "Custom"
+    },
+    "handlerType": "Handler Type",
+    "handlers": {
+      "http": "HTTP Request",
+      "script": "Script",
+      "sql": "SQL Query"
+    },
+    "handlerConfig": "Handler Configuration (JSON)",
+    "configPlaceholder": "{\"url\": \"https://api.example.com\", \"method\": \"GET\"}",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "noPlugins": "No plugins installed",
+    "noPluginsHint": "Create a plugin to extend ICE's capabilities",
+    "created": "Plugin created",
+    "deleted": "Plugin deleted",
+    "updated": "Plugin updated"
   }
 }

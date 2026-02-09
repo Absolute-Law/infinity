@@ -18,6 +18,10 @@ import {
   FolderOpen,
   Trophy,
   UserCog,
+  BarChart3,
+  Clock,
+  Puzzle,
+  Share2,
 } from "lucide-react";
 import {
   Sidebar,
@@ -52,6 +56,9 @@ const navItems = [
   { titleKey: "nav.upgrades", url: "/upgrades", icon: ArrowUpCircle },
   { titleKey: "nav.memory", url: "/memory", icon: Brain },
   { titleKey: "nav.analytics", url: "/analytics", icon: Users },
+  { titleKey: "nav.aiDashboard", url: "/ai-dashboard", icon: BarChart3 },
+  { titleKey: "nav.scheduledTasks", url: "/scheduled-tasks", icon: Clock },
+  { titleKey: "nav.plugins", url: "/plugins", icon: Puzzle },
   { titleKey: "nav.settings", url: "/settings", icon: Settings },
 ];
 

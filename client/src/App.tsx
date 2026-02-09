@@ -30,10 +30,13 @@ import Authority from "@/pages/authority";
 import Upgrades from "@/pages/upgrades";
 import Memory from "@/pages/memory";
 import Analytics from "@/pages/analytics";
+import AIDashboard from "@/pages/ai-dashboard";
 import ProjectsPage from "@/pages/projects";
 import AgentPage from "@/pages/agent";
 import ShowcasePage from "@/pages/showcase";
 import AdminPage from "@/pages/admin";
+import ScheduledTasksPage from "@/pages/scheduled-tasks";
+import PluginsPage from "@/pages/plugins";
 
 function Router() {
   return (
@@ -50,9 +53,12 @@ function Router() {
       <Route path="/upgrades" component={Upgrades} />
       <Route path="/memory" component={Memory} />
       <Route path="/analytics" component={Analytics} />
+      <Route path="/ai-dashboard" component={AIDashboard} />
       <Route path="/projects" component={ProjectsPage} />
       <Route path="/showcase" component={ShowcasePage} />
       <Route path="/admin" component={AdminPage} />
+      <Route path="/scheduled-tasks" component={ScheduledTasksPage} />
+      <Route path="/plugins" component={PluginsPage} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -4,6 +4,7 @@ import {
   tasks, auditLogs, policies, executionPlans, approvals,
   commandRuns, incidents, nonceStore, voiceSessions,
   authorityProfiles, upgradeRequests, memoryEntries,
+  scheduledTasks, conversationShares, customTools,
 } from "@shared/schema";
 import type {
   Task, InsertTask, AuditLog, InsertAuditLog, Policy, InsertPolicy,
@@ -11,6 +12,8 @@ import type {
   CommandRun, InsertCommandRun, Incident, InsertIncident,
   VoiceSession, InsertVoiceSession, AuthorityProfile, InsertAuthorityProfile,
   UpgradeRequest, InsertUpgradeRequest, MemoryEntry, InsertMemoryEntry,
+  ScheduledTask, InsertScheduledTask, ConversationShare, InsertConversationShare,
+  CustomTool, InsertCustomTool,
 } from "@shared/schema";
 import { createHash } from "crypto";
 
@@ -72,6 +75,20 @@ export interface IStorage {
   createMemoryEntry(entry: InsertMemoryEntry): Promise<MemoryEntry>;
   updateMemoryEntry(id: string, data: Partial<MemoryEntry>): Promise<MemoryEntry | undefined>;
   searchMemory(query: string): Promise<MemoryEntry[]>;
+
+  getScheduledTasks(userId?: string): Promise<ScheduledTask[]>;
+  createScheduledTask(task: InsertScheduledTask): Promise<ScheduledTask>;
+  updateScheduledTask(id: string, data: Partial<ScheduledTask>): Promise<ScheduledTask | undefined>;
+  deleteScheduledTask(id: string): Promise<void>;
+
+  getConversationShares(conversationId: number): Promise<ConversationShare[]>;
+  createConversationShare(share: InsertConversationShare): Promise<ConversationShare>;
+  deleteConversationShare(id: string): Promise<void>;
+
+  getCustomTools(userId?: string): Promise<CustomTool[]>;
+  createCustomTool(tool: InsertCustomTool): Promise<CustomTool>;
+  updateCustomTool(id: string, data: Partial<CustomTool>): Promise<CustomTool | undefined>;
+  deleteCustomTool(id: string): Promise<void>;
 }
 
 function computeChecksum(action: string, details: string, prevChecksum: string | null): string {
@@ -370,6 +387,61 @@ export class DatabaseStorage implements IStorage {
         m.content.toLowerCase().includes(lowerQuery) ||
         (m.tags && m.tags.some((t) => t.toLowerCase().includes(lowerQuery)))
     );
+  }
+
+  async getScheduledTasks(userId?: string): Promise<ScheduledTask[]> {
+    if (userId) {
+      return db.select().from(scheduledTasks).where(eq(scheduledTasks.userId, userId)).orderBy(desc(scheduledTasks.createdAt));
+    }
+    return db.select().from(scheduledTasks).orderBy(desc(scheduledTasks.createdAt));
+  }
+
+  async createScheduledTask(task: InsertScheduledTask): Promise<ScheduledTask> {
+    const [created] = await db.insert(scheduledTasks).values(task).returning();
+    return created;
+  }
+
+  async updateScheduledTask(id: string, data: Partial<ScheduledTask>): Promise<ScheduledTask | undefined> {
+    const [updated] = await db.update(scheduledTasks).set(data).where(eq(scheduledTasks.id, id)).returning();
+    return updated;
+  }
+
+  async deleteScheduledTask(id: string): Promise<void> {
+    await db.delete(scheduledTasks).where(eq(scheduledTasks.id, id));
+  }
+
+  async getConversationShares(conversationId: number): Promise<ConversationShare[]> {
+    return db.select().from(conversationShares).where(eq(conversationShares.conversationId, conversationId)).orderBy(desc(conversationShares.createdAt));
+  }
+
+  async createConversationShare(share: InsertConversationShare): Promise<ConversationShare> {
+    const [created] = await db.insert(conversationShares).values(share).returning();
+    return created;
+  }
+
+  async deleteConversationShare(id: string): Promise<void> {
+    await db.delete(conversationShares).where(eq(conversationShares.id, id));
+  }
+
+  async getCustomTools(userId?: string): Promise<CustomTool[]> {
+    if (userId) {
+      return db.select().from(customTools).where(eq(customTools.userId, userId)).orderBy(desc(customTools.createdAt));
+    }
+    return db.select().from(customTools).orderBy(desc(customTools.createdAt));
+  }
+
+  async createCustomTool(tool: InsertCustomTool): Promise<CustomTool> {
+    const [created] = await db.insert(customTools).values(tool).returning();
+    return created;
+  }
+
+  async updateCustomTool(id: string, data: Partial<CustomTool>): Promise<CustomTool | undefined> {
+    const [updated] = await db.update(customTools).set(data).where(eq(customTools.id, id)).returning();
+    return updated;
+  }
+
+  async deleteCustomTool(id: string): Promise<void> {
+    await db.delete(customTools).where(eq(customTools.id, id));
   }
 }
 

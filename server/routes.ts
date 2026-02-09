@@ -1,8 +1,11 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { db } from "./db";
 import type { TaskStep, RiskLevel } from "@shared/schema";
+import { actionLogs, auditLogs as auditLogsTable } from "@shared/schema";
 import { randomUUID, createHash, createHmac } from "crypto";
+import { sql, count, countDistinct } from "drizzle-orm";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { setupAuth, registerAuthRoutes, isAuthenticated, isApproved } from "./replit_integrations/auth";
 
@@ -1260,6 +1263,180 @@ export async function registerRoutes(
     if (!entry) return res.status(404).json({ message: "Memory entry not found" });
     const updated = await storage.updateMemoryEntry(id, { archived: true });
     res.json(updated);
+  });
+
+  // === ANALYTICS DASHBOARD ===
+
+  app.get("/api/analytics/dashboard", async (_req, res) => {
+    try {
+      const totalConversationsResult = await db
+        .select({ value: countDistinct(actionLogs.conversationId) })
+        .from(actionLogs);
+      const totalConversations = totalConversationsResult[0]?.value ?? 0;
+
+      const totalToolCallsResult = await db
+        .select({ value: count() })
+        .from(actionLogs)
+        .where(sql`${actionLogs.toolName} IS NOT NULL`);
+      const totalToolCalls = totalToolCallsResult[0]?.value ?? 0;
+
+      const totalMessagesResult = await db
+        .select({ value: count() })
+        .from(actionLogs);
+      const totalMessages = totalMessagesResult[0]?.value ?? 0;
+
+      const toolUsage = await db
+        .select({
+          tool: actionLogs.toolName,
+          count: count(),
+        })
+        .from(actionLogs)
+        .where(sql`${actionLogs.toolName} IS NOT NULL`)
+        .groupBy(actionLogs.toolName)
+        .orderBy(sql`count(*) DESC`)
+        .limit(20);
+
+      const modelUsage = await db
+        .select({
+          model: auditLogsTable.action,
+          count: count(),
+        })
+        .from(auditLogsTable)
+        .where(sql`${auditLogsTable.action} LIKE '%model%' OR ${auditLogsTable.action} LIKE '%chat%'`)
+        .groupBy(auditLogsTable.action)
+        .orderBy(sql`count(*) DESC`)
+        .limit(20);
+
+      const dailyActivity = await db
+        .select({
+          date: sql<string>`DATE(${actionLogs.createdAt})`.as("date"),
+          count: count(),
+        })
+        .from(actionLogs)
+        .groupBy(sql`DATE(${actionLogs.createdAt})`)
+        .orderBy(sql`DATE(${actionLogs.createdAt}) DESC`)
+        .limit(30);
+
+      res.json({
+        totalConversations,
+        totalToolCalls,
+        totalMessages,
+        modelUsage,
+        toolUsage,
+        dailyActivity,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch analytics data" });
+    }
+  });
+
+  // === SCHEDULED TASKS ===
+
+  app.get("/api/scheduled-tasks", async (req, res) => {
+    const userId = (req as any).user?.claims?.sub;
+    const tasks = await storage.getScheduledTasks(userId || undefined);
+    res.json(tasks);
+  });
+
+  app.post("/api/scheduled-tasks", async (req, res) => {
+    const userId = (req as any).user?.claims?.sub || "anonymous";
+    const { title, description, prompt, cronExpression, model, enabled } = req.body;
+    if (!title || !prompt || !cronExpression) {
+      return res.status(400).json({ message: "title, prompt, and cronExpression are required" });
+    }
+    const task = await storage.createScheduledTask({
+      userId,
+      title,
+      description: description || "",
+      prompt,
+      cronExpression,
+      model: model || "auto",
+      enabled: enabled !== undefined ? enabled : true,
+    });
+    res.status(201).json(task);
+  });
+
+  app.patch("/api/scheduled-tasks/:id", async (req, res) => {
+    const updated = await storage.updateScheduledTask(req.params.id, req.body);
+    if (!updated) return res.status(404).json({ message: "Scheduled task not found" });
+    res.json(updated);
+  });
+
+  app.delete("/api/scheduled-tasks/:id", async (req, res) => {
+    const existing = await storage.getScheduledTasks();
+    const task = existing.find(t => t.id === req.params.id);
+    if (!task) return res.status(404).json({ message: "Scheduled task not found" });
+    await storage.deleteScheduledTask(req.params.id);
+    res.json({ message: "Scheduled task deleted" });
+  });
+
+  // === CONVERSATION SHARES ===
+
+  app.get("/api/conversations/:id/shares", async (req, res) => {
+    const conversationId = parseInt(req.params.id, 10);
+    if (isNaN(conversationId)) return res.status(400).json({ message: "Invalid conversation ID" });
+    const shares = await storage.getConversationShares(conversationId);
+    res.json(shares);
+  });
+
+  app.post("/api/conversations/:id/shares", async (req, res) => {
+    const conversationId = parseInt(req.params.id, 10);
+    if (isNaN(conversationId)) return res.status(400).json({ message: "Invalid conversation ID" });
+    const ownerId = (req as any).user?.claims?.sub || "anonymous";
+    const { sharedWithId, permission } = req.body;
+    if (!sharedWithId) {
+      return res.status(400).json({ message: "sharedWithId is required" });
+    }
+    const share = await storage.createConversationShare({
+      conversationId,
+      ownerId,
+      sharedWithId,
+      permission: permission || "view",
+    });
+    res.status(201).json(share);
+  });
+
+  app.delete("/api/conversations/:id/shares/:shareId", async (req, res) => {
+    await storage.deleteConversationShare(req.params.shareId);
+    res.json({ message: "Share revoked" });
+  });
+
+  // === CUSTOM TOOLS ===
+
+  app.get("/api/custom-tools", async (req, res) => {
+    const userId = (req as any).user?.claims?.sub;
+    const tools = await storage.getCustomTools(userId || undefined);
+    res.json(tools);
+  });
+
+  app.post("/api/custom-tools", async (req, res) => {
+    const userId = (req as any).user?.claims?.sub || "anonymous";
+    const { name, description, category, inputSchema, handlerType, handlerConfig, enabled } = req.body;
+    if (!name || !description) {
+      return res.status(400).json({ message: "name and description are required" });
+    }
+    const tool = await storage.createCustomTool({
+      userId,
+      name,
+      description,
+      category: category || "custom",
+      inputSchema: inputSchema || {},
+      handlerType: handlerType || "http",
+      handlerConfig: handlerConfig || {},
+      enabled: enabled !== undefined ? enabled : true,
+    });
+    res.status(201).json(tool);
+  });
+
+  app.patch("/api/custom-tools/:id", async (req, res) => {
+    const updated = await storage.updateCustomTool(req.params.id, req.body);
+    if (!updated) return res.status(404).json({ message: "Custom tool not found" });
+    res.json(updated);
+  });
+
+  app.delete("/api/custom-tools/:id", async (req, res) => {
+    await storage.deleteCustomTool(req.params.id);
+    res.json({ message: "Custom tool deleted" });
   });
 
   return httpServer;

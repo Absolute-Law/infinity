@@ -263,6 +263,44 @@ export const projectReports = pgTable("project_reports", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const scheduledTasks = pgTable("scheduled_tasks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  prompt: text("prompt").notNull(),
+  cronExpression: text("cron_expression").notNull(),
+  model: text("model").notNull().default("auto"),
+  enabled: boolean("enabled").notNull().default(true),
+  lastRunAt: timestamp("last_run_at"),
+  nextRunAt: timestamp("next_run_at"),
+  runCount: integer("run_count").notNull().default(0),
+  lastResult: text("last_result"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const conversationShares = pgTable("conversation_shares", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: integer("conversation_id").notNull(),
+  ownerId: text("owner_id").notNull(),
+  sharedWithId: text("shared_with_id").notNull(),
+  permission: text("permission").notNull().default("view"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const customTools = pgTable("custom_tools", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id").notNull(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  category: text("category").notNull().default("custom"),
+  inputSchema: jsonb("input_schema").notNull().default(sql`'{}'::jsonb`),
+  handlerType: text("handler_type").notNull().default("http"),
+  handlerConfig: jsonb("handler_config").notNull().default(sql`'{}'::jsonb`),
+  enabled: boolean("enabled").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertConversationSummarySchema = createInsertSchema(conversationSummaries).omit({
   id: true,
   createdAt: true,
@@ -278,12 +316,33 @@ export const insertProjectReportSchema = createInsertSchema(projectReports).omit
   createdAt: true,
 });
 
+export const insertScheduledTaskSchema = createInsertSchema(scheduledTasks).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertConversationShareSchema = createInsertSchema(conversationShares).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCustomToolSchema = createInsertSchema(customTools).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type ConversationSummary = typeof conversationSummaries.$inferSelect;
 export type InsertConversationSummary = z.infer<typeof insertConversationSummarySchema>;
 export type ActionLog = typeof actionLogs.$inferSelect;
 export type InsertActionLog = z.infer<typeof insertActionLogSchema>;
 export type ProjectReport = typeof projectReports.$inferSelect;
 export type InsertProjectReport = z.infer<typeof insertProjectReportSchema>;
+export type ScheduledTask = typeof scheduledTasks.$inferSelect;
+export type InsertScheduledTask = z.infer<typeof insertScheduledTaskSchema>;
+export type ConversationShare = typeof conversationShares.$inferSelect;
+export type InsertConversationShare = z.infer<typeof insertConversationShareSchema>;
+export type CustomTool = typeof customTools.$inferSelect;
+export type InsertCustomTool = z.infer<typeof insertCustomToolSchema>;
 
 export const insertVoiceSessionSchema = createInsertSchema(voiceSessions).omit({
   id: true,
