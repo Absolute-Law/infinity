@@ -13,6 +13,7 @@ interface UseIceEntityReturn {
   isMicOn: boolean;
   isSpeaking: boolean;
   isListening: boolean;
+  isTtsEnabled: boolean;
   currentTranscript: string;
   startCamera: () => Promise<void>;
   stopCamera: () => void;
@@ -20,6 +21,7 @@ interface UseIceEntityReturn {
   stopMic: () => void;
   toggleCamera: () => void;
   toggleMic: () => void;
+  toggleTts: () => void;
   speak: (text: string, lang?: string) => void;
   stopSpeaking: () => void;
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -78,6 +80,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
   const [isListening, setIsListening] = useState(false);
   const [currentTranscript, setCurrentTranscript] = useState("");
   const [permissionsGranted, setPermissionsGranted] = useState(false);
+  const [isTtsEnabled, setIsTtsEnabled] = useState(() => getVoiceSettings().ttsEnabled);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -226,6 +229,17 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     }
   }, [isMicOn, startMic, stopMic]);
 
+  const toggleTts = useCallback(() => {
+    const next = !isTtsEnabled;
+    setIsTtsEnabled(next);
+    try {
+      const stored = localStorage.getItem("ice-settings");
+      const settings = stored ? JSON.parse(stored) : {};
+      settings.ttsEnabled = next;
+      localStorage.setItem("ice-settings", JSON.stringify(settings));
+    } catch {}
+  }, [isTtsEnabled]);
+
   const stopSpeaking = useCallback(() => {
     speakingRef.current = false;
     if (audioRef.current) {
@@ -240,8 +254,8 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
   }, []);
 
   const speak = useCallback((text: string, lang?: string) => {
-    const settings = getVoiceSettings();
-    if (!settings.ttsEnabled) return;
+    if (!isTtsEnabled) return;
+    if (!("speechSynthesis" in window)) return;
 
     const cleaned = cleanTextForSpeech(text);
     if (!cleaned) return;
@@ -249,64 +263,41 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     stopSpeaking();
 
     const currentLang = lang || getLang();
-    const gender = voiceGender || settings.gender;
+    const gender = voiceGender || getVoiceSettings().gender;
 
-    const params = new URLSearchParams({
-      text: cleaned,
-      lang: currentLang,
-      gender,
-    });
+    const utterance = new SpeechSynthesisUtterance(cleaned);
+    utterance.lang = currentLang;
+    utterance.rate = 0.95;
+    utterance.pitch = gender === "male" ? 0.9 : 1.05;
+    utterance.volume = 1.0;
 
-    if (settings.voiceId) {
-      params.set("voice", settings.voiceId);
-    }
+    const voices = window.speechSynthesis.getVoices();
+    const langPrefix = currentLang.split("-")[0];
+
+    const findBestVoice = () => {
+      const premium = voices.find(
+        (v) => v.lang.startsWith(langPrefix) && /google|microsoft|natural|neural|enhanced/i.test(v.name)
+      );
+      if (premium) return premium;
+      const local = voices.find(
+        (v) => v.lang.startsWith(langPrefix) && v.localService
+      );
+      if (local) return local;
+      return voices.find((v) => v.lang.startsWith(langPrefix));
+    };
+
+    const bestVoice = findBestVoice();
+    if (bestVoice) utterance.voice = bestVoice;
 
     speakingRef.current = true;
+
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => { speakingRef.current = false; setIsSpeaking(false); };
+    utterance.onerror = () => { speakingRef.current = false; setIsSpeaking(false); };
+
     setIsSpeaking(true);
-
-    const audio = new Audio(`/api/tts?${params.toString()}`);
-    audioRef.current = audio;
-
-    audio.playbackRate = 1.0;
-
-    audio.onended = () => {
-      speakingRef.current = false;
-      setIsSpeaking(false);
-      audioRef.current = null;
-    };
-
-    audio.onerror = () => {
-      console.warn("Google TTS failed, falling back to Web Speech API");
-      speakingRef.current = false;
-      audioRef.current = null;
-
-      if ("speechSynthesis" in window) {
-        const utterance = new SpeechSynthesisUtterance(cleaned);
-        utterance.lang = currentLang;
-        utterance.rate = 1.0;
-        utterance.pitch = gender === "male" ? 0.8 : 1.1;
-
-        const voices = window.speechSynthesis.getVoices();
-        const langPrefix = currentLang.split("-")[0];
-        const preferredVoice = voices.find(
-          (v) => v.lang.startsWith(langPrefix) && v.localService
-        ) || voices.find((v) => v.lang.startsWith(langPrefix));
-        if (preferredVoice) utterance.voice = preferredVoice;
-
-        utterance.onstart = () => setIsSpeaking(true);
-        utterance.onend = () => setIsSpeaking(false);
-        utterance.onerror = () => setIsSpeaking(false);
-
-        window.speechSynthesis.speak(utterance);
-      } else {
-        setIsSpeaking(false);
-      }
-    };
-
-    audio.play().catch(() => {
-      audio.onerror?.(new Event("error"));
-    });
-  }, [getLang, voiceGender, stopSpeaking]);
+    window.speechSynthesis.speak(utterance);
+  }, [getLang, voiceGender, stopSpeaking, isTtsEnabled]);
 
   const requestPermissions = useCallback(async () => {
     try {
@@ -356,6 +347,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     isMicOn,
     isSpeaking,
     isListening,
+    isTtsEnabled,
     currentTranscript,
     startCamera,
     stopCamera,
@@ -363,6 +355,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     stopMic,
     toggleCamera,
     toggleMic,
+    toggleTts,
     speak,
     stopSpeaking,
     videoRef,

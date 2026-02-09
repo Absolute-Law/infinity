@@ -406,7 +406,7 @@ export default function AgentPage() {
   const [completedSteps, setCompletedSteps] = useState(0);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showWebcam, setShowWebcam] = useState(false);
-  const [ttsEnabled, setTtsEnabled] = useState(true);
+  const ttsEnabled = entity.isTtsEnabled;
   const [entityStarted, setEntityStarted] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [shareUserId, setShareUserId] = useState("");
@@ -451,9 +451,9 @@ export default function AgentPage() {
       setTimeout(() => {
         const lang = document.documentElement.dir === "rtl" ? "ar" : "en";
         if (lang === "ar") {
-          entityRef.current.speak("مرحبا، أنا ICE. كيانك الذكي. أنا أراك وأسمعك. تكلم وسأنفذ.", "ar-SA");
+          entityRef.current.speak("أهلاً بك في لا نهاية، من هنا نبدأ كل شيء.", "ar-SA");
         } else {
-          entityRef.current.speak("Hello. I am ICE, your intelligent entity. I can see you and hear you. Speak, and I will execute.", "en-US");
+          entityRef.current.speak("Welcome to Infinity. From here, we start everything.", "en-US");
         }
       }, 1000);
     }
@@ -719,10 +719,12 @@ export default function AgentPage() {
         isMicOn={entity.isMicOn}
         isSpeaking={entity.isSpeaking}
         isListening={entity.isListening}
+        isTtsEnabled={entity.isTtsEnabled}
         currentTranscript={entity.currentTranscript}
         onToggleCamera={entity.toggleCamera}
         onToggleMic={entity.toggleMic}
         onStopSpeaking={entity.stopSpeaking}
+        onToggleTts={entity.toggleTts}
         videoRef={entity.videoRef as React.RefObject<HTMLVideoElement>}
         onSendVoice={handleVoiceInput}
         isProcessing={isStreaming}

@@ -261,10 +261,12 @@ interface IceEntityOverlayProps {
   isMicOn: boolean;
   isSpeaking: boolean;
   isListening: boolean;
+  isTtsEnabled: boolean;
   currentTranscript: string;
   onToggleCamera: () => void;
   onToggleMic: () => void;
   onStopSpeaking: () => void;
+  onToggleTts: () => void;
   videoRef: React.RefObject<HTMLVideoElement>;
   onSendVoice?: (text: string) => void;
   isProcessing?: boolean;
@@ -277,12 +279,14 @@ interface IceEntityOverlayProps {
 export function IceEntityOverlay({
   isCameraOn,
   isMicOn,
+  isTtsEnabled,
   isSpeaking,
   isListening,
   currentTranscript,
   onToggleCamera,
   onToggleMic,
   onStopSpeaking,
+  onToggleTts,
   videoRef,
   onSendVoice,
   isProcessing,
@@ -565,16 +569,14 @@ export function IceEntityOverlay({
         >
           {isMicOn ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
         </Button>
-        {isSpeaking && (
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={onStopSpeaking}
-            data-testid="button-entity-mute"
-          >
-            <VolumeX className="w-4 h-4" />
-          </Button>
-        )}
+        <Button
+          size="icon"
+          variant={isTtsEnabled ? "default" : "ghost"}
+          onClick={() => { if (isSpeaking) onStopSpeaking(); onToggleTts(); }}
+          data-testid="button-entity-speaker"
+        >
+          {isTtsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+        </Button>
       </div>
 
       <EntityTextInput onSend={onSendVoice} isProcessing={isProcessing} />
