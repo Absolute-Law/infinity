@@ -379,5 +379,20 @@
     "install": "Install App",
     "installed": "App Installed",
     "standalone": "Running as App"
+  },
+  "landing": {
+    "tagline": "Does Everything. Anything. Anytime. Anywhere.",
+    "getStarted": "Get Started",
+    "secure": "Secure & Private",
+    "bilingual": "Arabic & English",
+    "realtime": "Real-time Execution",
+    "featuresTitle": "Unlimited Power. Zero Cost.",
+    "feature1Title": "24 Omnipotent Tools",
+    "feature1Desc": "Shell, files, code execution, web access, database, project building — ICE has total system control across all languages.",
+    "feature2Title": "Two-Phase Approval",
+    "feature2Desc": "Every action goes through plan review and execution approval with cryptographic signing and audit trails.",
+    "feature3Title": "Auto Model Selection",
+    "feature3Desc": "ICE automatically picks the best AI model for each task — coding, vision, or general intelligence.",
+    "allRights": "All rights reserved"
   }
 }

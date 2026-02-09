@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { WidgetAvatar } from "@/components/widget-avatar";
 import {
   Terminal,
   Shield,
@@ -10,13 +9,49 @@ import {
   Lock,
   ArrowRight,
   Cpu,
-  Eye,
-  FileCode,
-  Search,
   Activity,
   Database,
   Code,
 } from "lucide-react";
+
+function FloatingCode() {
+  const snippets = [
+    { code: "const ai = new ICE();", className: "code-orbit-1", style: { top: "10%", left: "5%" } },
+    { code: "await ice.build(app);", className: "code-orbit-2", style: { top: "20%", right: "8%" } },
+    { code: "fn execute() -> Result", className: "code-orbit-3", style: { bottom: "25%", left: "10%" } },
+    { code: "def solve(x): return x", className: "code-orbit-4", style: { bottom: "15%", right: "5%" } },
+    { code: "<App />", className: "code-orbit-1", style: { top: "50%", left: "2%" } },
+    { code: "SELECT * FROM ice;", className: "code-orbit-2", style: { top: "40%", right: "3%" } },
+    { code: "go run main.go", className: "code-orbit-3", style: { top: "5%", right: "25%" } },
+    { code: "import torch", className: "code-orbit-4", style: { bottom: "5%", left: "30%" } },
+  ];
+
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+      {snippets.map((s, i) => (
+        <span
+          key={i}
+          className={`absolute font-mono text-xs sm:text-sm text-primary/40 ${s.className}`}
+          style={s.style}
+        >
+          {s.code}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function NeonLogo() {
+  return (
+    <div className="code-float-center flex flex-col items-center gap-2">
+      <div className="relative">
+        <span className="neon-text text-7xl sm:text-8xl lg:text-9xl font-black tracking-widest font-mono" data-testid="text-neon-logo">
+          ICE
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export default function LandingPage() {
   const { t } = useTranslation();
@@ -42,18 +77,14 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      <section className="pt-28 pb-20 px-6" data-testid="landing-hero">
-        <div className="max-w-4xl mx-auto text-center space-y-8">
-          <div className="flex justify-center">
-            <WidgetAvatar state="processing" size={80} />
-          </div>
+      <section className="pt-28 pb-20 px-6 relative" data-testid="landing-hero">
+        <FloatingCode />
+        <div className="max-w-4xl mx-auto text-center space-y-8 relative z-10">
+          <NeonLogo />
 
           <div className="space-y-4">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold leading-tight tracking-tight" data-testid="text-hero-title">
-              {t("landing.heroTitle", "ICE Does Everything. Anything. Anytime. Anywhere.")}
-            </h1>
-            <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-              {t("landing.heroDesc", "ICE is an omnipotent AI entity with 24 tools, all programming languages, web access, database control, and code execution — it builds, creates, and delivers anything you imagine. Zero limits. Zero cost.")}
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl mx-auto" data-testid="text-hero-tagline">
+              {t("landing.tagline", "Does Everything. Anything. Anytime. Anywhere.")}
             </p>
           </div>
 
@@ -146,7 +177,7 @@ export default function LandingPage() {
       <footer className="border-t py-8 px-6">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
           <div className="flex flex-col gap-1">
-            <span>ICE - Does Everything. Anything. Anytime. Anywhere.</span>
+            <span>ICE - {t("landing.tagline", "Does Everything. Anything. Anytime. Anywhere.")}</span>
             <span className="text-xs text-muted-foreground/60">Owned by Absolute</span>
             <span className="text-xs text-muted-foreground/60">
               <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-muted-foreground transition-colors" data-testid="link-website">absoluteksa.com</a>
