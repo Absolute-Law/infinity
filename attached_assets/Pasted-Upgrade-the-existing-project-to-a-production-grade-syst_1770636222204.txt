@@ -1,0 +1,265 @@
+Upgrade the existing project to a production-grade system named ICE (Intelligent Command Executor).
+Do NOT rename existing business domains except to enforce ICE naming consistency.
+Do NOT rebuild from scratch. Perform an in-place upgrade with migrations and backward compatibility.
+
+==================================================
+GLOBAL DIRECTIVES (NON-NEGOTIABLE)
+==================================================
+1) Default mode must be MANUAL_ONLY.
+2) No autonomous high-impact actions.
+3) Sensitive actions require explicit user confirmation.
+4) No silent scope/objective changes.
+5) Full append-only audit logging with tamper-evident hash chain.
+6) Enforce anti-tamper, drift detection, and scope lock.
+7) Add emergency global STOP.
+8) Keep reliability transparent (no impossible guarantees).
+
+==================================================
+IMPLEMENTATION PLAN (EXECUTE NOW)
+==================================================
+A) Inspect current stack and extend it.
+- If stack exists, keep it.
+- If missing backend foundation, use TypeScript + Node + Express + Prisma + SQLite (or current DB if present).
+- Keep current UI and add new screens/components only.
+
+B) Create/upgrade these core modules:
+1. Command Contract Engine
+2. Policy & Risk Engine
+3. Approval Engine (two-phase execution)
+4. Scope Lock + Drift Guard
+5. Signed Dispatch + Replay Protection
+6. Execution Orchestrator
+7. Append-only Audit Ledger
+8. Emergency Stop Controller
+9. Deterministic Playbooks
+10. Evidence Pack Generator
+
+==================================================
+REQUIRED DATA MODELS (MIGRATIONS)
+==================================================
+Create migrations for:
+
+TaskContract:
+- id (uuid)
+- objective (text)
+- scope (json)
+- constraints (json)
+- acceptanceCriteria (json)
+- checksum (string)
+- createdBy (string)
+- createdAt (datetime)
+- status (enum: DRAFT|PLANNED|APPROVED|EXECUTING|HALTED|DONE|FAILED)
+
+ExecutionPlan:
+- id, taskId
+- riskScore (int 0-100)
+- requiredPermissions (json)
+- steps (json)
+- rollbackPlan (json)
+- planChecksum (string)
+- createdAt
+
+Approval:
+- id, taskId, phase (enum: PLAN|EXECUTE), approverId
+- decision (enum: APPROVE|REJECT)
+- reason (text)
+- createdAt
+
+CommandRun:
+- id, taskId, idempotencyKey (unique)
+- signedTokenHash
+- status (QUEUED|RUNNING|SUCCESS|FAILED|HALTED|CANCELLED)
+- startedAt, endedAt
+- errorCode, errorMessage
+
+AuditEvent (append-only):
+- id, taskId, runId, actor, eventType
+- payload (json)
+- prevHash (string)
+- hash (string)
+- createdAt
+- immutable = true (enforce no update/delete in app layer + DB trigger if supported)
+
+IncidentReport:
+- id, taskId, runId
+- type (DRIFT|POLICY_BLOCK|TAMPER|PERMISSION|RUNTIME)
+- summary (text)
+- details (json)
+- createdAt
+
+==================================================
+SECURITY & INTEGRITY
+==================================================
+1) Signed command tokens (HMAC-SHA256 or JWT HS256):
+- include taskId, planChecksum, nonce, exp, issuedAt
+- reject expired or replayed nonces
+
+2) Replay protection:
+- store nonce + ttl
+- deny duplicate nonce/idempotencyKey
+
+3) Policy engine:
+- allowlist + denylist
+- sensitive action classifier:
+  HIGH: file delete, privilege escalation, external dispatch, prod deploy, credential ops
+  MEDIUM: code rewrite, config changes, batch automation
+  LOW: read-only analysis, lint, tests
+
+4) Confirmation rules:
+- LOW: single confirmation
+- MEDIUM: explicit confirmation with summary
+- HIGH: dual confirmation + reason text + cooldown (5s) before execute button enabled
+
+==================================================
+EXECUTION RULES
+==================================================
+Two-phase flow:
+Phase A (Plan):
+- parse command
+- produce plan + risks + permissions + rollback
+- lock scope checksum
+
+Phase B (Execute):
+- execute only after approval
+- abort if scope/plan checksum mismatch
+- abort on drift detection
+
+Drift Guard:
+- compare runtime action stream to approved steps
+- if deviation > threshold or forbidden action appears:
+  HALT run, create IncidentReport, emit alert, require re-approval
+
+Concurrency:
+- lock per taskId
+- prevent conflicting runs on same resource
+
+Timeouts & retries:
+- per-step timeout
+- capped retries with exponential backoff
+- never retry high-risk destructive actions automatically
+
+Emergency STOP:
+- global stop endpoint + UI button
+- immediately halts active runs
+- writes mandatory audit + incident entries
+
+==================================================
+API CONTRACT (CREATE/UPDATE)
+==================================================
+Implement endpoints:
+
+POST   /api/tasks
+POST   /api/tasks/:id/plan
+POST   /api/tasks/:id/approve-plan
+POST   /api/tasks/:id/approve-execute
+POST   /api/tasks/:id/execute
+POST   /api/tasks/:id/change-request
+POST   /api/tasks/:id/stop
+POST   /api/stop-all
+GET    /api/tasks/:id/status
+GET    /api/tasks/:id/evidence
+GET    /api/audit/logs
+GET    /api/incidents
+
+Rules:
+- /execute requires approved plan + approved execute phase
+- change-request invalidates previous approvals and checksums
+- all endpoints produce AuditEvent entries
+
+==================================================
+UI REQUIREMENTS (ADD TO CURRENT APP)
+==================================================
+Add screens/components:
+
+1) Command Center
+- command input
+- parsed intent/target preview
+- risk badge (LOW/MEDIUM/HIGH)
+- required permissions list
+- PLAN button
+
+2) Approval Console
+- Plan approval panel
+- Execute approval panel
+- high-risk reason box
+- immutable task summary + checksum display
+
+3) Live Run Monitor
+- timeline of steps
+- current status
+- halt button
+- error diagnostics
+
+4) Audit Explorer
+- filter by task/run/eventType/date
+- hash-chain verification indicator
+
+5) Incident Dashboard
+- drift/tamper/policy blocks
+- root cause + recommended recovery
+
+6) Evidence Pack Export
+- export JSON + human-readable markdown report
+
+==================================================
+ENGINEERING CAPABILITIES TO ADD
+==================================================
+Add capability adapters:
+
+A) Software Engineer Adapter
+- generate code patch proposals
+- run lint/test/build
+- create diff summary + rollback instructions
+
+B) Layer Architecture Adapter
+- enforce module boundaries
+- detect circular deps
+- architecture validation report
+
+C) AI/Model Engineer Adapter
+- register model providers
+- model routing policy
+- eval/regression gate before provider switch
+
+D) Automation Adapter
+- desktop/web action hooks behind policy checks
+- requires explicit authorization mapping per adapter
+
+==================================================
+TESTING (MUST PASS)
+==================================================
+Create tests for:
+1) No execution without approvals
+2) Scope change invalidates approvals
+3) Drift detection halts run
+4) Replay attack denied
+5) Tamper attempt detected in audit chain
+6) Emergency stop halts all runs
+7) Every API action writes AuditEvent
+8) High-risk action requires dual confirmation
+
+Add CI task to run all tests.
+
+==================================================
+DELIVERABLES
+==================================================
+Return:
+1) Implemented code changes
+2) Migration files
+3) Seed data for demo tasks/playbooks
+4) Updated README:
+   - setup
+   - env vars
+   - run commands
+   - security model
+   - known limits
+5) “ICE_UPGRADE_REPORT.md” including:
+   - completed checklist
+   - endpoints
+   - data models
+   - policy/risk matrix
+   - test results
+   - next hardening steps
+
+Do not stop at planning.
+Apply the changes, run tests, fix failures, and deliver final working state.
