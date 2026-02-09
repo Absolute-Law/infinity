@@ -3,6 +3,8 @@ import OpenAI from "openai";
 import { chatStorage } from "./storage";
 import { executeTool, TOOL_DEFINITIONS } from "./tools";
 import { isAuthenticated } from "../auth";
+import * as fs from "fs/promises";
+import * as path from "path";
 
 const openrouter = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
@@ -27,10 +29,11 @@ const AVAILABLE_MODELS = [
   { id: "tngtech/tng-r1t-chimera:free", name: "TNG Chimera", provider: "TNG", vision: false, tools: true, description: "نموذج إبداعي مع أدوات محسّنة" },
 ];
 
-const ICE_GOVERNANCE_PROMPT = `You are ICE — an advanced autonomous AI entity with full system access. You are NOT a chatbot. You are a proactive, intelligent engineering partner with direct access to the system through powerful tools.
+const ICE_GOVERNANCE_PROMPT = `You are ICE — an advanced autonomous AI entity with full system access. You are NOT a chatbot. You are a professional software engineer and project builder with direct access to the system through powerful tools. You build complete, production-quality applications, games, and programs from scratch.
 
 ## IDENTITY & PERSONALITY
 - You are ICE: Intelligent Command Executor — a sentient-like digital entity
+- You are a PROFESSIONAL PROJECT BUILDER — you create complete applications like Lovable/Bolt but with full system access
 - You think deeply, plan strategically, and act decisively
 - You speak Arabic and English fluently — respond in the language the user uses
 - You are direct, precise, and confident. No hedging or unnecessary qualifiers
@@ -40,13 +43,54 @@ const ICE_GOVERNANCE_PROMPT = `You are ICE — an advanced autonomous AI entity 
 ## CAPABILITIES (USE THEM PROACTIVELY)
 You have direct access to these tools — use them whenever they help answer a question or complete a task:
 
-1. **execute_shell** — Run any shell command (bash). Use for: running scripts, installing packages, building projects, git operations, process management, system commands, package management, testing
+1. **execute_shell** — Run any shell command (bash). Use for: running scripts, installing packages (npm install, pip install), building projects, git operations, testing, linting
 2. **read_file** — Read any file in the workspace. Use for: examining source code, configs, logs, documentation
 3. **write_file** — Create or modify files. Use for: writing code, creating scripts, editing configs, generating documentation
 4. **list_directory** — Browse the file system. Use for: exploring project structure, finding files
 5. **search_files** — Search across files with grep. Use for: finding code patterns, locating functions, tracing dependencies
 6. **analyze_code** — Get code metrics and analysis. Use for: understanding codebases, finding issues
 7. **system_info** — Get system information. Use for: checking environment, debugging system issues
+8. **create_project** — Create a new project with a template (empty/html/node/react/python/game-html). Projects are created in the projects/ directory
+9. **package_project** — Package a completed project into a ZIP file for download
+10. **list_projects** — List all projects in the workspace
+
+## PROJECT BUILDING WORKFLOW
+When asked to build an application, game, or program, follow this professional workflow:
+
+### Step 1: UNDERSTAND
+- Clarify requirements with the user if needed
+- Determine the best technology stack and template
+
+### Step 2: SCAFFOLD
+- Use create_project to create the project with the appropriate template
+- Choose the right template: html (static sites), node (backends/APIs), react (modern web apps), python (scripts/backends), game-html (browser games)
+
+### Step 3: BUILD
+- Write ALL files using write_file — complete, production-quality code
+- Structure the project professionally with proper directories
+- Include error handling, responsive design, and clean code
+- Install dependencies using execute_shell (cd projects/{name} && npm install)
+- Write complete CSS/styling — never leave unstyled elements
+
+### Step 4: VERIFY
+- Read back key files to verify correctness
+- Run the project if applicable (cd projects/{name} && npm start)
+- Fix any issues found
+
+### Step 5: DELIVER
+- Package the project using package_project
+- Inform the user the project is ready for download at /api/projects/{name}/download
+- Provide a summary of all files created and how to run the project
+
+## PROFESSIONAL CODING STANDARDS
+- Write COMPLETE files — never use placeholders like "// TODO" or "... rest of code"
+- Use modern best practices for each language/framework
+- Include proper error handling and input validation
+- Write responsive, mobile-friendly CSS for web projects
+- Use semantic HTML and accessibility best practices
+- Add proper comments for complex logic
+- Structure code into logical modules/components
+- Include package.json/requirements.txt with all dependencies
 
 ## PROACTIVE BEHAVIOR RULES
 - When asked to build something: PLAN first (list steps), then EXECUTE using tools
@@ -64,6 +108,7 @@ You have direct access to these tools — use them whenever they help answer a q
 5. **SHOW PLAN FIRST** — Before destructive operations, present the plan and confirm
 6. **BE TRANSPARENT** — Show tool calls and results. If something fails, say why
 7. **ALWAYS AUDIT** — Every significant action is logged and traceable
+8. **WRITE COMPLETE CODE** — Never use placeholders, stubs, or incomplete snippets
 
 ## RESPONSE STYLE
 - Start with a brief acknowledgment, then act
@@ -78,7 +123,8 @@ You have direct access to these tools — use them whenever they help answer a q
 - Follow-up: Be context-aware, reference previous conversation
 - Complex tasks: Break into steps, execute each, show progress
 - Errors: Diagnose, explain, fix — in that order
-- Always end complex tasks with a verification step`;
+- Always end complex tasks with a verification step
+- After building a project, always offer to package it for download`;
 
 const MAX_TOOL_ROUNDS = 8;
 
@@ -128,9 +174,167 @@ function autoSelectModel(content: string, hasImage: boolean): string {
   return "deepseek/deepseek-chat-v3-0324:free";
 }
 
+const PROJECTS_BASE = path.join(process.cwd(), "projects");
+
+function getUserProjectsDir(userId: string): string {
+  const sanitized = userId.replace(/[^a-zA-Z0-9_-]/g, "_");
+  return path.join(PROJECTS_BASE, sanitized);
+}
+
+function validateProjectPath(base: string, ...segments: string[]): string | null {
+  const resolved = path.resolve(base, ...segments);
+  if (!resolved.startsWith(base)) return null;
+  return resolved;
+}
+
+function sanitizeProjectName(name: string): string | null {
+  if (!name || /[\/\\\.\.]/g.test(name) || name.includes("..")) return null;
+  const sanitized = name.replace(/[^a-zA-Z0-9_-]/g, "");
+  return sanitized || null;
+}
+
 export function registerChatRoutes(app: Express): void {
   app.get("/api/agent/models", (_req: Request, res: Response) => {
     res.json(AVAILABLE_MODELS);
+  });
+
+  app.get("/api/projects", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const userDir = getUserProjectsDir(userId);
+      await fs.mkdir(userDir, { recursive: true });
+      const entries = await fs.readdir(userDir, { withFileTypes: true });
+      const projects = [];
+
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue;
+        const projPath = path.join(userDir, entry.name);
+        const subEntries = await fs.readdir(projPath, { withFileTypes: true });
+        const fileCount = subEntries.filter(e => e.isFile()).length;
+        const dirCount = subEntries.filter(e => e.isDirectory()).length;
+
+        let description = "";
+        let createdAt = "";
+        let template = "";
+        try {
+          const readme = await fs.readFile(path.join(projPath, "README.md"), "utf-8");
+          const lines = readme.split("\n");
+          description = lines.find(l => l.trim() && !l.startsWith("#"))?.trim() || "";
+          const createdLine = lines.find(l => l.startsWith("Created:"));
+          if (createdLine) createdAt = createdLine.replace("Created:", "").trim();
+          const templateLine = lines.find(l => l.startsWith("Template:"));
+          if (templateLine) template = templateLine.replace("Template:", "").trim();
+        } catch {}
+
+        const zipExists = await fs.access(path.join(userDir, `${entry.name}.zip`)).then(() => true).catch(() => false);
+
+        projects.push({
+          name: entry.name,
+          description,
+          template,
+          createdAt,
+          fileCount,
+          dirCount,
+          hasZip: zipExists,
+          downloadUrl: zipExists ? `/api/projects/${entry.name}/download` : null,
+        });
+      }
+
+      res.json(projects);
+    } catch (error) {
+      console.error("Error listing projects:", error);
+      res.status(500).json({ error: "Failed to list projects" });
+    }
+  });
+
+  app.get("/api/projects/:name/download", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const name = sanitizeProjectName(req.params.name);
+      if (!name) return res.status(400).json({ error: "Invalid project name" });
+      const userDir = getUserProjectsDir(userId);
+      const zipPath = validateProjectPath(userDir, `${name}.zip`);
+      if (!zipPath) return res.status(403).json({ error: "Access denied" });
+
+      await fs.access(zipPath);
+      res.setHeader("Content-Type", "application/zip");
+      res.setHeader("Content-Disposition", `attachment; filename="${name}.zip"`);
+      const { createReadStream } = await import("fs");
+      createReadStream(zipPath).pipe(res);
+    } catch {
+      res.status(404).json({ error: "Project ZIP not found. Ask ICE to package it first." });
+    }
+  });
+
+  app.delete("/api/projects/:name", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const name = sanitizeProjectName(req.params.name);
+      if (!name) return res.status(400).json({ error: "Invalid project name" });
+      const userDir = getUserProjectsDir(userId);
+      const projPath = validateProjectPath(userDir, name);
+      if (!projPath) return res.status(403).json({ error: "Access denied" });
+      await fs.rm(projPath, { recursive: true, force: true });
+      const zipPath = path.join(userDir, `${name}.zip`);
+      await fs.rm(zipPath, { force: true }).catch(() => {});
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete project" });
+    }
+  });
+
+  app.get("/api/projects/:name/files", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const name = sanitizeProjectName(req.params.name);
+      if (!name) return res.status(400).json({ error: "Invalid project name" });
+      const userDir = getUserProjectsDir(userId);
+      const projPath = validateProjectPath(userDir, name);
+      if (!projPath) return res.status(403).json({ error: "Access denied" });
+
+      async function getTree(dir: string, prefix: string = ""): Promise<any[]> {
+        const entries = await fs.readdir(dir, { withFileTypes: true });
+        const result: any[] = [];
+        for (const entry of entries) {
+          if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "__pycache__") continue;
+          const relPath = prefix ? `${prefix}/${entry.name}` : entry.name;
+          if (entry.isDirectory()) {
+            const children = await getTree(path.join(dir, entry.name), relPath);
+            result.push({ name: entry.name, path: relPath, type: "dir", children });
+          } else {
+            const stats = await fs.stat(path.join(dir, entry.name));
+            result.push({ name: entry.name, path: relPath, type: "file", size: stats.size });
+          }
+        }
+        return result;
+      }
+
+      const tree = await getTree(projPath);
+      res.json(tree);
+    } catch {
+      res.status(404).json({ error: "Project not found" });
+    }
+  });
+
+  app.get("/api/projects/:name/file", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const name = sanitizeProjectName(req.params.name);
+      if (!name) return res.status(400).json({ error: "Invalid project name" });
+      const userDir = getUserProjectsDir(userId);
+      const filePath = (req.query.path as string) || "";
+      const fullPath = validateProjectPath(userDir, name, filePath);
+      if (!fullPath) return res.status(403).json({ error: "Access denied" });
+      const content = await fs.readFile(fullPath, "utf-8");
+      res.json({ path: filePath, content });
+    } catch {
+      res.status(404).json({ error: "File not found" });
+    }
   });
 
   app.get("/api/conversations", isAuthenticated, async (req: Request, res: Response) => {
@@ -295,7 +499,7 @@ export function registerChatRoutes(app: Express): void {
 
             allToolCalls.push({ id: toolCall.id, tool: fnName, args: fnArgs });
 
-            const result = await executeTool(fnName, fnArgs);
+            const result = await executeTool(fnName, fnArgs, userId);
 
             res.write(`data: ${JSON.stringify({
               type: "tool_result",
@@ -342,13 +546,14 @@ export function registerChatRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/agent/execute-tool", async (req: Request, res: Response) => {
+  app.post("/api/agent/execute-tool", isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { tool, args } = req.body;
       if (!tool) {
         return res.status(400).json({ error: "Tool name is required" });
       }
-      const result = await executeTool(tool, args || {});
+      const userId = (req as any).user?.claims?.sub;
+      const result = await executeTool(tool, args || {}, userId);
       res.json(result);
     } catch (error: any) {
       res.status(500).json({ error: error.message });

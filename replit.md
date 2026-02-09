@@ -12,8 +12,10 @@ ICE is a production-grade, bilingual (Arabic/English) command-driven execution s
 - **Theme**: Dark mode default with light mode toggle
 
 ## Key Features
-- **ICE Agent**: Autonomous AI entity with tool execution (shell, file ops, code analysis, search) via OpenRouter LLMs
-- **Tool Calling**: Multi-turn tool-calling loop with 7 tools (execute_shell, read_file, write_file, list_directory, search_files, analyze_code, system_info)
+- **ICE Agent**: Autonomous AI entity with tool execution (shell, file ops, code analysis, search, project building) via OpenRouter free LLMs
+- **Tool Calling**: Multi-turn tool-calling loop with 10 tools (execute_shell, read_file, write_file, list_directory, search_files, analyze_code, system_info, create_project, package_project, list_projects)
+- **Project Building**: ICE can create complete projects (apps, games, websites) in projects/ directory with templates (html, node, react, python, game-html), package as ZIP for download
+- **Free Models Only**: 15 free models from DeepSeek, OpenAI, Qwen, NVIDIA, Arcee, Meta, Google, StepFun — zero API costs
 - **Safety**: Blocked commands list, path traversal protection, command timeouts, governance rules
 - **Streaming**: SSE with typed events (token, tool_call, tool_result, done, error) for real-time tool execution rendering
 - Task lifecycle: pending -> planning -> planned -> confirming -> executing -> completed/failed/stopped/rejected/halted
@@ -38,7 +40,7 @@ client/src/App.tsx    - Root component with sidebar layout and i18n provider
 client/src/main.tsx   - Entry point with i18n initialization
 client/src/lib/i18n.ts - i18n configuration with locale detection and RTL support
 client/src/locales/   - Translation files (en-US/common.json, ar-SA/common.json)
-client/src/pages/     - Agent (primary), Dashboard, TaskDetail, AuditLogs, Policies, Incidents, Settings, VoiceConsole, Authority, Upgrades, Memory
+client/src/pages/     - Agent (primary), Projects, Dashboard, TaskDetail, AuditLogs, Policies, Incidents, Settings, VoiceConsole, Authority, Upgrades, Memory
 client/src/components/ - StatusBadge, AppSidebar (with i18n labels + incident counter), ThemeProvider
 ```
 
@@ -103,6 +105,7 @@ client/src/components/ - StatusBadge, AppSidebar (with i18n labels + incident co
 - **User menu**: Avatar + name + logout button in app header
 
 ## Recent Changes
+- 2026-02-09: Free models upgrade + project builder — replaced all paid models with 15 free models (DeepSeek R1/V3, GPT-OSS 120B/20B, Qwen3 Coder 480B, NVIDIA Nemotron, Trinity, Llama, GLM, Gemma, etc.); added 3 new tools (create_project, package_project, list_projects); projects page with file browser and ZIP download; enhanced governance prompt for professional project building
 - 2026-02-09: User analytics system — tracks user count, locations (country/city via ipapi.co), locale/timezone auto-detection, login count, interests; analytics dashboard at /analytics with breakdown charts and user list
 - 2026-02-09: Multi-user authentication with Replit Auth (OIDC), landing page for logged-out users, user profile display, per-user data isolation for conversations, ownership verification on all conversation/message routes
 - 2026-02-09: Animated widget avatar with state-based animations and time-of-day color themes; PWA support for app installation on devices

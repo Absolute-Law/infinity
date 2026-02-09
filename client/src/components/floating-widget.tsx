@@ -28,6 +28,7 @@ import {
   ChevronDown,
   ChevronRight,
   Cpu,
+  Package,
 } from "lucide-react";
 import DOMPurify from "dompurify";
 import type { Conversation } from "@shared/schema";
@@ -77,6 +78,9 @@ const TOOL_ICONS: Record<string, any> = {
   search_files: Search,
   analyze_code: BarChart3,
   system_info: Monitor,
+  create_project: FolderOpen,
+  package_project: Package,
+  list_projects: FolderOpen,
 };
 
 const TOOL_LABELS: Record<string, string> = {
@@ -87,6 +91,9 @@ const TOOL_LABELS: Record<string, string> = {
   search_files: "Search",
   analyze_code: "Analyze",
   system_info: "System",
+  create_project: "Create Project",
+  package_project: "Package",
+  list_projects: "Projects",
 };
 
 function MiniToolBlock({ tc, tr }: { tc: MiniToolCall; tr?: MiniToolResult }) {

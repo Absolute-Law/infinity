@@ -29,6 +29,7 @@ import Authority from "@/pages/authority";
 import Upgrades from "@/pages/upgrades";
 import Memory from "@/pages/memory";
 import Analytics from "@/pages/analytics";
+import ProjectsPage from "@/pages/projects";
 import AgentPage from "@/pages/agent";
 
 function Router() {
@@ -46,6 +47,7 @@ function Router() {
       <Route path="/upgrades" component={Upgrades} />
       <Route path="/memory" component={Memory} />
       <Route path="/analytics" component={Analytics} />
+      <Route path="/projects" component={ProjectsPage} />
       <Route component={NotFound} />
     </Switch>
   );

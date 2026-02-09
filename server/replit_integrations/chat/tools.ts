@@ -6,8 +6,9 @@ import * as path from "path";
 const execAsync = promisify(exec);
 
 const WORKSPACE = process.cwd();
+const PROJECTS_DIR = path.join(WORKSPACE, "projects");
 const MAX_OUTPUT = 8000;
-const COMMAND_TIMEOUT = 15000;
+const COMMAND_TIMEOUT = 60000;
 
 const BLOCKED_COMMANDS = [
   "rm -rf /", "rm -rf /*", "mkfs", "dd if=", ":(){", "fork",
@@ -244,6 +245,132 @@ export async function getSystemInfo(): Promise<ToolResult> {
   }
 }
 
+export async function createProject(name: string, template: string = "empty", description: string = "", baseDir: string = PROJECTS_DIR): Promise<ToolResult> {
+  try {
+    await fs.mkdir(baseDir, { recursive: true });
+    const projectPath = path.join(baseDir, name);
+    const resolved = path.resolve(projectPath);
+    if (!resolved.startsWith(WORKSPACE)) {
+      return { tool: "create_project", success: false, output: "", error: "Path traversal blocked" };
+    }
+
+    try {
+      await fs.access(projectPath);
+      return { tool: "create_project", success: false, output: "", error: `Project '${name}' already exists at projects/${name}` };
+    } catch {}
+
+    await fs.mkdir(projectPath, { recursive: true });
+
+    const readme = `# ${name}\n\n${description || "Project created by ICE"}\n\nCreated: ${new Date().toISOString()}\nTemplate: ${template}\n`;
+    await fs.writeFile(path.join(projectPath, "README.md"), readme);
+
+    if (template === "html") {
+      await fs.writeFile(path.join(projectPath, "index.html"), `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>${name}</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <h1>${name}</h1>\n  <script src="script.js"></script>\n</body>\n</html>`);
+      await fs.writeFile(path.join(projectPath, "style.css"), `* { margin: 0; padding: 0; box-sizing: border-box; }\nbody { font-family: system-ui, sans-serif; }\n`);
+      await fs.writeFile(path.join(projectPath, "script.js"), `// ${name}\nconsole.log("${name} loaded");\n`);
+    } else if (template === "node") {
+      const pkg = { name, version: "1.0.0", description: description || name, main: "index.js", scripts: { start: "node index.js", dev: "node --watch index.js" }, dependencies: {} };
+      await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
+      await fs.writeFile(path.join(projectPath, "index.js"), `// ${name}\nconsole.log("${name} started");\n`);
+    } else if (template === "react") {
+      const pkg = { name, version: "1.0.0", description: description || name, scripts: { dev: "npx vite", build: "npx vite build" }, dependencies: { react: "^19", "react-dom": "^19" }, devDependencies: { vite: "^6", "@vitejs/plugin-react": "^4" } };
+      await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
+      await fs.mkdir(path.join(projectPath, "src"), { recursive: true });
+      await fs.writeFile(path.join(projectPath, "src/App.jsx"), `export default function App() {\n  return <div><h1>${name}</h1></div>;\n}\n`);
+      await fs.writeFile(path.join(projectPath, "src/main.jsx"), `import { createRoot } from "react-dom/client";\nimport App from "./App";\ncreateRoot(document.getElementById("root")).render(<App />);\n`);
+      await fs.writeFile(path.join(projectPath, "index.html"), `<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${name}</title></head>\n<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>\n</html>`);
+      await fs.writeFile(path.join(projectPath, "vite.config.js"), `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\nexport default defineConfig({ plugins: [react()] });\n`);
+    } else if (template === "python") {
+      await fs.writeFile(path.join(projectPath, "main.py"), `# ${name}\n\ndef main():\n    print("${name} started")\n\nif __name__ == "__main__":\n    main()\n`);
+      await fs.writeFile(path.join(projectPath, "requirements.txt"), "");
+    } else if (template === "game-html") {
+      await fs.writeFile(path.join(projectPath, "index.html"), `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>${name}</title>\n  <style>* { margin: 0; padding: 0; } canvas { display: block; background: #111; } body { overflow: hidden; }</style>\n</head>\n<body>\n  <canvas id="game"></canvas>\n  <script src="game.js"></script>\n</body>\n</html>`);
+      await fs.writeFile(path.join(projectPath, "game.js"), `const canvas = document.getElementById("game");\nconst ctx = canvas.getContext("2d");\ncanvas.width = window.innerWidth;\ncanvas.height = window.innerHeight;\n\nfunction gameLoop() {\n  ctx.clearRect(0, 0, canvas.width, canvas.height);\n  // Game logic here\n  requestAnimationFrame(gameLoop);\n}\ngameLoop();\n`);
+    }
+
+    return {
+      tool: "create_project",
+      success: true,
+      output: `Project '${name}' created at projects/${name}/ (template: ${template})`,
+      metadata: { name, template, path: `projects/${name}` },
+    };
+  } catch (err: any) {
+    return { tool: "create_project", success: false, output: "", error: err.message };
+  }
+}
+
+export async function packageProject(projectName: string, baseDir: string = PROJECTS_DIR): Promise<ToolResult> {
+  try {
+    const projectPath = path.join(baseDir, projectName);
+    const resolved = path.resolve(projectPath);
+    if (!resolved.startsWith(WORKSPACE)) {
+      return { tool: "package_project", success: false, output: "", error: "Path traversal blocked" };
+    }
+
+    try {
+      await fs.access(projectPath);
+    } catch {
+      return { tool: "package_project", success: false, output: "", error: `Project '${projectName}' not found` };
+    }
+
+    const zipName = `${projectName}.zip`;
+    const zipPath = path.join(baseDir, zipName);
+
+    await execAsync(
+      `cd "${baseDir}" && zip -r "${zipName}" "${projectName}/" -x "${projectName}/node_modules/*" "${projectName}/.git/*" "${projectName}/__pycache__/*"`,
+      { cwd: WORKSPACE, timeout: 30000 }
+    );
+
+    const stats = await fs.stat(zipPath);
+    const sizeMB = (stats.size / (1024 * 1024)).toFixed(2);
+
+    return {
+      tool: "package_project",
+      success: true,
+      output: `Project packaged: ${zipName} (${sizeMB} MB)\nDownload: /api/projects/${projectName}/download`,
+      metadata: { name: projectName, zipPath: zipName, sizeMB },
+    };
+  } catch (err: any) {
+    return { tool: "package_project", success: false, output: "", error: err.message };
+  }
+}
+
+export async function listProjects(baseDir: string = PROJECTS_DIR): Promise<ToolResult> {
+  try {
+    await fs.mkdir(baseDir, { recursive: true });
+    const entries = await fs.readdir(baseDir, { withFileTypes: true });
+    const projects = entries.filter(e => e.isDirectory());
+
+    if (projects.length === 0) {
+      return { tool: "list_projects", success: true, output: "No projects found. Use create_project to start a new one.", metadata: { count: 0 } };
+    }
+
+    const details = await Promise.all(projects.map(async (p) => {
+      const projPath = path.join(baseDir, p.name);
+      const readmePath = path.join(projPath, "README.md");
+      let desc = "";
+      try {
+        const readme = await fs.readFile(readmePath, "utf-8");
+        const lines = readme.split("\n").filter(l => l.trim() && !l.startsWith("#"));
+        desc = lines[0] || "";
+      } catch {}
+      const subEntries = await fs.readdir(projPath, { withFileTypes: true });
+      const fileCount = subEntries.filter(e => e.isFile()).length;
+      const dirCount = subEntries.filter(e => e.isDirectory()).length;
+      return `[PROJECT] ${p.name}/ — ${fileCount} files, ${dirCount} dirs${desc ? ` — ${desc}` : ""}`;
+    }));
+
+    return {
+      tool: "list_projects",
+      success: true,
+      output: details.join("\n"),
+      metadata: { count: projects.length, names: projects.map(p => p.name) },
+    };
+  } catch (err: any) {
+    return { tool: "list_projects", success: false, output: "", error: err.message };
+  }
+}
+
 export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
   {
     type: "function",
@@ -367,6 +494,61 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "create_project",
+      description: "Create a new project in the projects/ workspace directory. Use this to scaffold new applications, games, websites, or any software project. Available templates: 'empty', 'html' (static website), 'node' (Node.js), 'react' (React + Vite), 'python' (Python), 'game-html' (HTML5 canvas game). After creation, use write_file to add more files and execute_shell to install dependencies.",
+      parameters: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description: "Project name (lowercase, no spaces). Example: 'my-cool-app', 'snake-game', 'portfolio-site'",
+          },
+          template: {
+            type: "string",
+            enum: ["empty", "html", "node", "react", "python", "game-html"],
+            description: "Project template to use. Default: 'empty'",
+          },
+          description: {
+            type: "string",
+            description: "Brief project description",
+          },
+        },
+        required: ["name"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "package_project",
+      description: "Package a project into a downloadable ZIP file. The ZIP excludes node_modules, .git, and __pycache__. The user can download the packaged project from /api/projects/{name}/download.",
+      parameters: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description: "Name of the project to package (must exist in projects/ directory)",
+          },
+        },
+        required: ["name"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "list_projects",
+      description: "List all projects in the projects/ workspace directory with their file counts and descriptions.",
+      parameters: {
+        type: "object",
+        properties: {},
+        required: [],
+      },
+    },
+  },
 ];
 
 export interface OpenAIToolDef {
@@ -378,7 +560,11 @@ export interface OpenAIToolDef {
   };
 }
 
-export async function executeTool(name: string, args: Record<string, any>): Promise<ToolResult> {
+export async function executeTool(name: string, args: Record<string, any>, userId?: string): Promise<ToolResult> {
+  const userProjectsDir = userId
+    ? path.join(PROJECTS_DIR, userId.replace(/[^a-zA-Z0-9_-]/g, "_"))
+    : PROJECTS_DIR;
+
   switch (name) {
     case "execute_shell":
       return executeShellCommand(args.command);
@@ -394,6 +580,12 @@ export async function executeTool(name: string, args: Record<string, any>): Prom
       return analyzeCode(args.path);
     case "system_info":
       return getSystemInfo();
+    case "create_project":
+      return createProject(args.name, args.template || "empty", args.description || "", userProjectsDir);
+    case "package_project":
+      return packageProject(args.name, userProjectsDir);
+    case "list_projects":
+      return listProjects(userProjectsDir);
     default:
       return { tool: name, success: false, output: "", error: `Unknown tool: ${name}` };
   }

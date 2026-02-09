@@ -17,8 +17,23 @@
     "upgrades": "Upgrades",
     "memory": "Memory",
     "analytics": "Analytics",
+    "projects": "Projects",
     "settings": "Settings",
     "agent": "ICE Agent"
+  },
+  "projects": {
+    "title": "Projects",
+    "subtitle": "Projects built by ICE. Ask ICE to create applications, games, or programs and they will appear here.",
+    "files": "files",
+    "folders": "folders",
+    "browseFiles": "Browse",
+    "hideFiles": "Hide",
+    "download": "Download ZIP",
+    "askICE": "Ask ICE to package",
+    "deleted": "Project deleted",
+    "empty": "No projects yet",
+    "emptyHint": "Go to the Agent page and ask ICE to build something. For example: \"Build me a snake game\" or \"Create a portfolio website\"",
+    "noFiles": "No files found"
   },
   "agent": {
     "title": "ICE Agent",
