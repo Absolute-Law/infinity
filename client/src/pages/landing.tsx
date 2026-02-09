@@ -12,53 +12,39 @@ function p(x: number, y: number): Pt { return { x, y }; }
 
 function getICE(cx: number, cy: number, sc: number): Curve[] {
   const s = sc;
-  const ox = cx - s * 1.35;
+  const sp = s * 0.55;
+  const ix = cx - sp * 2.2;
+  const cxL = cx - sp * 0.35;
+  const ex = cx + sp * 1.55;
   const oy = cy;
+  const h = s * 0.85;
 
   return [
-    // === I ===
-    // main vertical
-    { s: p(ox, oy - s*0.75), c1: p(ox, oy - s*0.35), c2: p(ox, oy + s*0.35), e: p(ox, oy + s*0.75) },
-    // top serif
-    { s: p(ox - s*0.2, oy - s*0.75), c1: p(ox - s*0.08, oy - s*0.78), c2: p(ox + s*0.08, oy - s*0.78), e: p(ox + s*0.2, oy - s*0.75) },
-    // bottom serif
-    { s: p(ox - s*0.2, oy + s*0.75), c1: p(ox - s*0.08, oy + s*0.78), c2: p(ox + s*0.08, oy + s*0.78), e: p(ox + s*0.2, oy + s*0.75) },
+    // === I (3 curves) ===
+    { s: p(ix, oy - h), c1: p(ix, oy - h*0.33), c2: p(ix, oy + h*0.33), e: p(ix, oy + h) },
+    { s: p(ix - sp*0.4, oy - h), c1: p(ix - sp*0.12, oy - h*1.04), c2: p(ix + sp*0.12, oy - h*1.04), e: p(ix + sp*0.4, oy - h) },
+    { s: p(ix - sp*0.4, oy + h), c1: p(ix - sp*0.12, oy + h*1.04), c2: p(ix + sp*0.12, oy + h*1.04), e: p(ix + sp*0.4, oy + h) },
 
-    // === C ===
-    // main curve upper half
-    { s: p(ox + s*1.05, oy - s*0.7), c1: p(ox + s*0.55, oy - s*0.9), c2: p(ox + s*0.35, oy - s*0.45), e: p(ox + s*0.38, oy) },
-    // main curve lower half
-    { s: p(ox + s*0.38, oy), c1: p(ox + s*0.35, oy + s*0.45), c2: p(ox + s*0.55, oy + s*0.9), e: p(ox + s*1.05, oy + s*0.7) },
-    // C top tip accent
-    { s: p(ox + s*1.05, oy - s*0.7), c1: p(ox + s*1.1, oy - s*0.72), c2: p(ox + s*1.12, oy - s*0.68), e: p(ox + s*1.08, oy - s*0.62) },
-    // C bottom tip accent
-    { s: p(ox + s*1.05, oy + s*0.7), c1: p(ox + s*1.1, oy + s*0.72), c2: p(ox + s*1.12, oy + s*0.68), e: p(ox + s*1.08, oy + s*0.62) },
+    // === C (4 curves for thick, clear arc) ===
+    { s: p(cxL + sp*1.1, oy - h*0.95), c1: p(cxL - sp*0.1, oy - h*1.2), c2: p(cxL - sp*0.1, oy + h*1.2), e: p(cxL + sp*1.1, oy + h*0.95) },
+    { s: p(cxL + sp*1.15, oy - h*0.9), c1: p(cxL + sp*0.15, oy - h*1.1), c2: p(cxL + sp*0.15, oy + h*1.1), e: p(cxL + sp*1.15, oy + h*0.9) },
+    { s: p(cxL + sp*1.2, oy - h*0.92), c1: p(cxL + sp*1.25, oy - h*0.95), c2: p(cxL + sp*1.28, oy - h*0.88), e: p(cxL + sp*1.22, oy - h*0.78) },
+    { s: p(cxL + sp*1.2, oy + h*0.92), c1: p(cxL + sp*1.25, oy + h*0.95), c2: p(cxL + sp*1.28, oy + h*0.88), e: p(cxL + sp*1.22, oy + h*0.78) },
 
-    // === E ===
-    // main vertical
-    { s: p(ox + s*1.6, oy - s*0.75), c1: p(ox + s*1.6, oy - s*0.35), c2: p(ox + s*1.6, oy + s*0.35), e: p(ox + s*1.6, oy + s*0.75) },
-    // top bar
-    { s: p(ox + s*1.6, oy - s*0.75), c1: p(ox + s*1.78, oy - s*0.76), c2: p(ox + s*1.95, oy - s*0.76), e: p(ox + s*2.15, oy - s*0.75) },
-    // middle bar
-    { s: p(ox + s*1.6, oy), c1: p(ox + s*1.73, oy - s*0.01), c2: p(ox + s*1.87, oy + s*0.01), e: p(ox + s*2.0, oy) },
-    // bottom bar
-    { s: p(ox + s*1.6, oy + s*0.75), c1: p(ox + s*1.78, oy + s*0.76), c2: p(ox + s*1.95, oy + s*0.76), e: p(ox + s*2.15, oy + s*0.75) },
+    // === E (4 curves) ===
+    { s: p(ex, oy - h), c1: p(ex, oy - h*0.33), c2: p(ex, oy + h*0.33), e: p(ex, oy + h) },
+    { s: p(ex, oy - h), c1: p(ex + sp*0.3, oy - h*1.02), c2: p(ex + sp*0.6, oy - h*1.02), e: p(ex + sp*0.9, oy - h) },
+    { s: p(ex, oy), c1: p(ex + sp*0.22, oy - h*0.015), c2: p(ex + sp*0.5, oy + h*0.015), e: p(ex + sp*0.7, oy) },
+    { s: p(ex, oy + h), c1: p(ex + sp*0.3, oy + h*1.02), c2: p(ex + sp*0.6, oy + h*1.02), e: p(ex + sp*0.9, oy + h) },
 
-    // === Decorative curves (flowing accents around letters) ===
-    // sweep above I to C
-    { s: p(ox - s*0.3, oy - s*0.9), c1: p(ox + s*0.1, oy - s*1.1), c2: p(ox + s*0.5, oy - s*1.05), e: p(ox + s*0.8, oy - s*0.85) },
-    // sweep below C to E
-    { s: p(ox + s*0.8, oy + s*0.85), c1: p(ox + s*1.1, oy + s*1.0), c2: p(ox + s*1.35, oy + s*0.95), e: p(ox + s*1.6, oy + s*0.85) },
-    // underline flow
-    { s: p(ox - s*0.15, oy + s*0.95), c1: p(ox + s*0.5, oy + s*1.05), c2: p(ox + s*1.2, oy + s*1.05), e: p(ox + s*1.8, oy + s*0.95) },
-    // top connector E
-    { s: p(ox + s*1.55, oy - s*0.9), c1: p(ox + s*1.7, oy - s*1.0), c2: p(ox + s*1.95, oy - s*0.95), e: p(ox + s*2.2, oy - s*0.85) },
-    // left accent
-    { s: p(ox - s*0.35, oy - s*0.4), c1: p(ox - s*0.45, oy - s*0.1), c2: p(ox - s*0.45, oy + s*0.1), e: p(ox - s*0.35, oy + s*0.4) },
-    // right accent
-    { s: p(ox + s*2.25, oy - s*0.4), c1: p(ox + s*2.35, oy - s*0.1), c2: p(ox + s*2.35, oy + s*0.1), e: p(ox + s*2.25, oy + s*0.4) },
-    // center dot connector
-    { s: p(ox + s*0.2, oy), c1: p(ox + s*0.5, oy - s*0.08), c2: p(ox + s*1.1, oy + s*0.08), e: p(ox + s*1.4, oy) },
+    // === Decorative accents (7 curves) ===
+    { s: p(ix - sp*0.5, oy - h*1.15), c1: p(ix + sp*0.3, oy - h*1.35), c2: p(cxL + sp*0.3, oy - h*1.3), e: p(cxL + sp*0.9, oy - h*1.1) },
+    { s: p(cxL + sp*0.9, oy + h*1.1), c1: p(cxL + sp*1.3, oy + h*1.25), c2: p(ex - sp*0.2, oy + h*1.2), e: p(ex, oy + h*1.1) },
+    { s: p(ix - sp*0.3, oy + h*1.15), c1: p(cx - sp*0.5, oy + h*1.3), c2: p(cx + sp*0.5, oy + h*1.3), e: p(ex + sp*0.6, oy + h*1.15) },
+    { s: p(ex + sp*0.85, oy - h*1.1), c1: p(ex + sp*1.0, oy - h*0.8), c2: p(ex + sp*1.0, oy - h*0.4), e: p(ex + sp*0.95, oy - h*0.1) },
+    { s: p(ix - sp*0.55, oy - h*0.5), c1: p(ix - sp*0.65, oy - h*0.15), c2: p(ix - sp*0.65, oy + h*0.15), e: p(ix - sp*0.55, oy + h*0.5) },
+    { s: p(ex + sp*0.95, oy + h*0.1), c1: p(ex + sp*1.0, oy + h*0.4), c2: p(ex + sp*1.0, oy + h*0.8), e: p(ex + sp*0.85, oy + h*1.05) },
+    { s: p(ix + sp*0.5, oy), c1: p(cxL, oy - h*0.06), c2: p(cxL + sp*1.3, oy + h*0.06), e: p(ex - sp*0.1, oy) },
   ];
 }
 
@@ -160,7 +146,7 @@ function AnimatedLogo() {
       const ctx = canvas.getContext("2d");
       if (ctx) ctx.scale(dpr, dpr);
       const cy = h * 0.4;
-      const sc = Math.min(w * 0.28, h * 0.22, 180);
+      const sc = Math.min(w * 0.32, h * 0.26, 220);
       logoRef.current = getLogo(w / 2, cy, sc);
       iceRef.current = getICE(w / 2, cy, sc);
     };
@@ -222,10 +208,9 @@ function AnimatedLogo() {
       }
 
       for (let i = 0; i < N; i++) {
-        // micro drift for liveliness
-        const driftAmt = 1 - morphT * 0.8;
-        const dx = Math.sin(t * 0.35 + i * 2.3) * 4 * driftAmt;
-        const dy = Math.cos(t * 0.28 + i * 1.9) * 3 * driftAmt;
+        const driftAmt = 1 - morphT * 0.95;
+        const dx = Math.sin(t * 0.35 + i * 2.3) * 5 * driftAmt;
+        const dy = Math.cos(t * 0.28 + i * 1.9) * 4 * driftAmt;
 
         const base = lCv(logo[i], ice[i], morphT);
 
@@ -236,21 +221,20 @@ function AnimatedLogo() {
           e: rotatePoint({ x: base.e.x - dx * 0.5, y: base.e.y + dy * 0.4 }),
         };
 
-        // line style
-        const alpha = lerp(0.28, 0.52, morphT * 0.5 + 0.5 * Math.abs(Math.sin(t * 0.3 + i)));
+        const isLetter = i < 11;
+        const baseAlpha = isLetter ? lerp(0.3, 0.7, morphT) : lerp(0.2, 0.4, morphT);
+        const alpha = baseAlpha + 0.05 * Math.sin(t * 0.3 + i);
         ctx.beginPath();
         ctx.moveTo(cur.s.x, cur.s.y);
         ctx.bezierCurveTo(cur.c1.x, cur.c1.y, cur.c2.x, cur.c2.y, cur.e.x, cur.e.y);
         ctx.strokeStyle = `rgba(26, 26, 46, ${alpha})`;
-        ctx.lineWidth = lerp(1.2, 1.6, morphT);
+        ctx.lineWidth = isLetter ? lerp(1.3, 2.2, morphT) : lerp(1.0, 1.3, morphT);
         ctx.stroke();
 
-        // dots at endpoints
-        const isMain = i < 11;
-        const r1 = isMain ? lerp(4.5, 3.5, morphT) : lerp(3, 2.5, morphT);
-        const r2 = isMain ? lerp(4, 3, morphT) : lerp(2.5, 2, morphT);
-        const dotAlpha = lerp(0.6, 0.85, morphT);
-        const dotCol = isMain ? `rgba(26, 26, 46, ${dotAlpha})` : `rgba(120, 120, 140, ${dotAlpha})`;
+        const r1 = isLetter ? lerp(5, 4, morphT) : lerp(3.5, 2.5, morphT);
+        const r2 = isLetter ? lerp(4.5, 3.5, morphT) : lerp(3, 2, morphT);
+        const dotAlpha = isLetter ? lerp(0.6, 0.9, morphT) : lerp(0.4, 0.6, morphT);
+        const dotCol = isLetter ? `rgba(26, 26, 46, ${dotAlpha})` : `rgba(120, 120, 140, ${dotAlpha})`;
 
         ctx.beginPath();
         ctx.arc(cur.s.x, cur.s.y, r1, 0, Math.PI * 2);
