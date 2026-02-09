@@ -101,9 +101,11 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       const voices = window.speechSynthesis.getVoices();
       if (voices.length > 0) {
         const arVoices = voices.filter((v) => v.lang.startsWith("ar"));
+        const saVoices = arVoices.filter((v) => v.lang.toLowerCase() === "ar-sa");
         const enVoices = voices.filter((v) => v.lang.startsWith("en"));
-        console.log(`[ICE TTS] ${voices.length} voices loaded. Arabic: ${arVoices.length}, English: ${enVoices.length}`);
-        if (arVoices.length > 0) console.log("[ICE TTS] Arabic voices:", arVoices.map((v) => `${v.name} (${v.lang})`));
+        console.log(`[ICE TTS] ${voices.length} voices loaded. Arabic: ${arVoices.length} (Saudi: ${saVoices.length}), English: ${enVoices.length}`);
+        if (saVoices.length > 0) console.log("[ICE TTS] Saudi voices:", saVoices.map((v) => `${v.name} (${v.lang})`));
+        if (arVoices.length > 0) console.log("[ICE TTS] All Arabic voices:", arVoices.map((v) => `${v.name} (${v.lang})`));
         if (enVoices.length > 0) console.log("[ICE TTS] Top English voices:", enVoices.slice(0, 10).map((v) => `${v.name} (${v.lang})`));
       }
     };
@@ -294,20 +296,30 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       if (!v.lang.startsWith(langPrefix)) return -1;
       let score = 0;
       const name = v.name.toLowerCase();
+      const vLang = v.lang.toLowerCase();
+
       if (/wavenet|neural|natural|premium|enhanced|studio/i.test(name)) score += 100;
+      if (/microsoft.*online.*natural|microsoft.*natural/i.test(name)) score += 90;
       if (/google/i.test(name)) score += 80;
-      if (/microsoft.*online|microsoft.*natural/i.test(name)) score += 75;
+      if (/microsoft.*online/i.test(name)) score += 75;
       if (/microsoft/i.test(name)) score += 40;
       if (/apple/i.test(name)) score += 50;
-      if (/samantha|karen|moira|tessa|alex|daniel|fiona/i.test(name)) score += 60;
+
       if (isArabic) {
-        if (/hala|majed|maged|laila|tarik|zayd|amina/i.test(name)) score += 70;
+        if (vLang === "ar-sa" || vLang === "ar-sa") score += 150;
+        if (/saudi|سعود/i.test(name)) score += 140;
+        if (/hala/i.test(name)) score += 200;
+        if (/naayf|fahad|noura|maha|salma/i.test(name)) score += 130;
+        if (/majed|maged/i.test(name)) score += 90;
+        if (/laila|leila|amina|zayd|tarik/i.test(name)) score += 80;
       } else {
-        if (/samantha|karen|daniel|zira|david|mark|eva|jenny|aria|guy|ryan/i.test(name)) score += 65;
+        if (/samantha|karen|daniel|fiona|moira|tessa|alex/i.test(name)) score += 60;
+        if (/jenny|aria|guy|ryan|zira|david|mark|eva/i.test(name)) score += 65;
       }
+
       if (gender === "female" && /female|woman/i.test(name)) score += 15;
       if (gender === "male" && /male(?!.)|\\bman\\b/i.test(name)) score += 15;
-      if (v.lang === currentLang) score += 20;
+      if (v.lang === currentLang) score += 30;
       if (!v.localService) score += 10;
       return score;
     };
@@ -326,8 +338,9 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     }
 
     const selectedName = utterance.voice?.name?.toLowerCase() || "";
-    const isPremium = /wavenet|neural|natural|premium|enhanced|studio|google|samantha|daniel|karen/i.test(selectedName);
-    utterance.rate = isPremium ? 0.92 : 0.95;
+    const isPremium = /wavenet|neural|natural|premium|enhanced|studio|google|hala|samantha|daniel|karen/i.test(selectedName);
+    const isSaudi = /hala|saudi|ar-sa/i.test(selectedName + utterance.voice?.lang);
+    utterance.rate = isSaudi ? 0.9 : (isPremium ? 0.92 : 0.95);
     utterance.pitch = gender === "male" ? 0.9 : (isPremium ? 1.0 : 1.05);
 
     speakingRef.current = true;
