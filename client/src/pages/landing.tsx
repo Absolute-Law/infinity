@@ -145,7 +145,10 @@ export default function LandingPage() {
 
       <footer className="border-t py-8 px-6">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
-          <span>ICE - Does Everything. Anything. Anytime. Anywhere.</span>
+          <div className="flex flex-col">
+            <span>ICE - Does Everything. Anything. Anytime. Anywhere.</span>
+            <span className="text-xs text-muted-foreground/60">Owned by Absolute</span>
+          </div>
           <span>{t("landing.allRights", "All rights reserved")} {new Date().getFullYear()}</span>
         </div>
       </footer>
