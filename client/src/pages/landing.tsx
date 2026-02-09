@@ -3,161 +3,98 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 
-interface Point {
-  x: number;
-  y: number;
-}
+interface Point { x: number; y: number; }
+interface LineState { start: Point; cp1: Point; cp2: Point; end: Point; }
 
-interface LineState {
-  start: Point;
-  cp1: Point;
-  cp2: Point;
-  end: Point;
-}
+const LINE_COUNT = 14;
 
-interface AnimLine {
-  scattered: LineState;
-  formed: LineState;
-  dotRadius: number;
-  dotEndRadius: number;
-  phase: number;
-  dotColor: string;
+function getStarPaths(cx: number, cy: number, scale: number): LineState[] {
+  const s = scale;
+  const lines: LineState[] = [];
+  const spokes = 6;
+
+  for (let i = 0; i < spokes; i++) {
+    const angle = (Math.PI * 2 * i) / spokes - Math.PI / 2;
+    const nextAngle = (Math.PI * 2 * ((i + 2) % spokes)) / spokes - Math.PI / 2;
+    const outerR = s * 1.0;
+    const innerR = s * 0.35;
+    const midR = s * 0.7;
+
+    const ox = cx + Math.cos(angle) * outerR;
+    const oy = cy + Math.sin(angle) * outerR;
+    const ix = cx + Math.cos(angle) * innerR;
+    const iy = cy + Math.sin(angle) * innerR;
+    const midAngle = (angle + nextAngle) / 2;
+    const mx = cx + Math.cos(midAngle) * midR;
+    const my = cy + Math.sin(midAngle) * midR;
+    const nx = cx + Math.cos(nextAngle) * outerR;
+    const ny = cy + Math.sin(nextAngle) * outerR;
+
+    lines.push({
+      start: { x: cx, y: cy },
+      cp1: { x: ix, y: iy },
+      cp2: { x: (ix + ox) / 2, y: (iy + oy) / 2 },
+      end: { x: ox, y: oy },
+    });
+
+    lines.push({
+      start: { x: ox, y: oy },
+      cp1: { x: mx, y: my },
+      cp2: { x: (mx + nx) / 2, y: (my + ny) / 2 },
+      end: { x: nx, y: ny },
+    });
+  }
+
+  while (lines.length > LINE_COUNT) lines.pop();
+  while (lines.length < LINE_COUNT) {
+    const a = Math.random() * Math.PI * 2;
+    const r1 = s * (0.3 + Math.random() * 0.5);
+    const r2 = s * (0.3 + Math.random() * 0.5);
+    lines.push({
+      start: { x: cx + Math.cos(a) * r1, y: cy + Math.sin(a) * r1 },
+      cp1: { x: cx, y: cy },
+      cp2: { x: cx, y: cy },
+      end: { x: cx + Math.cos(a + 1) * r2, y: cy + Math.sin(a + 1) * r2 },
+    });
+  }
+  return lines;
 }
 
 function getICEPaths(cx: number, cy: number, scale: number): LineState[] {
   const s = scale;
-  const oX = cx - s * 1.6;
+  const oX = cx - s * 1.25;
   const oY = cy;
 
   return [
-    // I - vertical stroke
-    {
-      start: { x: oX + s * 0.0, y: oY - s * 0.8 },
-      cp1:   { x: oX + s * 0.0, y: oY - s * 0.3 },
-      cp2:   { x: oX + s * 0.0, y: oY + s * 0.3 },
-      end:   { x: oX + s * 0.0, y: oY + s * 0.8 },
-    },
-    // I - top serif
-    {
-      start: { x: oX - s * 0.2, y: oY - s * 0.8 },
-      cp1:   { x: oX - s * 0.05, y: oY - s * 0.82 },
-      cp2:   { x: oX + s * 0.05, y: oY - s * 0.82 },
-      end:   { x: oX + s * 0.2, y: oY - s * 0.8 },
-    },
-    // I - bottom serif
-    {
-      start: { x: oX - s * 0.2, y: oY + s * 0.8 },
-      cp1:   { x: oX - s * 0.05, y: oY + s * 0.82 },
-      cp2:   { x: oX + s * 0.05, y: oY + s * 0.82 },
-      end:   { x: oX + s * 0.2, y: oY + s * 0.8 },
-    },
-    // C - main curve
-    {
-      start: { x: oX + s * 1.15, y: oY - s * 0.75 },
-      cp1:   { x: oX + s * 0.45, y: oY - s * 0.95 },
-      cp2:   { x: oX + s * 0.45, y: oY + s * 0.95 },
-      end:   { x: oX + s * 1.15, y: oY + s * 0.75 },
-    },
-    // C - top accent curve
-    {
-      start: { x: oX + s * 1.2, y: oY - s * 0.78 },
-      cp1:   { x: oX + s * 1.0, y: oY - s * 0.85 },
-      cp2:   { x: oX + s * 0.8, y: oY - s * 0.82 },
-      end:   { x: oX + s * 0.65, y: oY - s * 0.7 },
-    },
-    // C - bottom accent curve
-    {
-      start: { x: oX + s * 1.2, y: oY + s * 0.78 },
-      cp1:   { x: oX + s * 1.0, y: oY + s * 0.85 },
-      cp2:   { x: oX + s * 0.8, y: oY + s * 0.82 },
-      end:   { x: oX + s * 0.65, y: oY + s * 0.7 },
-    },
-    // E - vertical stroke
-    {
-      start: { x: oX + s * 1.8, y: oY - s * 0.8 },
-      cp1:   { x: oX + s * 1.8, y: oY - s * 0.3 },
-      cp2:   { x: oX + s * 1.8, y: oY + s * 0.3 },
-      end:   { x: oX + s * 1.8, y: oY + s * 0.8 },
-    },
-    // E - top horizontal
-    {
-      start: { x: oX + s * 1.8, y: oY - s * 0.8 },
-      cp1:   { x: oX + s * 2.05, y: oY - s * 0.82 },
-      cp2:   { x: oX + s * 2.25, y: oY - s * 0.82 },
-      end:   { x: oX + s * 2.5, y: oY - s * 0.8 },
-    },
-    // E - middle horizontal
-    {
-      start: { x: oX + s * 1.8, y: oY },
-      cp1:   { x: oX + s * 2.0, y: oY - s * 0.02 },
-      cp2:   { x: oX + s * 2.15, y: oY + s * 0.02 },
-      end:   { x: oX + s * 2.35, y: oY },
-    },
-    // E - bottom horizontal
-    {
-      start: { x: oX + s * 1.8, y: oY + s * 0.8 },
-      cp1:   { x: oX + s * 2.05, y: oY + s * 0.82 },
-      cp2:   { x: oX + s * 2.25, y: oY + s * 0.82 },
-      end:   { x: oX + s * 2.5, y: oY + s * 0.8 },
-    },
-    // extra decorative curve 1
-    {
-      start: { x: oX - s * 0.5, y: oY - s * 0.3 },
-      cp1:   { x: oX - s * 0.3, y: oY - s * 0.6 },
-      cp2:   { x: oX + s * 0.3, y: oY - s * 1.0 },
-      end:   { x: oX + s * 0.7, y: oY - s * 1.1 },
-    },
-    // extra decorative curve 2
-    {
-      start: { x: oX + s * 2.6, y: oY + s * 0.3 },
-      cp1:   { x: oX + s * 2.8, y: oY + s * 0.6 },
-      cp2:   { x: oX + s * 3.0, y: oY + s * 0.8 },
-      end:   { x: oX + s * 3.2, y: oY + s * 1.0 },
-    },
+    { start: { x: oX, y: oY - s * 0.7 }, cp1: { x: oX, y: oY - s * 0.25 }, cp2: { x: oX, y: oY + s * 0.25 }, end: { x: oX, y: oY + s * 0.7 } },
+    { start: { x: oX - s * 0.18, y: oY - s * 0.7 }, cp1: { x: oX, y: oY - s * 0.72 }, cp2: { x: oX, y: oY - s * 0.72 }, end: { x: oX + s * 0.18, y: oY - s * 0.7 } },
+    { start: { x: oX - s * 0.18, y: oY + s * 0.7 }, cp1: { x: oX, y: oY + s * 0.72 }, cp2: { x: oX, y: oY + s * 0.72 }, end: { x: oX + s * 0.18, y: oY + s * 0.7 } },
+    { start: { x: oX + s * 0.95, y: oY - s * 0.65 }, cp1: { x: oX + s * 0.4, y: oY - s * 0.85 }, cp2: { x: oX + s * 0.4, y: oY + s * 0.85 }, end: { x: oX + s * 0.95, y: oY + s * 0.65 } },
+    { start: { x: oX + s * 1.0, y: oY - s * 0.68 }, cp1: { x: oX + s * 0.85, y: oY - s * 0.75 }, cp2: { x: oX + s * 0.7, y: oY - s * 0.72 }, end: { x: oX + s * 0.55, y: oY - s * 0.6 } },
+    { start: { x: oX + s * 1.0, y: oY + s * 0.68 }, cp1: { x: oX + s * 0.85, y: oY + s * 0.75 }, cp2: { x: oX + s * 0.7, y: oY + s * 0.72 }, end: { x: oX + s * 0.55, y: oY + s * 0.6 } },
+    { start: { x: oX + s * 1.5, y: oY - s * 0.7 }, cp1: { x: oX + s * 1.5, y: oY - s * 0.25 }, cp2: { x: oX + s * 1.5, y: oY + s * 0.25 }, end: { x: oX + s * 1.5, y: oY + s * 0.7 } },
+    { start: { x: oX + s * 1.5, y: oY - s * 0.7 }, cp1: { x: oX + s * 1.7, y: oY - s * 0.72 }, cp2: { x: oX + s * 1.9, y: oY - s * 0.72 }, end: { x: oX + s * 2.1, y: oY - s * 0.7 } },
+    { start: { x: oX + s * 1.5, y: oY }, cp1: { x: oX + s * 1.65, y: oY - s * 0.01 }, cp2: { x: oX + s * 1.8, y: oY + s * 0.01 }, end: { x: oX + s * 1.95, y: oY } },
+    { start: { x: oX + s * 1.5, y: oY + s * 0.7 }, cp1: { x: oX + s * 1.7, y: oY + s * 0.72 }, cp2: { x: oX + s * 1.9, y: oY + s * 0.72 }, end: { x: oX + s * 2.1, y: oY + s * 0.7 } },
+    { start: { x: oX - s * 0.35, y: oY - s * 0.2 }, cp1: { x: oX - s * 0.25, y: oY - s * 0.5 }, cp2: { x: oX + s * 0.1, y: oY - s * 0.85 }, end: { x: oX + s * 0.35, y: oY - s * 0.95 } },
+    { start: { x: oX + s * 2.2, y: oY + s * 0.2 }, cp1: { x: oX + s * 2.35, y: oY + s * 0.5 }, cp2: { x: oX + s * 2.5, y: oY + s * 0.7 }, end: { x: oX + s * 2.65, y: oY + s * 0.85 } },
+    { start: { x: oX + s * 0.2, y: oY + s * 0.9 }, cp1: { x: oX + s * 0.5, y: oY + s * 1.0 }, cp2: { x: oX + s * 1.0, y: oY + s * 1.0 }, end: { x: oX + s * 1.3, y: oY + s * 0.9 } },
+    { start: { x: oX + s * 1.7, y: oY - s * 0.9 }, cp1: { x: oX + s * 1.4, y: oY - s * 1.0 }, cp2: { x: oX + s * 1.1, y: oY - s * 1.0 }, end: { x: oX + s * 0.8, y: oY - s * 0.9 } },
   ];
 }
 
-function getScatteredLines(w: number, h: number): LineState[] {
-  const rand = (min: number, max: number) => min + Math.random() * (max - min);
-  const result: LineState[] = [];
-  for (let i = 0; i < 12; i++) {
-    result.push({
-      start: { x: rand(w * 0.05, w * 0.95), y: rand(h * 0.05, h * 0.95) },
-      cp1:   { x: rand(w * 0.05, w * 0.95), y: rand(h * 0.05, h * 0.95) },
-      cp2:   { x: rand(w * 0.05, w * 0.95), y: rand(h * 0.05, h * 0.95) },
-      end:   { x: rand(w * 0.05, w * 0.95), y: rand(h * 0.05, h * 0.95) },
-    });
-  }
-  return result;
+function lerp(a: number, b: number, t: number): number { return a + (b - a) * t; }
+function lerpPt(a: Point, b: Point, t: number): Point { return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) }; }
+function lerpLn(a: LineState, b: LineState, t: number): LineState {
+  return { start: lerpPt(a.start, b.start, t), cp1: lerpPt(a.cp1, b.cp1, t), cp2: lerpPt(a.cp2, b.cp2, t), end: lerpPt(a.end, b.end, t) };
 }
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
-function lerpPoint(a: Point, b: Point, t: number): Point {
-  return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) };
-}
-
-function lerpLine(a: LineState, b: LineState, t: number): LineState {
-  return {
-    start: lerpPoint(a.start, b.start, t),
-    cp1: lerpPoint(a.cp1, b.cp1, t),
-    cp2: lerpPoint(a.cp2, b.cp2, t),
-    end: lerpPoint(a.end, b.end, t),
-  };
-}
-
-function easeInOutCubic(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
+function ease(t: number): number { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
 function AnimatedLines() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
-  const scatteredRef = useRef<LineState[]>([]);
-  const formedRef = useRef<LineState[]>([]);
-  const initializedRef = useRef(false);
+  const starRef = useRef<LineState[]>([]);
+  const iceRef = useRef<LineState[]>([]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -171,30 +108,22 @@ function AnimatedLines() {
       canvas.style.height = window.innerHeight + "px";
       const ctx = canvas.getContext("2d");
       if (ctx) ctx.scale(dpr, dpr);
-
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const sc = Math.min(w, h) * 0.22;
-      formedRef.current = getICEPaths(w / 2, h / 2 - 20, sc);
-      if (!initializedRef.current) {
-        scatteredRef.current = getScatteredLines(w, h);
-        initializedRef.current = true;
-      }
+      const centerY = h * 0.42;
+      const sc = Math.min(w, h) * 0.2;
+      starRef.current = getStarPaths(w / 2, centerY, sc);
+      iceRef.current = getICEPaths(w / 2, centerY, sc);
     };
     resize();
     window.addEventListener("resize", resize);
 
-    const dotColors = [
-      "#1a1a2e", "#1a1a2e", "#1a1a2e",
-      "#1a1a2e", "#1a1a2e", "#888",
-      "#1a1a2e", "#1a1a2e", "#1a1a2e",
-      "#1a1a2e", "#888", "#888",
-    ];
-    const dotRadii = [6, 4, 4, 7, 3, 5, 5, 4, 3, 4, 5, 4];
-    const dotEndRadii = [4, 5, 5, 5, 6, 3, 7, 5, 4, 5, 3, 6];
+    const dotR1 = [6,4,5,7,3,4,5,4,3,4,5,4,3,5];
+    const dotR2 = [4,5,4,5,6,5,7,5,4,5,3,6,5,3];
+    const colors = ["#1a1a2e","#1a1a2e","#1a1a2e","#1a1a2e","#1a1a2e","#999","#1a1a2e","#1a1a2e","#1a1a2e","#1a1a2e","#999","#999","#1a1a2e","#1a1a2e"];
 
     let time = 0;
-    const CYCLE = 10;
+    const CYCLE = 14;
 
     const draw = () => {
       const ctx = canvas.getContext("2d");
@@ -202,62 +131,63 @@ function AnimatedLines() {
       const w = window.innerWidth;
       const h = window.innerHeight;
       ctx.clearRect(0, 0, w, h);
+      time += 0.006;
 
-      time += 0.008;
-      const cyclePos = (time % CYCLE) / CYCLE;
+      const star = starRef.current;
+      const ice = iceRef.current;
+      if (!star.length || !ice.length) { animRef.current = requestAnimationFrame(draw); return; }
+
+      const pos = (time % CYCLE) / CYCLE;
 
       let morphT: number;
-      if (cyclePos < 0.15) {
-        morphT = easeInOutCubic(cyclePos / 0.15);
-      } else if (cyclePos < 0.65) {
+      if (pos < 0.08) {
+        morphT = 0;
+      } else if (pos < 0.22) {
+        morphT = ease((pos - 0.08) / 0.14);
+      } else if (pos < 0.48) {
         morphT = 1;
-      } else if (cyclePos < 0.8) {
-        morphT = 1 - easeInOutCubic((cyclePos - 0.65) / 0.15);
+      } else if (pos < 0.62) {
+        morphT = 1 - ease((pos - 0.48) / 0.14);
       } else {
         morphT = 0;
       }
 
-      const scattered = scatteredRef.current;
-      const formed = formedRef.current;
-      if (scattered.length === 0 || formed.length === 0) {
-        animRef.current = requestAnimationFrame(draw);
-        return;
-      }
+      const breathe = Math.sin(time * 0.8) * 0.015;
 
-      const count = Math.min(scattered.length, formed.length);
-      for (let i = 0; i < count; i++) {
-        const drift = Math.sin(time * 0.5 + i * 1.3) * (1 - morphT) * 25;
-        const driftY = Math.cos(time * 0.4 + i * 0.9) * (1 - morphT) * 18;
-
-        const sLine = {
-          start: { x: scattered[i].start.x + drift, y: scattered[i].start.y + driftY },
-          cp1: { x: scattered[i].cp1.x - drift * 0.5, y: scattered[i].cp1.y + driftY * 0.7 },
-          cp2: { x: scattered[i].cp2.x + drift * 0.3, y: scattered[i].cp2.y - driftY * 0.4 },
-          end: { x: scattered[i].end.x - drift * 0.6, y: scattered[i].end.y + driftY * 0.5 },
+      for (let i = 0; i < LINE_COUNT; i++) {
+        const sway = (1 - Math.abs(morphT * 2 - 1)) * 0.3;
+        const gentleDrift = {
+          x: Math.sin(time * 0.3 + i * 2.1) * 8 * (1 - morphT * 0.7) + Math.sin(time * 0.15 + i) * sway * 15,
+          y: Math.cos(time * 0.25 + i * 1.7) * 6 * (1 - morphT * 0.7) + Math.cos(time * 0.12 + i) * sway * 12,
         };
 
-        const fLine = formed[i];
-        const current = lerpLine(sLine, fLine, morphT);
+        const starLine = star[i];
+        const iceLine = ice[i];
+        const base = lerpLn(starLine, iceLine, morphT);
 
+        const current: LineState = {
+          start: { x: base.start.x + gentleDrift.x, y: base.start.y + gentleDrift.y + base.start.y * breathe },
+          cp1: { x: base.cp1.x - gentleDrift.x * 0.5, y: base.cp1.y + gentleDrift.y * 0.6 + base.cp1.y * breathe },
+          cp2: { x: base.cp2.x + gentleDrift.x * 0.3, y: base.cp2.y - gentleDrift.y * 0.4 + base.cp2.y * breathe },
+          end: { x: base.end.x - gentleDrift.x * 0.7, y: base.end.y + gentleDrift.y * 0.5 + base.end.y * breathe },
+        };
+
+        const alpha = lerp(0.3, 0.55, Math.abs(morphT * 2 - 1) * 0.5 + 0.5);
         ctx.beginPath();
         ctx.moveTo(current.start.x, current.start.y);
         ctx.bezierCurveTo(current.cp1.x, current.cp1.y, current.cp2.x, current.cp2.y, current.end.x, current.end.y);
-        ctx.strokeStyle = `rgba(30, 30, 50, ${lerp(0.25, 0.5, morphT)})`;
-        ctx.lineWidth = lerp(1.2, 1.8, morphT);
+        ctx.strokeStyle = `rgba(30, 30, 50, ${alpha})`;
+        ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        const color = dotColors[i] || "#1a1a2e";
-        const r1 = dotRadii[i] || 5;
-        const r2 = dotEndRadii[i] || 4;
-
+        const c = colors[i] || "#1a1a2e";
         ctx.beginPath();
-        ctx.arc(current.start.x, current.start.y, r1, 0, Math.PI * 2);
-        ctx.fillStyle = color;
+        ctx.arc(current.start.x, current.start.y, dotR1[i] || 5, 0, Math.PI * 2);
+        ctx.fillStyle = c;
         ctx.fill();
-
         ctx.beginPath();
-        ctx.arc(current.end.x, current.end.y, r2, 0, Math.PI * 2);
-        ctx.fillStyle = color;
+        ctx.arc(current.end.x, current.end.y, dotR2[i] || 4, 0, Math.PI * 2);
+        ctx.fillStyle = c;
         ctx.fill();
       }
 
@@ -265,19 +195,11 @@ function AnimatedLines() {
     };
     draw();
 
-    return () => {
-      window.removeEventListener("resize", resize);
-      cancelAnimationFrame(animRef.current);
-    };
+    return () => { window.removeEventListener("resize", resize); cancelAnimationFrame(animRef.current); };
   }, []);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 pointer-events-none"
-      aria-hidden="true"
-      data-testid="canvas-animated-lines"
-    />
+    <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" aria-hidden="true" data-testid="canvas-animated-lines" />
   );
 }
 
@@ -304,19 +226,14 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      <section className="relative z-10 flex flex-col items-center justify-center min-h-screen px-6" data-testid="landing-hero">
-        <div className="text-center space-y-6">
-          <h1
-            className="font-serif italic font-normal tracking-tight text-[#1a1a2e] select-none"
-            style={{ fontSize: "clamp(5rem, 15vw, 14rem)", lineHeight: 0.9 }}
-            data-testid="text-hero-title"
-          >
-            ICE
-          </h1>
-          <p className="text-base sm:text-lg tracking-wide text-[#1a1a2e]/60 max-w-lg mx-auto" data-testid="text-hero-tagline">
+      <section className="relative z-10 flex flex-col min-h-screen px-6" data-testid="landing-hero">
+        <div className="flex-1" />
+
+        <div className="text-center pb-16 sm:pb-24 space-y-5">
+          <p className="text-base sm:text-lg tracking-wide text-[#1a1a2e]/55 max-w-lg mx-auto font-light" data-testid="text-hero-tagline">
             {t("landing.tagline", "Does Everything. Anything. Anytime. Anywhere.")}
           </p>
-          <div className="pt-4">
+          <div>
             <Button
               size="lg"
               className="bg-[#1a1a2e] text-white hover:bg-[#2a2a3e] rounded-full px-8"
@@ -332,10 +249,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <footer className="absolute bottom-0 w-full z-10 py-6 px-8">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-end justify-between gap-4 text-xs text-[#1a1a2e]/40">
+      <footer className="absolute bottom-0 w-full z-10 py-4 px-8">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-end justify-between gap-4 text-xs text-[#1a1a2e]/35">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[#1a1a2e]/50 text-sm">Owned by Absolute</span>
+            <span className="text-[#1a1a2e]/45 text-xs">Owned by Absolute</span>
             <span>
               <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-[#1a1a2e]/70 transition-colors" data-testid="link-website">absoluteksa.com</a>
               {" | "}
