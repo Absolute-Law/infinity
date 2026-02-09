@@ -103,6 +103,7 @@ client/src/components/ - StatusBadge, AppSidebar (with i18n labels + incident co
 - **User menu**: Avatar + name + logout button in app header
 
 ## Recent Changes
+- 2026-02-09: User analytics system — tracks user count, locations (country/city via ipapi.co), locale/timezone auto-detection, login count, interests; analytics dashboard at /analytics with breakdown charts and user list
 - 2026-02-09: Multi-user authentication with Replit Auth (OIDC), landing page for logged-out users, user profile display, per-user data isolation for conversations, ownership verification on all conversation/message routes
 - 2026-02-09: Animated widget avatar with state-based animations and time-of-day color themes; PWA support for app installation on devices
 - 2026-02-09: Autonomous AI entity upgrade — 7-tool execution framework (shell, file ops, code analysis, search, system info), multi-turn tool-calling loop via OpenRouter, SSE streaming with typed events, inline tool execution rendering, enhanced governance prompt, safety constraints (blocked commands, path traversal, timeouts)
