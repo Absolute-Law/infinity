@@ -18,11 +18,13 @@ import VoiceConsole from "@/pages/voice-console";
 import Authority from "@/pages/authority";
 import Upgrades from "@/pages/upgrades";
 import Memory from "@/pages/memory";
+import AgentPage from "@/pages/agent";
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
+      <Route path="/" component={AgentPage} />
+      <Route path="/dashboard" component={Dashboard} />
       <Route path="/task/:id" component={TaskDetail} />
       <Route path="/audit" component={AuditLogs} />
       <Route path="/policies" component={Policies} />
@@ -55,7 +57,7 @@ function App() {
                   <SidebarTrigger data-testid="button-sidebar-toggle" />
                   <ThemeToggle />
                 </header>
-                <main className="flex-1 overflow-y-auto">
+                <main className="flex-1 overflow-hidden">
                   <Router />
                 </main>
               </div>

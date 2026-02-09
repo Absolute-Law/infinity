@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import type { TaskStep, RiskLevel } from "@shared/schema";
 import { randomUUID, createHash, createHmac } from "crypto";
+import { registerChatRoutes } from "./replit_integrations/chat";
 
 const HMAC_SECRET = process.env.SESSION_SECRET || "ice-default-secret-change-me";
 const TOKEN_TTL_SECONDS = 300;
@@ -11,6 +12,8 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  registerChatRoutes(app);
 
   // === TASKS ===
 

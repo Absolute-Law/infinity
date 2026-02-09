@@ -16,7 +16,25 @@
     "authority": "Authority",
     "upgrades": "Upgrades",
     "memory": "Memory",
-    "settings": "Settings"
+    "settings": "Settings",
+    "agent": "ICE Agent"
+  },
+  "agent": {
+    "title": "ICE Agent",
+    "description": "Your autonomous AI engineering partner. Start a new conversation to begin.",
+    "conversations": "Conversations",
+    "noConversations": "No conversations yet",
+    "newChat": "New Conversation",
+    "startPrompt": "Send a message to start the conversation",
+    "placeholder": "Message ICE Agent...",
+    "thinking": "Thinking...",
+    "uploadImage": "Upload Image",
+    "camera": "Camera",
+    "capture": "Capture",
+    "cancel": "Cancel",
+    "vision": "Vision",
+    "webcamError": "Could not access camera",
+    "governanceNote": "ICE Agent operates under strict governance — no lies, no fake tasks, no unauthorized actions"
   },
   "dashboard": {
     "title": "Command Center",

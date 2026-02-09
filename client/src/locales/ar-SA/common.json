@@ -16,7 +16,25 @@
     "authority": "الصلاحيات",
     "upgrades": "الترقيات",
     "memory": "الذاكرة",
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "agent": "وكيل ICE"
+  },
+  "agent": {
+    "title": "وكيل ICE",
+    "description": "شريكك الذكي المستقل في هندسة البرمجيات. ابدأ محادثة جديدة للبدء.",
+    "conversations": "المحادثات",
+    "noConversations": "لا توجد محادثات بعد",
+    "newChat": "محادثة جديدة",
+    "startPrompt": "أرسل رسالة لبدء المحادثة",
+    "placeholder": "أرسل رسالة لوكيل ICE...",
+    "thinking": "يفكر...",
+    "uploadImage": "رفع صورة",
+    "camera": "الكاميرا",
+    "capture": "التقاط",
+    "cancel": "إلغاء",
+    "vision": "رؤية",
+    "webcamError": "لا يمكن الوصول إلى الكاميرا",
+    "governanceNote": "وكيل ICE يعمل تحت حوكمة صارمة — لا كذب، لا مهام وهمية، لا إجراءات غير مصرح بها"
   },
   "dashboard": {
     "title": "مركز القيادة",

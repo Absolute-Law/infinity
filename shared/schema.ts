@@ -269,3 +269,5 @@ export type IncidentType = "DRIFT" | "POLICY_BLOCK" | "TAMPER" | "PERMISSION" | 
 export type VoiceSessionStatus = "idle" | "listening" | "processing" | "parsed" | "confirming" | "confirmed" | "cancelled" | "failed";
 export type UpgradeStatus = "DRAFT" | "PLANNED" | "APPROVED" | "APPLIED" | "REJECTED" | "ROLLED_BACK";
 export type MemoryType = "episodic" | "semantic" | "procedural" | "decision";
+
+export * from "./models/chat";
