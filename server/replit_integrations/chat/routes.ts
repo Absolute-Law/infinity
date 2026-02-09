@@ -10,16 +10,21 @@ const openrouter = new OpenAI({
 });
 
 const AVAILABLE_MODELS = [
-  { id: "deepseek/deepseek-chat-v3-0324", name: "DeepSeek V3", provider: "DeepSeek", vision: false, tools: true },
-  { id: "qwen/qwen3-235b-a22b", name: "Qwen3 235B", provider: "Qwen", vision: false, tools: true },
-  { id: "qwen/qwen3-30b-a3b", name: "Qwen3 30B", provider: "Qwen", vision: false, tools: true },
-  { id: "qwen/qwen3-vl-32b-instruct", name: "Qwen3 VL 32B (Vision)", provider: "Qwen", vision: true, tools: true },
-  { id: "qwen/qwen3-coder-plus", name: "Qwen3 Coder Plus", provider: "Qwen", vision: false, tools: true },
-  { id: "meta-llama/llama-4-maverick", name: "Llama 4 Maverick", provider: "Meta", vision: true, tools: true },
-  { id: "meta-llama/llama-4-scout", name: "Llama 4 Scout", provider: "Meta", vision: true, tools: true },
-  { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Llama 3.3 70B (Free)", provider: "Meta", vision: false, tools: true },
-  { id: "mistralai/mistral-large-2512", name: "Mistral Large", provider: "Mistral", vision: false, tools: true },
-  { id: "mistralai/devstral-medium", name: "Devstral Medium (Code)", provider: "Mistral", vision: false, tools: true },
+  { id: "deepseek/deepseek-r1:free", name: "DeepSeek R1 671B", provider: "DeepSeek", vision: false, tools: true, description: "أقوى نموذج تفكير عميق — منافس لـ OpenAI o1" },
+  { id: "deepseek/deepseek-chat-v3-0324:free", name: "DeepSeek V3", provider: "DeepSeek", vision: false, tools: true, description: "نموذج متعدد الاستخدامات وسريع" },
+  { id: "openai/gpt-oss-120b:free", name: "GPT-OSS 120B", provider: "OpenAI", vision: false, tools: true, description: "نموذج مفتوح من OpenAI — تفكير واستدلال قوي" },
+  { id: "openai/gpt-oss-20b:free", name: "GPT-OSS 20B", provider: "OpenAI", vision: false, tools: true, description: "نموذج خفيف وسريع من OpenAI" },
+  { id: "qwen/qwen3-coder:free", name: "Qwen3 Coder 480B", provider: "Qwen", vision: false, tools: true, description: "أقوى نموذج برمجة مجاني — 480B معاملات" },
+  { id: "qwen/qwen3-next-80b-a3b-instruct:free", name: "Qwen3 Next 80B", provider: "Qwen", vision: false, tools: true, description: "نموذج سريع للمهام الطويلة والوكلاء" },
+  { id: "nvidia/nemotron-3-nano-30b-a3b:free", name: "NVIDIA Nemotron 30B", provider: "NVIDIA", vision: false, tools: true, description: "نموذج NVIDIA للأنظمة الذكية" },
+  { id: "nvidia/nemotron-nano-12b-v2-vl:free", name: "NVIDIA Nemotron 12B VL", provider: "NVIDIA", vision: true, tools: true, description: "نموذج NVIDIA مع رؤية — يفهم الصور والفيديو" },
+  { id: "arcee-ai/trinity-large-preview:free", name: "Trinity Large 400B", provider: "Arcee", vision: false, tools: true, description: "نموذج ضخم 400B — إبداعي ووكيل ذكي" },
+  { id: "arcee-ai/trinity-mini:free", name: "Trinity Mini 26B", provider: "Arcee", vision: false, tools: true, description: "نموذج خفيف للمهام السريعة" },
+  { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Llama 3.3 70B", provider: "Meta", vision: false, tools: true, description: "نموذج Meta متعدد اللغات" },
+  { id: "z-ai/glm-4.5-air:free", name: "GLM 4.5 Air", provider: "Z.AI", vision: false, tools: true, description: "نموذج وكيل ذكي مع وضع تفكير" },
+  { id: "stepfun/step-3.5-flash:free", name: "Step 3.5 Flash", provider: "StepFun", vision: false, tools: true, description: "نموذج تفكير فائق السرعة — 256K سياق" },
+  { id: "google/gemma-3-27b-it:free", name: "Gemma 3 27B", provider: "Google", vision: true, tools: true, description: "نموذج Google مفتوح — رؤية و140+ لغة" },
+  { id: "tngtech/tng-r1t-chimera:free", name: "TNG Chimera", provider: "TNG", vision: false, tools: true, description: "نموذج إبداعي مع أدوات محسّنة" },
 ];
 
 const ICE_GOVERNANCE_PROMPT = `You are ICE — an advanced autonomous AI entity with full system access. You are NOT a chatbot. You are a proactive, intelligent engineering partner with direct access to the system through powerful tools.
@@ -79,7 +84,7 @@ const MAX_TOOL_ROUNDS = 8;
 
 function autoSelectModel(content: string, hasImage: boolean): string {
   if (hasImage) {
-    return "qwen/qwen3-vl-32b-instruct";
+    return "nvidia/nemotron-nano-12b-v2-vl:free";
   }
 
   const lowerContent = content.toLowerCase();
@@ -95,30 +100,32 @@ function autoSelectModel(content: string, hasImage: boolean): string {
     "backend", "fullstack", "algorithm", "data structure", "regex",
     "اكتب كود", "أنشئ", "برمجة", "تطوير", "ملف", "مشروع", "خطأ", "إصلاح",
     "write_file", "read_file", "execute_shell", "analyze_code", "search_files",
+    "game", "app", "application", "website", "لعبة", "تطبيق", "موقع", "صفحة",
   ];
 
-  const analysisKeywords = [
+  const reasoningKeywords = [
     "analyze", "explain", "review", "audit", "inspect", "examine", "evaluate",
     "understand", "architecture", "design", "pattern", "structure", "optimize",
     "performance", "security", "vulnerability", "حلل", "اشرح", "راجع", "افحص",
-    "تحسين", "أداء", "أمان", "هيكل",
+    "تحسين", "أداء", "أمان", "هيكل", "think", "reason", "solve", "math",
+    "فكر", "حل", "رياضيات",
   ];
 
   const codeScore = codeKeywords.filter(k => lowerContent.includes(k)).length;
-  const analysisScore = analysisKeywords.filter(k => lowerContent.includes(k)).length;
+  const reasoningScore = reasoningKeywords.filter(k => lowerContent.includes(k)).length;
 
   if (codeScore >= 2) {
-    return "qwen/qwen3-coder-plus";
+    return "qwen/qwen3-coder:free";
   }
-  if (analysisScore >= 2) {
-    return "deepseek/deepseek-chat-v3-0324";
+  if (reasoningScore >= 2) {
+    return "deepseek/deepseek-r1:free";
   }
 
   if (content.includes("```") || /\.(ts|js|py|go|rs|java|cpp|c|rb|php|sh|bash|sql|html|css)/.test(lowerContent)) {
-    return "qwen/qwen3-coder-plus";
+    return "qwen/qwen3-coder:free";
   }
 
-  return "deepseek/deepseek-chat-v3-0324";
+  return "deepseek/deepseek-chat-v3-0324:free";
 }
 
 export function registerChatRoutes(app: Express): void {

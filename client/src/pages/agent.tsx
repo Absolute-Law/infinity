@@ -60,6 +60,7 @@ interface AgentModel {
   provider: string;
   vision: boolean;
   tools: boolean;
+  description?: string;
 }
 
 interface ConversationWithMessages extends Conversation {
@@ -540,9 +541,13 @@ export default function AgentPage() {
                 </SelectItem>
                 {models?.map((m) => (
                   <SelectItem key={m.id} value={m.id}>
-                    <div className="flex items-center gap-2">
-                      <span>{m.name}</span>
-                      {m.vision && <Eye className="w-3 h-3 text-blue-400" />}
+                    <div className="flex flex-col gap-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">{m.name}</span>
+                        {m.vision && <Eye className="w-3 h-3 text-blue-400" />}
+                        <Badge variant="outline" className="text-[9px] px-1 py-0 no-default-hover-elevate no-default-active-elevate">{m.provider}</Badge>
+                      </div>
+                      {m.description && <span className="text-[10px] text-muted-foreground">{m.description}</span>}
                     </div>
                   </SelectItem>
                 ))}
