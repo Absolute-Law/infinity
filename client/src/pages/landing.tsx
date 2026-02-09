@@ -24,7 +24,6 @@ export default function LandingPage() {
       <nav className="fixed top-0 w-full z-50 border-b bg-background/80 glass-effect" data-testid="landing-nav">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-6 py-3">
           <div className="flex items-center gap-3">
-            <WidgetAvatar state="idle" size={36} />
             <div>
               <span className="text-lg font-bold tracking-tight">ICE</span>
               <span className="text-xs text-muted-foreground block leading-none">
