@@ -909,16 +909,7 @@ export default function AgentPage() {
         {!selectedConversation ? (
           <div className="flex-1 flex items-center justify-center bg-background">
             <div className="text-center space-y-8 max-w-lg px-6">
-              <div className="relative mx-auto w-24 h-24">
-                <div className="absolute inset-0 rounded-2xl bg-primary/20 animate-pulse-glow" />
-                <div className="relative w-24 h-24 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20">
-                  <Zap className="w-10 h-10 text-primary animate-float" />
-                </div>
-              </div>
               <div className="space-y-4">
-                <h2 className="text-3xl font-bold tracking-tight" data-testid="text-agent-welcome">
-                  {t("agent.title", "ICE Agent")}
-                </h2>
                 <div className="flex items-center justify-center gap-3 text-lg font-semibold tracking-wide" data-testid="text-ice-acronym">
                   <span className="text-primary">{t("agent.iceI", "Infinite")}</span>
                   <span className="text-muted-foreground/40">·</span>
