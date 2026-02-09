@@ -70,11 +70,11 @@ export interface IStorage {
   createUpgradeRequest(request: InsertUpgradeRequest): Promise<UpgradeRequest>;
   updateUpgradeRequest(id: string, data: Partial<UpgradeRequest>): Promise<UpgradeRequest | undefined>;
 
-  getMemoryEntries(filter?: { pinned?: boolean; archived?: boolean; type?: string }): Promise<MemoryEntry[]>;
+  getMemoryEntries(filter?: { pinned?: boolean; archived?: boolean; type?: string; userId?: string }): Promise<MemoryEntry[]>;
   getMemoryEntry(id: string): Promise<MemoryEntry | undefined>;
   createMemoryEntry(entry: InsertMemoryEntry): Promise<MemoryEntry>;
   updateMemoryEntry(id: string, data: Partial<MemoryEntry>): Promise<MemoryEntry | undefined>;
-  searchMemory(query: string): Promise<MemoryEntry[]>;
+  searchMemory(query: string, userId?: string): Promise<MemoryEntry[]>;
 
   getScheduledTasks(userId?: string): Promise<ScheduledTask[]>;
   createScheduledTask(task: InsertScheduledTask): Promise<ScheduledTask>;
@@ -347,9 +347,9 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async getMemoryEntries(filter?: { pinned?: boolean; archived?: boolean; type?: string }): Promise<MemoryEntry[]> {
-    let query = db.select().from(memoryEntries);
+  async getMemoryEntries(filter?: { pinned?: boolean; archived?: boolean; type?: string; userId?: string }): Promise<MemoryEntry[]> {
     const conditions = [];
+    if (filter?.userId) conditions.push(eq(memoryEntries.userId, filter.userId));
     if (filter?.pinned !== undefined) conditions.push(eq(memoryEntries.pinned, filter.pinned));
     if (filter?.archived !== undefined) conditions.push(eq(memoryEntries.archived, filter.archived));
     if (filter?.type) conditions.push(eq(memoryEntries.type, filter.type));
@@ -375,11 +375,13 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async searchMemory(query: string): Promise<MemoryEntry[]> {
+  async searchMemory(query: string, userId?: string): Promise<MemoryEntry[]> {
+    const conditions = [eq(memoryEntries.archived, false)];
+    if (userId) conditions.push(eq(memoryEntries.userId, userId));
     const results = await db
       .select()
       .from(memoryEntries)
-      .where(eq(memoryEntries.archived, false))
+      .where(and(...conditions))
       .orderBy(desc(memoryEntries.createdAt));
     const lowerQuery = query.toLowerCase();
     return results.filter(

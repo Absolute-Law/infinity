@@ -1214,14 +1214,18 @@ export async function registerRoutes(
   // === MEMORY ===
 
   app.get("/api/memory", async (req, res) => {
+    const userId = (req as any).user?.claims?.sub;
+    if (!userId) return res.status(401).json({ message: "Unauthorized" });
     const pinned = req.query.pinned === "true" ? true : req.query.pinned === "false" ? false : undefined;
     const archived = req.query.archived === "true" ? true : undefined;
     const type = req.query.type as string | undefined;
-    const entries = await storage.getMemoryEntries({ pinned, archived, type });
+    const entries = await storage.getMemoryEntries({ pinned, archived, type, userId });
     res.json(entries);
   });
 
   app.post("/api/memory/ingest", async (req, res) => {
+    const userId = (req as any).user?.claims?.sub;
+    if (!userId) return res.status(401).json({ message: "Unauthorized" });
     const { content, type, source, tags, taskId, locale } = req.body;
     if (!content?.trim()) return res.status(400).json({ message: "Content is required" });
     const entry = await storage.createMemoryEntry({
@@ -1231,6 +1235,7 @@ export async function registerRoutes(
       tags: tags || [],
       taskId,
       locale: locale || "en-US",
+      userId,
     });
     await storage.createAuditLog({
       actor: "user",
@@ -1242,29 +1247,37 @@ export async function registerRoutes(
   });
 
   app.post("/api/memory/recall", async (req, res) => {
+    const userId = (req as any).user?.claims?.sub;
+    if (!userId) return res.status(401).json({ message: "Unauthorized" });
     const { query } = req.body;
     if (!query?.trim()) return res.status(400).json({ message: "Query is required" });
-    const results = await storage.searchMemory(query.trim());
+    const results = await storage.searchMemory(query.trim(), userId);
     res.json(results);
   });
 
-  app.get("/api/memory/timeline", async (_req, res) => {
-    const entries = await storage.getMemoryEntries({ archived: false });
+  app.get("/api/memory/timeline", async (req, res) => {
+    const userId = (req as any).user?.claims?.sub;
+    if (!userId) return res.status(401).json({ message: "Unauthorized" });
+    const entries = await storage.getMemoryEntries({ archived: false, userId });
     res.json(entries);
   });
 
   app.post("/api/memory/pin", async (req, res) => {
+    const userId = (req as any).user?.claims?.sub;
+    if (!userId) return res.status(401).json({ message: "Unauthorized" });
     const { id } = req.body;
     const entry = await storage.getMemoryEntry(id);
-    if (!entry) return res.status(404).json({ message: "Memory entry not found" });
+    if (!entry || (entry.userId && entry.userId !== userId)) return res.status(404).json({ message: "Memory entry not found" });
     const updated = await storage.updateMemoryEntry(id, { pinned: !entry.pinned });
     res.json(updated);
   });
 
   app.post("/api/memory/archive", async (req, res) => {
+    const userId = (req as any).user?.claims?.sub;
+    if (!userId) return res.status(401).json({ message: "Unauthorized" });
     const { id } = req.body;
     const entry = await storage.getMemoryEntry(id);
-    if (!entry) return res.status(404).json({ message: "Memory entry not found" });
+    if (!entry || (entry.userId && entry.userId !== userId)) return res.status(404).json({ message: "Memory entry not found" });
     const updated = await storage.updateMemoryEntry(id, { archived: true });
     res.json(updated);
   });

@@ -206,6 +206,7 @@ export const upgradeRequests = pgTable("upgrade_requests", {
 
 export const memoryEntries = pgTable("memory_entries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id"),
   type: text("type").notNull().default("episodic"),
   source: text("source").notNull().default("system"),
   content: text("content").notNull(),

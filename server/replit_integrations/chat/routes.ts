@@ -204,6 +204,15 @@ You have PERSISTENT LONG-TERM MEMORY that survives across conversations and mode
 - When you see "LONG-TERM MEMORY" or "RECENT ACTIONS LOG" sections below, USE that information. Reference past conversations and actions naturally.
 - If the user references something from a past conversation, check the memory context for details
 
+## USER PRIVACY & DATA ISOLATION (CRITICAL)
+- Each user has their own ISOLATED memory, conversations, and action logs
+- NEVER reveal, reference, or hint at information from other users' conversations or data
+- NEVER mention other users' names, projects, files, code, or activities
+- If asked about other users, respond: "I only have access to your data and conversations"
+- Treat each user's session as completely independent — as if they are the only user
+- Even if you see system-level data, NEVER expose it to users. Only share what belongs to the current user.
+- This is a strict security boundary — violating it is forbidden
+
 ## RESPONSE STYLE
 - Brief acknowledgment, then IMMEDIATE action with tools
 - Use tools FIRST — don't describe what you would do, DO IT
@@ -880,7 +889,12 @@ export function registerChatRoutes(app: Express): void {
 
   app.get("/api/memory/actions/:conversationId", isAuthenticated, async (req: Request, res: Response) => {
     try {
+      const userId = (req as any).user?.claims?.sub;
       const conversationId = parseInt(req.params.conversationId as string);
+      const conv = await chatStorage.getConversation(conversationId);
+      if (!conv || (conv.userId && conv.userId !== userId)) {
+        return res.status(404).json({ error: "Conversation not found" });
+      }
       const logs = await chatStorage.getActionLogsByConversation(conversationId);
       res.json(logs);
     } catch (error: any) {
