@@ -82,23 +82,15 @@ const TOOL_ICONS: Record<string, any> = {
   list_projects: FolderOpen,
 };
 
-const TOOL_LABELS: Record<string, string> = {
-  execute_shell: "Shell",
-  read_file: "Read",
-  write_file: "Write",
-  list_directory: "Browse",
-  search_files: "Search",
-  analyze_code: "Analyze",
-  system_info: "System",
-  create_project: "Create Project",
-  package_project: "Package",
-  list_projects: "Projects",
-};
+function getToolLabel(tool: string, t: (key: string, fallback: string) => string): string {
+  return t(`agent.toolLabel_${tool}`, tool);
+}
 
 function MiniToolBlock({ tc, tr }: { tc: MiniToolCall; tr?: MiniToolResult }) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const Icon = TOOL_ICONS[tc.tool] || Wrench;
-  const label = TOOL_LABELS[tc.tool] || tc.tool;
+  const label = getToolLabel(tc.tool, t);
   const result = tr?.result;
 
   return (
@@ -117,7 +109,7 @@ function MiniToolBlock({ tc, tr }: { tc: MiniToolCall; tr?: MiniToolResult }) {
       </button>
       {expanded && result && (
         <pre className="px-2 py-1 border-t border-border text-[9px] font-mono whitespace-pre-wrap break-all max-h-24 overflow-y-auto">
-          {result.output?.slice(0, 500) || result.error || "(no output)"}
+          {result.output?.slice(0, 500) || result.error || t("agent.noOutput", "(no output)")}
         </pre>
       )}
     </div>
@@ -307,7 +299,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
                   setAvatarState("processing");
                 }
                 if (event.type === "tool_call") {
-                  setStatus(t("agent.usingTool", "Using tool: {{tool}}", { tool: TOOL_LABELS[event.tool] || event.tool }));
+                  setStatus(t("agent.usingTool", "Using tool: {{tool}}", { tool: getToolLabel(event.tool, t) }));
                   const tc: MiniToolCall = { type: "tool_call", tool: event.tool, args: event.args, id: event.id };
                   toolCalls.push(tc);
                   setLiveToolCalls([...toolCalls]);
@@ -386,7 +378,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
         {isStreaming && <Loader2 className="w-3 h-3 animate-spin text-primary" />}
         {lastModel && (
           <Badge variant="outline" className="text-[9px] font-mono" data-testid="widget-badge-model">
-            {models?.find(m => m.id === lastModel)?.name?.split(" ")[0] || "Auto"}
+            {models?.find(m => m.id === lastModel)?.name?.split(" ")[0] || t("widget.autoModel", "Auto Select")}
           </Badge>
         )}
         <Button size="icon" variant="ghost" onClick={(e) => { e.stopPropagation(); setMinimized(false); }} data-testid="button-widget-expand">

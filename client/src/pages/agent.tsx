@@ -146,31 +146,9 @@ const TOOL_ICONS: Record<string, any> = {
   run_python: Play,
 };
 
-const TOOL_LABELS: Record<string, string> = {
-  execute_shell: "Shell",
-  read_file: "Read",
-  write_file: "Write",
-  edit_file: "Edit",
-  list_directory: "Browse",
-  search_files: "Search",
-  find_files: "Find",
-  analyze_code: "Analyze",
-  system_info: "System",
-  file_info: "Info",
-  create_project: "Create Project",
-  package_project: "Package",
-  list_projects: "Projects",
-  web_fetch: "Fetch",
-  http_request: "HTTP",
-  run_sql: "SQL",
-  delete_path: "Delete",
-  move_rename: "Move",
-  copy_path: "Copy",
-  download_file: "Download",
-  install_packages: "Install",
-  run_javascript: "JavaScript",
-  run_python: "Python",
-};
+function getToolLabel(tool: string, t: (key: string, fallback: string) => string): string {
+  return t(`agent.toolLabel_${tool}`, tool);
+}
 
 function ToolCallBlock({ toolCall, toolResult, isLive }: {
   toolCall: ToolCallEvent;
@@ -180,7 +158,7 @@ function ToolCallBlock({ toolCall, toolResult, isLive }: {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const Icon = TOOL_ICONS[toolCall.tool] || Wrench;
-  const label = TOOL_LABELS[toolCall.tool] || toolCall.tool;
+  const label = getToolLabel(toolCall.tool, t);
   const result = toolResult?.result;
   const isSuccess = result?.success;
 
@@ -656,7 +634,7 @@ export default function AgentPage() {
                 }
 
                 if (event.type === "tool_call") {
-                  setAgentStatus(t("agent.usingTool", "Using tool: {{tool}}", { tool: TOOL_LABELS[event.tool!] || event.tool }));
+                  setAgentStatus(t("agent.usingTool", "Using tool: {{tool}}", { tool: getToolLabel(event.tool!, t) }));
                   setLiveToolCalls(prev => [...prev, event as ToolCallEvent]);
                   if ((event as any).round) setCurrentRound((event as any).round);
                   if ((event as any).maxRounds) setMaxRounds((event as any).maxRounds);
