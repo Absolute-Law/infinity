@@ -283,7 +283,7 @@ export default function LandingPage() {
       <section className="relative z-10 flex flex-col min-h-screen px-6" data-testid="landing-hero">
         <div className="flex-1" />
         <div className="text-center pb-20 sm:pb-28 space-y-5">
-          <p className="text-sm sm:text-base tracking-[0.15em] uppercase text-[#1a1a2e]/45 max-w-md mx-auto font-light" data-testid="text-hero-tagline">
+          <p className="text-sm sm:text-base tracking-[0.15em] uppercase text-[#1a1a2e] max-w-md mx-auto font-medium" data-testid="text-hero-tagline">
             {t("landing.tagline", "Does Everything. Anything. Anytime. Anywhere.")}
           </p>
           <div>
