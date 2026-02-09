@@ -58,20 +58,18 @@ function getICE(cx: number, cy: number, sc: number): Curve[] {
 
 function getLogo(cx: number, cy: number, sc: number): Curve[] {
   const r1 = sc * 0.95;
-  const r2 = r1 * 0.55;
+  const r2 = r1 * 0.5;
 
-  const ring = (r: number, n: number, offset: number = 0): Pt[] => {
-    const pts: Pt[] = [];
-    for (let i = 0; i < n; i++) {
-      const a = (Math.PI * 2 * i) / n - Math.PI / 2 + offset;
-      pts.push(p(cx + Math.cos(a) * r, cy + Math.sin(a) * r));
-    }
-    return pts;
+  const hexPt = (r: number, i: number, n: number, offset: number = 0): Pt => {
+    const a = (Math.PI * 2 * i) / n - Math.PI / 2 + offset;
+    return p(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
   };
 
-  const outer = ring(r1, 6);
-  const mid = ring(r2, 6, Math.PI / 6);
-  const c = p(cx, cy);
+  const outer: Pt[] = [];
+  for (let i = 0; i < 6; i++) outer.push(hexPt(r1, i, 6));
+
+  const mid: Pt[] = [];
+  for (let i = 0; i < 6; i++) mid.push(hexPt(r2, i, 6, Math.PI / 6));
 
   const straight = (a: Pt, b: Pt): Curve => ({
     s: a, e: b,
@@ -86,7 +84,7 @@ function getLogo(cx: number, cy: number, sc: number): Curve[] {
   }
 
   for (let i = 0; i < 6; i++) {
-    curves.push(straight(c, mid[i]));
+    curves.push(straight(mid[i], outer[i]));
   }
 
   for (let i = 0; i < 6; i++) {
