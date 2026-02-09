@@ -2,6 +2,8 @@ import { exec } from "child_process";
 import { promisify } from "util";
 import * as fs from "fs/promises";
 import * as path from "path";
+import { db } from "../../db";
+import { sql } from "drizzle-orm";
 
 const execAsync = promisify(exec);
 
@@ -371,6 +373,366 @@ export async function listProjects(baseDir: string = PROJECTS_DIR): Promise<Tool
   }
 }
 
+export async function webFetch(url: string, method: string = "GET", headers?: Record<string, string>, body?: string): Promise<ToolResult> {
+  try {
+    const opts: RequestInit = { method, headers: headers || {} };
+    if (body && method !== "GET") opts.body = body;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    opts.signal = controller.signal;
+    const response = await fetch(url, opts);
+    clearTimeout(timeout);
+    const contentType = response.headers.get("content-type") || "";
+    let responseBody: string;
+    if (contentType.includes("json")) {
+      const json = await response.json();
+      responseBody = JSON.stringify(json, null, 2);
+    } else {
+      responseBody = await response.text();
+    }
+    return {
+      tool: "web_fetch",
+      success: response.ok,
+      output: truncate(responseBody),
+      metadata: { url, method, status: response.status, statusText: response.statusText, contentType },
+    };
+  } catch (err: any) {
+    return { tool: "web_fetch", success: false, output: "", error: err.message };
+  }
+}
+
+export async function httpRequest(url: string, method: string = "GET", headers?: Record<string, string>, body?: string, parseJson: boolean = true): Promise<ToolResult> {
+  try {
+    const opts: RequestInit = { method: method.toUpperCase(), headers: { "Content-Type": "application/json", ...headers } };
+    if (body && method.toUpperCase() !== "GET") opts.body = body;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    opts.signal = controller.signal;
+    const response = await fetch(url, opts);
+    clearTimeout(timeout);
+    let responseBody: string;
+    if (parseJson) {
+      try {
+        const json = await response.json();
+        responseBody = JSON.stringify(json, null, 2);
+      } catch {
+        responseBody = await response.text();
+      }
+    } else {
+      responseBody = await response.text();
+    }
+    const respHeaders: Record<string, string> = {};
+    response.headers.forEach((v, k) => { respHeaders[k] = v; });
+    return {
+      tool: "http_request",
+      success: response.ok,
+      output: truncate(responseBody),
+      metadata: { url, method, status: response.status, responseHeaders: respHeaders },
+    };
+  } catch (err: any) {
+    return { tool: "http_request", success: false, output: "", error: err.message };
+  }
+}
+
+export async function runSql(query: string): Promise<ToolResult> {
+  const lower = query.trim().toLowerCase();
+  const destructive = ["drop table", "drop database", "truncate", "delete from"].some(d => lower.startsWith(d));
+  if (destructive && !lower.includes("where")) {
+    return { tool: "run_sql", success: false, output: "", error: "Destructive query without WHERE clause blocked. Be specific about what to delete." };
+  }
+  try {
+    const result = await db.execute(sql.raw(query));
+    const rows = Array.isArray(result) ? result : (result as any).rows || [];
+    const rowCount = rows.length;
+    const output = rowCount > 0
+      ? JSON.stringify(rows.slice(0, 100), null, 2) + (rowCount > 100 ? `\n... and ${rowCount - 100} more rows` : "")
+      : `Query executed successfully. ${(result as any).rowCount ?? 0} rows affected.`;
+    return {
+      tool: "run_sql",
+      success: true,
+      output: truncate(output),
+      metadata: { rowCount, query: query.slice(0, 200) },
+    };
+  } catch (err: any) {
+    return { tool: "run_sql", success: false, output: "", error: err.message };
+  }
+}
+
+export async function editFile(filePath: string, searchText: string, replaceText: string, replaceAll: boolean = false): Promise<ToolResult> {
+  try {
+    const resolved = path.resolve(WORKSPACE, filePath);
+    if (!resolved.startsWith(WORKSPACE)) {
+      return { tool: "edit_file", success: false, output: "", error: "Path traversal blocked" };
+    }
+    let content = await fs.readFile(resolved, "utf-8");
+    const occurrences = content.split(searchText).length - 1;
+    if (occurrences === 0) {
+      return { tool: "edit_file", success: false, output: "", error: `Search text not found in ${filePath}` };
+    }
+    if (replaceAll) {
+      content = content.split(searchText).join(replaceText);
+    } else {
+      content = content.replace(searchText, replaceText);
+    }
+    await fs.writeFile(resolved, content, "utf-8");
+    return {
+      tool: "edit_file",
+      success: true,
+      output: `Edited ${filePath}: replaced ${replaceAll ? occurrences : 1} occurrence(s)`,
+      metadata: { path: filePath, occurrences, replaced: replaceAll ? occurrences : 1 },
+    };
+  } catch (err: any) {
+    return { tool: "edit_file", success: false, output: "", error: err.message };
+  }
+}
+
+export async function deletePath(targetPath: string, recursive: boolean = false): Promise<ToolResult> {
+  try {
+    const resolved = path.resolve(WORKSPACE, targetPath);
+    if (!resolved.startsWith(WORKSPACE) || resolved === WORKSPACE) {
+      return { tool: "delete_path", success: false, output: "", error: "Cannot delete: path traversal or root directory blocked" };
+    }
+    const protectedPaths = ["server", "client", "shared", "node_modules", "package.json", ".git"];
+    const relPath = path.relative(WORKSPACE, resolved);
+    const topLevel = relPath.split(path.sep)[0];
+    if (protectedPaths.includes(topLevel) && !relPath.startsWith("projects")) {
+      return { tool: "delete_path", success: false, output: "", error: `Cannot delete protected path: ${topLevel}` };
+    }
+    const stat = await fs.stat(resolved);
+    if (stat.isDirectory()) {
+      if (!recursive) {
+        return { tool: "delete_path", success: false, output: "", error: "Target is a directory. Set recursive=true to delete directories." };
+      }
+      await fs.rm(resolved, { recursive: true, force: true });
+    } else {
+      await fs.unlink(resolved);
+    }
+    return {
+      tool: "delete_path",
+      success: true,
+      output: `Deleted: ${targetPath}`,
+      metadata: { path: targetPath, type: stat.isDirectory() ? "directory" : "file" },
+    };
+  } catch (err: any) {
+    return { tool: "delete_path", success: false, output: "", error: err.message };
+  }
+}
+
+export async function moveRename(source: string, destination: string): Promise<ToolResult> {
+  try {
+    const resolvedSrc = path.resolve(WORKSPACE, source);
+    const resolvedDest = path.resolve(WORKSPACE, destination);
+    if (!resolvedSrc.startsWith(WORKSPACE) || !resolvedDest.startsWith(WORKSPACE)) {
+      return { tool: "move_rename", success: false, output: "", error: "Path traversal blocked" };
+    }
+    await fs.mkdir(path.dirname(resolvedDest), { recursive: true });
+    await fs.rename(resolvedSrc, resolvedDest);
+    return {
+      tool: "move_rename",
+      success: true,
+      output: `Moved: ${source} -> ${destination}`,
+      metadata: { source, destination },
+    };
+  } catch (err: any) {
+    return { tool: "move_rename", success: false, output: "", error: err.message };
+  }
+}
+
+export async function downloadFile(url: string, savePath: string): Promise<ToolResult> {
+  try {
+    const resolved = path.resolve(WORKSPACE, savePath);
+    if (!resolved.startsWith(WORKSPACE)) {
+      return { tool: "download_file", success: false, output: "", error: "Path traversal blocked" };
+    }
+    await fs.mkdir(path.dirname(resolved), { recursive: true });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
+    const response = await fetch(url, { signal: controller.signal });
+    clearTimeout(timeout);
+    if (!response.ok) {
+      return { tool: "download_file", success: false, output: "", error: `HTTP ${response.status}: ${response.statusText}` };
+    }
+    const buffer = Buffer.from(await response.arrayBuffer());
+    await fs.writeFile(resolved, buffer);
+    const sizeMB = (buffer.length / (1024 * 1024)).toFixed(2);
+    return {
+      tool: "download_file",
+      success: true,
+      output: `Downloaded: ${url} -> ${savePath} (${sizeMB} MB)`,
+      metadata: { url, path: savePath, sizeBytes: buffer.length },
+    };
+  } catch (err: any) {
+    return { tool: "download_file", success: false, output: "", error: err.message };
+  }
+}
+
+export async function installPackages(packages: string[], manager: string = "npm", cwd?: string): Promise<ToolResult> {
+  try {
+    const workDir = cwd ? path.resolve(WORKSPACE, cwd) : WORKSPACE;
+    if (!workDir.startsWith(WORKSPACE)) {
+      return { tool: "install_packages", success: false, output: "", error: "Path traversal blocked" };
+    }
+    let cmd: string;
+    switch (manager) {
+      case "pip":
+        cmd = `pip install ${packages.join(" ")}`;
+        break;
+      case "yarn":
+        cmd = `yarn add ${packages.join(" ")}`;
+        break;
+      default:
+        cmd = `npm install ${packages.join(" ")}`;
+    }
+    const { stdout, stderr } = await execAsync(cmd, {
+      cwd: workDir,
+      timeout: 120000,
+      maxBuffer: 2 * 1024 * 1024,
+      env: { ...process.env, TERM: "dumb" },
+    });
+    return {
+      tool: "install_packages",
+      success: true,
+      output: truncate(stdout || "Packages installed successfully"),
+      error: stderr ? truncate(stderr) : undefined,
+      metadata: { packages, manager, cwd: workDir },
+    };
+  } catch (err: any) {
+    return { tool: "install_packages", success: false, output: truncate(err.stdout || ""), error: truncate(err.stderr || err.message) };
+  }
+}
+
+export async function runJavaScript(code: string, timeout: number = 30000): Promise<ToolResult> {
+  try {
+    const tmpFile = path.join(WORKSPACE, `.tmp_ice_js_${Date.now()}.mjs`);
+    await fs.writeFile(tmpFile, code, "utf-8");
+    try {
+      const { stdout, stderr } = await execAsync(`node "${tmpFile}"`, {
+        cwd: WORKSPACE,
+        timeout,
+        maxBuffer: 1024 * 1024,
+        env: { ...process.env, TERM: "dumb" },
+      });
+      return {
+        tool: "run_javascript",
+        success: true,
+        output: truncate(stdout || "(no output)"),
+        error: stderr ? truncate(stderr) : undefined,
+        metadata: { language: "javascript" },
+      };
+    } finally {
+      await fs.unlink(tmpFile).catch(() => {});
+    }
+  } catch (err: any) {
+    return { tool: "run_javascript", success: false, output: truncate(err.stdout || ""), error: truncate(err.stderr || err.message) };
+  }
+}
+
+export async function runPython(code: string, timeout: number = 30000): Promise<ToolResult> {
+  try {
+    const tmpFile = path.join(WORKSPACE, `.tmp_ice_py_${Date.now()}.py`);
+    await fs.writeFile(tmpFile, code, "utf-8");
+    try {
+      const { stdout, stderr } = await execAsync(`python3 "${tmpFile}"`, {
+        cwd: WORKSPACE,
+        timeout,
+        maxBuffer: 1024 * 1024,
+        env: { ...process.env, TERM: "dumb" },
+      });
+      return {
+        tool: "run_python",
+        success: true,
+        output: truncate(stdout || "(no output)"),
+        error: stderr ? truncate(stderr) : undefined,
+        metadata: { language: "python" },
+      };
+    } finally {
+      await fs.unlink(tmpFile).catch(() => {});
+    }
+  } catch (err: any) {
+    return { tool: "run_python", success: false, output: truncate(err.stdout || ""), error: truncate(err.stderr || err.message) };
+  }
+}
+
+export async function copyPath(source: string, destination: string): Promise<ToolResult> {
+  try {
+    const resolvedSrc = path.resolve(WORKSPACE, source);
+    const resolvedDest = path.resolve(WORKSPACE, destination);
+    if (!resolvedSrc.startsWith(WORKSPACE) || !resolvedDest.startsWith(WORKSPACE)) {
+      return { tool: "copy_path", success: false, output: "", error: "Path traversal blocked" };
+    }
+    await fs.mkdir(path.dirname(resolvedDest), { recursive: true });
+    const stat = await fs.stat(resolvedSrc);
+    if (stat.isDirectory()) {
+      await execAsync(`cp -r "${resolvedSrc}" "${resolvedDest}"`, { cwd: WORKSPACE, timeout: 30000 });
+    } else {
+      await fs.copyFile(resolvedSrc, resolvedDest);
+    }
+    return {
+      tool: "copy_path",
+      success: true,
+      output: `Copied: ${source} -> ${destination}`,
+      metadata: { source, destination },
+    };
+  } catch (err: any) {
+    return { tool: "copy_path", success: false, output: "", error: err.message };
+  }
+}
+
+export async function fileInfo(filePath: string): Promise<ToolResult> {
+  try {
+    const resolved = path.resolve(WORKSPACE, filePath);
+    if (!resolved.startsWith(WORKSPACE)) {
+      return { tool: "file_info", success: false, output: "", error: "Path traversal blocked" };
+    }
+    const stat = await fs.stat(resolved);
+    const ext = path.extname(filePath);
+    const info: Record<string, any> = {
+      path: filePath,
+      type: stat.isDirectory() ? "directory" : "file",
+      size: stat.size,
+      sizeHuman: stat.size > 1024 * 1024 ? `${(stat.size / (1024 * 1024)).toFixed(2)} MB` : `${(stat.size / 1024).toFixed(2)} KB`,
+      extension: ext,
+      created: stat.birthtime.toISOString(),
+      modified: stat.mtime.toISOString(),
+      permissions: stat.mode.toString(8),
+    };
+    if (stat.isDirectory()) {
+      const entries = await fs.readdir(resolved);
+      info.childCount = entries.length;
+    }
+    return {
+      tool: "file_info",
+      success: true,
+      output: Object.entries(info).map(([k, v]) => `${k}: ${v}`).join("\n"),
+      metadata: info,
+    };
+  } catch (err: any) {
+    return { tool: "file_info", success: false, output: "", error: err.message };
+  }
+}
+
+export async function findFiles(pattern: string, directory: string = "."): Promise<ToolResult> {
+  try {
+    const resolved = path.resolve(WORKSPACE, directory);
+    if (!resolved.startsWith(WORKSPACE)) {
+      return { tool: "find_files", success: false, output: "", error: "Path traversal blocked" };
+    }
+    const { stdout } = await execAsync(
+      `find "${resolved}" -name "${pattern}" -not -path "*/node_modules/*" -not -path "*/.git/*" 2>/dev/null | head -100`,
+      { cwd: WORKSPACE, timeout: 15000, maxBuffer: 512 * 1024 }
+    );
+    const files = stdout.trim().split("\n").filter(Boolean).map(f => path.relative(WORKSPACE, f));
+    return {
+      tool: "find_files",
+      success: true,
+      output: files.length > 0 ? files.join("\n") : "No files found matching pattern",
+      metadata: { pattern, directory, count: files.length },
+    };
+  } catch (err: any) {
+    return { tool: "find_files", success: false, output: "", error: err.message };
+  }
+}
+
 export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
   {
     type: "function",
@@ -549,6 +911,207 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "web_fetch",
+      description: "Fetch a web page or API endpoint. Returns the response body. Use for: reading documentation, fetching API data, scraping web content, downloading JSON/text. Supports GET, POST, PUT, DELETE with custom headers.",
+      parameters: {
+        type: "object",
+        properties: {
+          url: { type: "string", description: "The URL to fetch" },
+          method: { type: "string", enum: ["GET", "POST", "PUT", "DELETE", "PATCH"], description: "HTTP method (default: GET)" },
+          headers: { type: "object", description: "Optional HTTP headers as key-value pairs" },
+          body: { type: "string", description: "Request body (for POST/PUT/PATCH)" },
+        },
+        required: ["url"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "http_request",
+      description: "Make a structured HTTP API request with JSON support. Use for: calling REST APIs, webhooks, microservices, and external integrations. Automatically sets Content-Type to application/json.",
+      parameters: {
+        type: "object",
+        properties: {
+          url: { type: "string", description: "API endpoint URL" },
+          method: { type: "string", enum: ["GET", "POST", "PUT", "DELETE", "PATCH"], description: "HTTP method" },
+          headers: { type: "object", description: "Additional HTTP headers" },
+          body: { type: "string", description: "JSON request body string" },
+          parseJson: { type: "boolean", description: "Whether to parse response as JSON (default: true)" },
+        },
+        required: ["url"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "run_sql",
+      description: "Execute a SQL query on the PostgreSQL database. Use for: querying data, creating tables, inserting records, database management, analytics queries. Returns results as JSON.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "SQL query to execute. Examples: 'SELECT * FROM users LIMIT 10', 'CREATE TABLE items (id SERIAL PRIMARY KEY, name TEXT)', 'INSERT INTO items (name) VALUES (\\'test\\')'" },
+        },
+        required: ["query"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "edit_file",
+      description: "Find and replace text in a file. Use for: surgical code edits, fixing bugs, updating configs, refactoring. More precise than write_file for small changes.",
+      parameters: {
+        type: "object",
+        properties: {
+          path: { type: "string", description: "File path to edit" },
+          search: { type: "string", description: "Text to find (exact match)" },
+          replace: { type: "string", description: "Text to replace with" },
+          replaceAll: { type: "boolean", description: "Replace all occurrences (default: false)" },
+        },
+        required: ["path", "search", "replace"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "delete_path",
+      description: "Delete a file or directory. Use for: cleaning up, removing old files, resetting project state. Protected paths (server/, client/, shared/) cannot be deleted.",
+      parameters: {
+        type: "object",
+        properties: {
+          path: { type: "string", description: "Path to delete" },
+          recursive: { type: "boolean", description: "If true, delete directories recursively (default: false)" },
+        },
+        required: ["path"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "move_rename",
+      description: "Move or rename a file or directory. Use for: organizing files, renaming components, restructuring projects.",
+      parameters: {
+        type: "object",
+        properties: {
+          source: { type: "string", description: "Source path" },
+          destination: { type: "string", description: "Destination path" },
+        },
+        required: ["source", "destination"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "copy_path",
+      description: "Copy a file or directory. Use for: duplicating templates, backing up files, creating variants.",
+      parameters: {
+        type: "object",
+        properties: {
+          source: { type: "string", description: "Source path to copy" },
+          destination: { type: "string", description: "Destination path" },
+        },
+        required: ["source", "destination"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "download_file",
+      description: "Download a file from a URL and save it locally. Use for: downloading assets, images, libraries, datasets, fonts, icons from the internet.",
+      parameters: {
+        type: "object",
+        properties: {
+          url: { type: "string", description: "URL to download from" },
+          path: { type: "string", description: "Local file path to save to" },
+        },
+        required: ["url", "path"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "install_packages",
+      description: "Install packages using npm, pip, or yarn. Use for: adding dependencies, installing libraries, setting up frameworks. Supports all programming languages.",
+      parameters: {
+        type: "object",
+        properties: {
+          packages: { type: "array", items: { type: "string" }, description: "List of package names to install" },
+          manager: { type: "string", enum: ["npm", "pip", "yarn"], description: "Package manager (default: npm)" },
+          cwd: { type: "string", description: "Working directory (default: project root). Use for installing in project subdirectories." },
+        },
+        required: ["packages"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "run_javascript",
+      description: "Execute JavaScript/Node.js code snippet. Use for: testing logic, data processing, calculations, prototyping algorithms, running scripts. The code runs as an ES module.",
+      parameters: {
+        type: "object",
+        properties: {
+          code: { type: "string", description: "JavaScript code to execute" },
+          timeout: { type: "number", description: "Timeout in milliseconds (default: 30000)" },
+        },
+        required: ["code"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "run_python",
+      description: "Execute Python code snippet. Use for: data analysis, machine learning, scripting, automation, math, processing, web scraping. Runs with python3.",
+      parameters: {
+        type: "object",
+        properties: {
+          code: { type: "string", description: "Python code to execute" },
+          timeout: { type: "number", description: "Timeout in milliseconds (default: 30000)" },
+        },
+        required: ["code"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "file_info",
+      description: "Get detailed information about a file or directory: size, permissions, creation/modification dates, type, extension.",
+      parameters: {
+        type: "object",
+        properties: {
+          path: { type: "string", description: "Path to the file or directory" },
+        },
+        required: ["path"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "find_files",
+      description: "Find files matching a glob pattern. Use for: locating files by name, finding specific file types, discovering project assets. Excludes node_modules and .git.",
+      parameters: {
+        type: "object",
+        properties: {
+          pattern: { type: "string", description: "File name pattern (glob). Examples: '*.py', 'index.*', '*.test.ts'" },
+          directory: { type: "string", description: "Directory to search in (default: project root)" },
+        },
+        required: ["pattern"],
+      },
+    },
+  },
 ];
 
 export interface OpenAIToolDef {
@@ -586,6 +1149,32 @@ export async function executeTool(name: string, args: Record<string, any>, userI
       return packageProject(args.name, userProjectsDir);
     case "list_projects":
       return listProjects(userProjectsDir);
+    case "web_fetch":
+      return webFetch(args.url, args.method || "GET", args.headers, args.body);
+    case "http_request":
+      return httpRequest(args.url, args.method || "GET", args.headers, args.body, args.parseJson !== false);
+    case "run_sql":
+      return runSql(args.query);
+    case "edit_file":
+      return editFile(args.path, args.search, args.replace, args.replaceAll || false);
+    case "delete_path":
+      return deletePath(args.path, args.recursive || false);
+    case "move_rename":
+      return moveRename(args.source, args.destination);
+    case "copy_path":
+      return copyPath(args.source, args.destination);
+    case "download_file":
+      return downloadFile(args.url, args.path);
+    case "install_packages":
+      return installPackages(args.packages, args.manager || "npm", args.cwd);
+    case "run_javascript":
+      return runJavaScript(args.code, args.timeout || 30000);
+    case "run_python":
+      return runPython(args.code, args.timeout || 30000);
+    case "file_info":
+      return fileInfo(args.path);
+    case "find_files":
+      return findFiles(args.pattern, args.directory || ".");
     default:
       return { tool: name, success: false, output: "", error: `Unknown tool: ${name}` };
   }

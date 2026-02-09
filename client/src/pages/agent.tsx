@@ -52,6 +52,18 @@ import {
   PenLine,
   Sparkles,
   Package,
+  Globe,
+  Database,
+  Download,
+  Scissors,
+  Move,
+  Copy,
+  Info,
+  FileSearch,
+  Play,
+  PackagePlus,
+  Mic,
+  MicOff,
 } from "lucide-react";
 import type { Conversation, Message } from "@shared/schema";
 
@@ -103,26 +115,52 @@ const TOOL_ICONS: Record<string, any> = {
   execute_shell: Terminal,
   read_file: FileCode,
   write_file: PenLine,
+  edit_file: Scissors,
   list_directory: FolderOpen,
   search_files: Search,
+  find_files: FileSearch,
   analyze_code: BarChart3,
   system_info: Monitor,
+  file_info: Info,
   create_project: FolderOpen,
   package_project: Package,
   list_projects: FolderOpen,
+  web_fetch: Globe,
+  http_request: Globe,
+  run_sql: Database,
+  delete_path: Trash2,
+  move_rename: Move,
+  copy_path: Copy,
+  download_file: Download,
+  install_packages: PackagePlus,
+  run_javascript: Play,
+  run_python: Play,
 };
 
 const TOOL_LABELS: Record<string, string> = {
   execute_shell: "Shell",
   read_file: "Read",
   write_file: "Write",
+  edit_file: "Edit",
   list_directory: "Browse",
   search_files: "Search",
+  find_files: "Find",
   analyze_code: "Analyze",
   system_info: "System",
+  file_info: "Info",
   create_project: "Create Project",
   package_project: "Package",
   list_projects: "Projects",
+  web_fetch: "Fetch",
+  http_request: "HTTP",
+  run_sql: "SQL",
+  delete_path: "Delete",
+  move_rename: "Move",
+  copy_path: "Copy",
+  download_file: "Download",
+  install_packages: "Install",
+  run_javascript: "JavaScript",
+  run_python: "Python",
 };
 
 function ToolCallBlock({ toolCall, toolResult, isLive }: {
@@ -139,8 +177,15 @@ function ToolCallBlock({ toolCall, toolResult, isLive }: {
 
   let argsPreview = "";
   if (toolCall.args.command) argsPreview = toolCall.args.command;
+  else if (toolCall.args.url) argsPreview = toolCall.args.url;
+  else if (toolCall.args.query) argsPreview = toolCall.args.query.slice(0, 80);
+  else if (toolCall.args.code) argsPreview = toolCall.args.code.split("\n")[0]?.slice(0, 60) || "";
+  else if (toolCall.args.source) argsPreview = `${toolCall.args.source} -> ${toolCall.args.destination || ""}`;
+  else if (toolCall.args.packages) argsPreview = (toolCall.args.packages as string[]).join(", ");
+  else if (toolCall.args.search) argsPreview = `"${toolCall.args.search.slice(0, 40)}" in ${toolCall.args.path || ""}`;
   else if (toolCall.args.path) argsPreview = toolCall.args.path;
   else if (toolCall.args.pattern) argsPreview = `"${toolCall.args.pattern}"`;
+  else if (toolCall.args.name) argsPreview = toolCall.args.name;
 
   return (
     <div className="border border-border rounded-md overflow-hidden my-2 bg-card/50" data-testid={`tool-block-${toolCall.id}`}>
@@ -173,7 +218,7 @@ function ToolCallBlock({ toolCall, toolResult, isLive }: {
             <div className="px-3 py-2 bg-muted/30">
               <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1 font-semibold">{t("agent.toolInput", "Input")}</div>
               <pre className="text-[11px] font-mono whitespace-pre-wrap break-all text-foreground" data-testid={`text-tool-input-${toolCall.id}`}>
-                {toolCall.args.command || toolCall.args.content?.slice(0, 500) || JSON.stringify(toolCall.args, null, 2)}
+                {toolCall.args.command || toolCall.args.query || toolCall.args.code || toolCall.args.content?.slice(0, 500) || JSON.stringify(toolCall.args, null, 2)}
               </pre>
             </div>
           )}
@@ -285,12 +330,61 @@ export default function AgentPage() {
   const [agentStatus, setAgentStatus] = useState<string>("");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showWebcam, setShowWebcam] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const recognitionRef = useRef<any>(null);
+
+  const toggleListening = useCallback(() => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast({ title: t("agent.speechNotSupported", "Speech recognition not supported in this browser"), variant: "destructive" });
+      return;
+    }
+
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = document.documentElement.dir === "rtl" ? "ar-SA" : "en-US";
+
+    recognition.onresult = (event: any) => {
+      let transcript = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      if (transcript.trim()) {
+        setInput(prev => {
+          const lastFinal = event.results[event.results.length - 1];
+          if (lastFinal.isFinal) {
+            return prev + (prev ? " " : "") + transcript.trim();
+          }
+          return prev;
+        });
+      }
+    };
+
+    recognition.onerror = () => {
+      setIsListening(false);
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+    setIsListening(true);
+  }, [isListening, toast, t]);
 
   const { data: models } = useQuery<AgentModel[]>({
     queryKey: ["/api/agent/models"],
@@ -760,6 +854,16 @@ export default function AgentPage() {
                     >
                       <ImagePlus className="w-4 h-4" />
                     </Button>
+                    <Button
+                      size="icon"
+                      variant={isListening ? "default" : "ghost"}
+                      onClick={toggleListening}
+                      disabled={isStreaming}
+                      title={isListening ? t("agent.stopListening", "Stop Listening") : t("agent.startListening", "Voice Input")}
+                      data-testid="button-mic"
+                    >
+                      {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                    </Button>
                     <Dialog open={showWebcam} onOpenChange={(open) => { if (!open) stopWebcam(); }}>
                       <DialogTrigger asChild>
                         <Button
@@ -821,7 +925,7 @@ export default function AgentPage() {
                 </div>
                 <div className="flex items-center justify-center gap-2 flex-wrap text-[10px] text-muted-foreground" data-testid="text-tools-note">
                   <Zap className="w-3 h-3 text-primary/50" />
-                  {t("agent.toolsNote", "ICE has full system access — shell, files, code analysis, and more")}
+                  {t("agent.toolsNote", "ICE — 24 tools: shell, files, web, SQL, code execution, projects, and more. All languages. Zero limits.")}
                 </div>
               </div>
             </div>

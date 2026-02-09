@@ -14,6 +14,8 @@ import {
   FileCode,
   Search,
   Activity,
+  Database,
+  Code,
 } from "lucide-react";
 
 export default function LandingPage() {
@@ -48,10 +50,10 @@ export default function LandingPage() {
 
           <div className="space-y-4">
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold leading-tight tracking-tight" data-testid="text-hero-title">
-              {t("landing.heroTitle", "Your Autonomous AI Command Center")}
+              {t("landing.heroTitle", "ICE Does Everything. Anything. Anytime. Anywhere.")}
             </h1>
             <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-              {t("landing.heroDesc", "ICE is an intelligent execution system with full tool access. Give it commands in Arabic or English and watch it plan, execute, and verify — all with safety controls and audit trails.")}
+              {t("landing.heroDesc", "ICE is an omnipotent AI entity with 24 tools, all programming languages, web access, database control, and code execution — it builds, creates, and delivers anything you imagine. Zero limits. Zero cost.")}
             </p>
           </div>
 
@@ -82,9 +84,9 @@ export default function LandingPage() {
           <div className="pt-8 grid grid-cols-5 gap-3 max-w-md mx-auto">
             {[
               { icon: Terminal, label: "Shell" },
-              { icon: FileCode, label: "Code" },
-              { icon: Search, label: "Search" },
-              { icon: Eye, label: "Vision" },
+              { icon: Code, label: "Code" },
+              { icon: Globe, label: "Web" },
+              { icon: Database, label: "Database" },
               { icon: Cpu, label: "System" },
             ].map((tool) => (
               <div key={tool.label} className="flex flex-col items-center gap-1.5 group" data-testid={`tool-badge-${tool.label.toLowerCase()}`}>
@@ -101,7 +103,7 @@ export default function LandingPage() {
       <section className="py-16 px-6 border-t" data-testid="landing-features">
         <div className="max-w-5xl mx-auto">
           <h2 className="text-2xl font-serif font-bold text-center mb-10">
-            {t("landing.featuresTitle", "Built for Power Users")}
+            {t("landing.featuresTitle", "Unlimited Power. Zero Cost.")}
           </h2>
           <div className="grid md:grid-cols-3 gap-6">
             <Card className="p-6 space-y-3">
@@ -109,10 +111,10 @@ export default function LandingPage() {
                 <Terminal className="w-5 h-5 text-primary" />
               </div>
               <h3 className="font-semibold">
-                {t("landing.feature1Title", "7 Execution Tools")}
+                {t("landing.feature1Title", "24 Omnipotent Tools")}
               </h3>
               <p className="text-sm text-muted-foreground">
-                {t("landing.feature1Desc", "Shell commands, file operations, code analysis, search — ICE has direct system access with safety controls.")}
+                {t("landing.feature1Desc", "Shell, files, code execution, web access, database, project building — ICE has total system control across all languages.")}
               </p>
             </Card>
             <Card className="p-6 space-y-3">
@@ -143,7 +145,7 @@ export default function LandingPage() {
 
       <footer className="border-t py-8 px-6">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
-          <span>ICE - Intelligent Command Executor</span>
+          <span>ICE - Does Everything. Anything. Anytime. Anywhere.</span>
           <span>{t("landing.allRights", "All rights reserved")} {new Date().getFullYear()}</span>
         </div>
       </footer>

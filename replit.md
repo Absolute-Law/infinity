@@ -12,11 +12,16 @@ ICE is a production-grade, bilingual (Arabic/English) command-driven execution s
 - **Theme**: Dark mode default with light mode toggle
 
 ## Key Features
-- **ICE Agent**: Autonomous AI entity with tool execution (shell, file ops, code analysis, search, project building) via OpenRouter free LLMs
-- **Tool Calling**: Multi-turn tool-calling loop with 10 tools (execute_shell, read_file, write_file, list_directory, search_files, analyze_code, system_info, create_project, package_project, list_projects)
-- **Project Building**: ICE can create complete projects (apps, games, websites) in projects/ directory with templates (html, node, react, python, game-html), package as ZIP for download
+- **ICE Agent**: Omnipotent autonomous AI entity with 24 tools for total system control via OpenRouter free LLMs
+- **Tool Calling**: Multi-turn tool-calling loop (15 rounds max) with 24 tools across 6 categories: File System (10), Code Execution (4), Web & Network (3), Database (1), Project Management (3), Analysis (2)
+- **All-Language Code Support**: JavaScript/TypeScript, Python, Go, Rust, C/C++, Java, C#, PHP, Ruby, Dart, Lua, Bash, SQL, and more
+- **Project Building**: ICE creates complete projects in projects/{userId}/ with templates (html, node, react, python, game-html), package as ZIP for download
 - **Free Models Only**: 15 free models from DeepSeek, OpenAI, Qwen, NVIDIA, Arcee, Meta, Google, StepFun — zero API costs
-- **Safety**: Blocked commands list, path traversal protection, command timeouts, governance rules
+- **Voice Input**: Speech recognition with language auto-detection (Arabic/English)
+- **Web Access**: web_fetch and http_request tools for fetching URLs, APIs, documentation
+- **Database Access**: run_sql tool for direct PostgreSQL queries
+- **Code Execution**: run_javascript and run_python tools for executing code snippets
+- **Safety**: Blocked commands list, path traversal protection, command timeouts, per-user project isolation, governance rules
 - **Streaming**: SSE with typed events (token, tool_call, tool_result, done, error) for real-time tool execution rendering
 - Task lifecycle: pending -> planning -> planned -> confirming -> executing -> completed/failed/stopped/rejected/halted
 - Two-phase approval: Phase A (approve plan) -> Phase B (approve execution) -> Execute with signed token
@@ -34,7 +39,7 @@ server/storage.ts     - Storage interface with CRUD operations for all entities
 server/routes.ts      - API routes with two-phase approval, signed tokens, drift detection, voice, authority, upgrades, memory
 server/seed.ts        - Seed data with comprehensive demo scenarios
 server/replit_integrations/chat/routes.ts  - Agent chat routes with tool-calling loop
-server/replit_integrations/chat/tools.ts   - Tool execution framework (7 tools with safety)
+server/replit_integrations/chat/tools.ts   - Tool execution framework (24 tools with safety)
 server/replit_integrations/chat/storage.ts - Chat storage interface
 client/src/App.tsx    - Root component with sidebar layout and i18n provider
 client/src/main.tsx   - Entry point with i18n initialization
@@ -105,6 +110,7 @@ client/src/components/ - StatusBadge, AppSidebar (with i18n labels + incident co
 - **User menu**: Avatar + name + logout button in app header
 
 ## Recent Changes
+- 2026-02-09: Omnipotent upgrade — expanded from 10 to 24 tools (added web_fetch, http_request, run_sql, edit_file, delete_path, move_rename, copy_path, download_file, install_packages, run_javascript, run_python, file_info, find_files); voice input with speech recognition; per-user project isolation; governance prompt for fully autonomous omnipotent entity; 15 max tool rounds; all-language code support
 - 2026-02-09: Free models upgrade + project builder — replaced all paid models with 15 free models (DeepSeek R1/V3, GPT-OSS 120B/20B, Qwen3 Coder 480B, NVIDIA Nemotron, Trinity, Llama, GLM, Gemma, etc.); added 3 new tools (create_project, package_project, list_projects); projects page with file browser and ZIP download; enhanced governance prompt for professional project building
 - 2026-02-09: User analytics system — tracks user count, locations (country/city via ipapi.co), locale/timezone auto-detection, login count, interests; analytics dashboard at /analytics with breakdown charts and user list
 - 2026-02-09: Multi-user authentication with Replit Auth (OIDC), landing page for logged-out users, user profile display, per-user data isolation for conversations, ownership verification on all conversation/message routes
