@@ -243,6 +243,76 @@
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
   }
+
+  @keyframes ice-breathe-kf {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+  @keyframes ice-think-kf {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-2px) rotate(-3deg); }
+    75% { transform: translateY(1px) rotate(3deg); }
+  }
+  @keyframes ice-process-kf {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  @keyframes ice-celebrate-kf {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    25% { transform: scale(1.12) rotate(-5deg); }
+    50% { transform: scale(1.08) rotate(5deg); }
+    75% { transform: scale(1.15) rotate(-3deg); }
+  }
+  @keyframes ice-shake-kf {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-3px); }
+    40% { transform: translateX(3px); }
+    60% { transform: translateX(-2px); }
+    80% { transform: translateX(2px); }
+  }
+  @keyframes ice-pulse-listen-kf {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.06); opacity: 0.85; }
+  }
+  @keyframes ice-ring-spin-kf {
+    0% { transform-origin: center; transform: rotate(0deg); }
+    100% { transform-origin: center; transform: rotate(360deg); }
+  }
+  @keyframes ice-ring-pulse-kf {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.7; }
+  }
+  @keyframes ice-eye-think-kf {
+    0%, 100% { transform: translateY(0) translateX(0); }
+    30% { transform: translateY(-1px) translateX(1px); }
+    70% { transform: translateY(-1px) translateX(-1px); }
+  }
+  @keyframes ice-mouth-work-kf {
+    0%, 100% { r: 1.2; }
+    50% { r: 2; }
+  }
+  @keyframes ice-particle-orbit {
+    0% { opacity: 0.4; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.3); }
+    100% { opacity: 0.4; transform: scale(0.8); }
+  }
+  @keyframes ice-glow-pulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+
+  .ice-breathe { animation: ice-breathe-kf 3s ease-in-out infinite; }
+  .ice-think { animation: ice-think-kf 1.5s ease-in-out infinite; }
+  .ice-process { animation: ice-process-kf 0.8s linear infinite; }
+  .ice-celebrate { animation: ice-celebrate-kf 0.6s ease-in-out; }
+  .ice-shake { animation: ice-shake-kf 0.4s ease-in-out 3; }
+  .ice-pulse-listen { animation: ice-pulse-listen-kf 1s ease-in-out infinite; }
+  .ice-ring-spin { animation: ice-ring-spin-kf 2s linear infinite; transform-origin: center; }
+  .ice-ring-pulse { animation: ice-ring-pulse-kf 2s ease-in-out infinite; }
+  .ice-eye-think { animation: ice-eye-think-kf 2s ease-in-out infinite; }
+  .ice-mouth-work { animation: ice-mouth-work-kf 0.6s ease-in-out infinite; }
+  .ice-particle { animation: ice-particle-orbit 2s ease-in-out infinite; }
+  .ice-glow-circle { animation: ice-glow-pulse 3s ease-in-out infinite; }
 }
 
 ::-webkit-scrollbar {

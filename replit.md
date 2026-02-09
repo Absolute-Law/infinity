@@ -77,7 +77,22 @@ client/src/components/ - StatusBadge, AppSidebar (with i18n labels + incident co
 - Supported locales: en-US (English), ar-SA (Arabic)
 - Translation files: client/src/locales/{locale}/common.json
 
+## PWA Support
+- Manifest at `client/public/manifest.json` with standalone display mode
+- Service worker at `client/public/sw.js` with network-first caching (skip API routes)
+- Install prompt via `usePWA` hook in `client/src/hooks/use-pwa.ts`
+- Install button in header (appears when browser offers install prompt)
+- Meta tags in `client/index.html` for Apple/Android web app support
+
+## Animated Widget Avatar
+- `client/src/components/widget-avatar.tsx` - SVG-based animated mascot
+- States: idle (breathing), thinking (swaying), processing (spinning), success (celebrate), error (shake), listening (pulse)
+- Time-of-day color adaptation: morning (green/gold), afternoon (teal/blue), evening (indigo/pink), night (purple)
+- Full/Mini variants used in FAB, minimized pill, expanded header, and message bubbles
+- CSS keyframe animations in `client/src/index.css` (ice-breathe, ice-think, ice-process, etc.)
+
 ## Recent Changes
+- 2026-02-09: Animated widget avatar with state-based animations and time-of-day color themes; PWA support for app installation on devices
 - 2026-02-09: Autonomous AI entity upgrade — 7-tool execution framework (shell, file ops, code analysis, search, system info), multi-turn tool-calling loop via OpenRouter, SSE streaming with typed events, inline tool execution rendering, enhanced governance prompt, safety constraints (blocked commands, path traversal, timeouts)
 - 2026-02-09: Bilingual upgrade with Arabic/English i18n, RTL support, Voice Console, Authority Console, Upgrade Console, Memory Console, Settings page, 4 new database tables, comprehensive API routes with audit logging
 - 2026-02-09: Production-grade upgrade with two-phase approval, HMAC-SHA256 signed tokens, drift detection, incident tracking, evidence export, 0-100 risk scale, and comprehensive seed data

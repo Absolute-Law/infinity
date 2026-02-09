@@ -1,0 +1,21 @@
+{
+  "name": "ICE - Intelligent Command Executor",
+  "short_name": "ICE",
+  "description": "Autonomous AI command execution system with full system access",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f1219",
+  "theme_color": "#2dd4bf",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "utilities", "developer tools"],
+  "lang": "en-US",
+  "dir": "auto"
+}

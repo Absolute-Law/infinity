@@ -327,5 +327,10 @@
     "success": "Success",
     "confirm": "Confirm",
     "noData": "No data available"
+  },
+  "pwa": {
+    "install": "Install App",
+    "installed": "App Installed",
+    "standalone": "Running as App"
   }
 }

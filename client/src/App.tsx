@@ -11,8 +11,10 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { FloatingWidget } from "@/components/floating-widget";
 import { Button } from "@/components/ui/button";
-import { Languages } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Languages, Download } from "lucide-react";
 import { setLocale } from "@/lib/i18n";
+import { usePWA } from "@/hooks/use-pwa";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import TaskDetail from "@/pages/task-detail";
@@ -67,6 +69,26 @@ function LanguageToggle() {
   );
 }
 
+function InstallButton() {
+  const { t } = useTranslation();
+  const { canInstall, isStandalone, install } = usePWA();
+
+  if (isStandalone || !canInstall) return null;
+
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={install}
+      className="gap-1.5 text-xs"
+      data-testid="button-install-pwa"
+    >
+      <Download className="w-3.5 h-3.5" />
+      {t("pwa.install", "Install App")}
+    </Button>
+  );
+}
+
 function App() {
   const [showFloatingWidget, setShowFloatingWidget] = useState(true);
   const style = {
@@ -85,6 +107,7 @@ function App() {
                 <header className="flex items-center justify-between gap-2 px-3 py-2 border-b sticky top-0 z-50 bg-background/80 glass-effect">
                   <SidebarTrigger data-testid="button-sidebar-toggle" />
                   <div className="flex items-center gap-1">
+                    <InstallButton />
                     <LanguageToggle />
                     <ThemeToggle />
                   </div>

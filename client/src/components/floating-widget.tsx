@@ -31,6 +31,8 @@ import {
 } from "lucide-react";
 import DOMPurify from "dompurify";
 import type { Conversation } from "@shared/schema";
+import { WidgetAvatar, MiniAvatar } from "@/components/widget-avatar";
+import type { AvatarState } from "@/components/widget-avatar";
 
 interface AgentModel {
   id: string;
@@ -154,6 +156,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
   const [status, setStatus] = useState("");
   const [lastModel, setLastModel] = useState("");
   const [conversationId, setConversationId] = useState<number | null>(null);
+  const [avatarState, setAvatarState] = useState<AvatarState>("idle");
   const widgetRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -221,6 +224,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
     setStatus(t("agent.thinking", "Thinking..."));
 
     setMessages(prev => [...prev, { role: "user", content }]);
+    setAvatarState("thinking");
 
     try {
       const convId = await ensureConversation();
@@ -252,12 +256,14 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
                   accumulated += event.content;
                   setStreamingContent(accumulated);
                   setStatus("");
+                  setAvatarState("processing");
                 }
                 if (event.type === "tool_call") {
                   setStatus(t("agent.usingTool", "Using tool: {{tool}}", { tool: TOOL_LABELS[event.tool] || event.tool }));
                   const tc: MiniToolCall = { type: "tool_call", tool: event.tool, args: event.args, id: event.id };
                   toolCalls.push(tc);
                   setLiveToolCalls([...toolCalls]);
+                  setAvatarState("processing");
                 }
                 if (event.type === "tool_result") {
                   setStatus(t("agent.processing", "Processing..."));
@@ -268,9 +274,13 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
                 if (event.type === "done") {
                   setStatus("");
                   if (event.model) setLastModel(event.model);
+                  setAvatarState("success");
+                  setTimeout(() => setAvatarState("idle"), 3000);
                 }
                 if (event.type === "error") {
                   setStatus("");
+                  setAvatarState("error");
+                  setTimeout(() => setAvatarState("idle"), 3000);
                 }
               } catch {}
             }
@@ -286,6 +296,8 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
       }]);
     } catch {
       setMessages(prev => [...prev, { role: "assistant", content: t("common.error", "Error occurred") }]);
+      setAvatarState("error");
+      setTimeout(() => setAvatarState("idle"), 3000);
     } finally {
       setIsStreaming(false);
       setStreamingContent("");
@@ -298,12 +310,12 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
   if (!visible) {
     return (
       <button
-        className="fixed bottom-6 right-6 z-[9999] w-14 h-14 rounded-full bg-primary flex items-center justify-center shadow-lg hover-elevate transition-transform"
+        className="fixed bottom-6 right-6 z-[9999] w-16 h-16 rounded-full flex items-center justify-center shadow-lg hover-elevate transition-transform"
         onClick={onOpen}
         data-testid="button-open-widget"
-        style={{ zIndex: 9999 }}
+        style={{ zIndex: 9999, background: "transparent" }}
       >
-        <Zap className="w-6 h-6 text-primary-foreground" />
+        <WidgetAvatar state={avatarState} size={56} />
       </button>
     );
   }
@@ -317,9 +329,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
         onMouseDown={handleMouseDown}
         data-testid="widget-minimized"
       >
-        <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
-          <Zap className="w-3.5 h-3.5 text-primary" />
-        </div>
+        <MiniAvatar state={avatarState} size={26} />
         <span className="text-xs font-semibold">ICE</span>
         {isStreaming && <Loader2 className="w-3 h-3 animate-spin text-primary" />}
         {lastModel && (
@@ -349,9 +359,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
         onMouseDown={handleMouseDown}
       >
         <GripHorizontal className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-        <div className="w-6 h-6 rounded-md bg-primary/20 flex items-center justify-center shrink-0">
-          <Zap className="w-3.5 h-3.5 text-primary" />
-        </div>
+        <WidgetAvatar state={avatarState} size={32} />
         <div className="flex-1 min-w-0">
           <div className="text-xs font-semibold truncate" data-testid="widget-title">{t("widget.title", "ICE Assistant")}</div>
           <div className="text-[9px] text-muted-foreground flex items-center gap-1 flex-wrap">
@@ -374,7 +382,9 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3" style={{ maxHeight: "360px" }}>
         {messages.length === 0 && !isStreaming && (
           <div className="text-center py-6">
-            <Zap className="w-8 h-8 text-primary/30 mx-auto mb-2" />
+            <div className="flex justify-center mb-2">
+              <WidgetAvatar state="idle" size={48} />
+            </div>
             <p className="text-[11px] text-muted-foreground" data-testid="widget-empty-text">
               {t("widget.emptyMessage", "Ask ICE anything. Auto model selection is enabled.")}
             </p>
@@ -392,9 +402,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
         {messages.map((msg, i) => (
           <div key={i} className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`} data-testid={`widget-msg-${msg.role}-${i}`}>
             {msg.role === "assistant" && (
-              <div className="w-5 h-5 rounded bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-                <Bot className="w-3 h-3 text-primary" />
-              </div>
+              <MiniAvatar state="idle" size={20} />
             )}
             <div className={`max-w-[85%] rounded-lg px-2.5 py-1.5 ${
               msg.role === "user"
@@ -424,9 +432,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
 
         {isStreaming && (
           <div className="flex gap-2 justify-start" data-testid="widget-streaming">
-            <div className="w-5 h-5 rounded bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-              <Bot className="w-3 h-3 text-primary animate-pulse" />
-            </div>
+            <MiniAvatar state={avatarState} size={20} />
             <div className="max-w-[85%] rounded-lg px-2.5 py-1.5 bg-muted/30 border border-border">
               {liveToolCalls.length > 0 && (
                 <div>
