@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, jsonb, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
 
 // Session storage table.
 // (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
@@ -28,6 +28,9 @@ export const users = pgTable("users", {
   interests: varchar("interests").array(),
   loginCount: integer("login_count").default(0),
   lastLoginAt: timestamp("last_login_at"),
+  status: varchar("status").default("pending"),
+  approvalCode: varchar("approval_code"),
+  isAdmin: boolean("is_admin").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
