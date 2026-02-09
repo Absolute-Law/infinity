@@ -1,0 +1,158 @@
+Upgrade ICE with full Arabic support + strong voice stack, in-place (no rebuild).
+
+==================================================
+GOAL
+==================================================
+Add:
+1) Arabic language (UI + commands + logs + reports) with RTL-first UX.
+2) Production-grade voice pipeline for Arabic and English.
+3) Keep governance strict: MANUAL_ONLY, no autonomous execution, explicit confirmation before actions.
+
+==================================================
+I18N + RTL REQUIREMENTS
+==================================================
+Implement complete internationalization:
+
+- Supported locales: ar-SA (default), en-US
+- Runtime language switcher in settings
+- Persist user locale in DB + local storage
+- ICU-based message formatting (pluralization, dates, numbers, currencies)
+- Full RTL support:
+  - dir="rtl" when locale=ar
+  - mirrored layout, icons, paddings, drawers, tables
+  - Arabic typography fallback stack
+- Localize all:
+  - UI labels/buttons/errors
+  - policy/risk messages
+  - approval dialogs
+  - audit event text
+  - incident reports
+  - evidence export markdown/json keys (human-readable layer)
+- Add translation files:
+  - /locales/ar-SA/common.json
+  - /locales/en-US/common.json
+- Add missing-key detector in CI (fail if untranslated key in required namespaces)
+
+==================================================
+ARABIC VOICE STACK (STRONG)
+==================================================
+Add modular voice architecture with provider abstraction:
+
+A) STT (Speech-to-Text):
+- Primary: faster-whisper large-v3 (or equivalent high-accuracy multilingual model)
+- Language hint: ar, en
+- Domain boost: legal/technical command vocabulary via initial prompt/phrase list
+- Streaming partial transcripts + final transcript
+- Word timestamps optional
+
+B) TTS (Text-to-Speech):
+- Primary: high-quality neural TTS with Arabic voice support
+- Voices: ar_male_1, ar_female_1, en_male_1, en_female_1
+- Adjustable speed/pitch
+- Response voice must read back critical action summaries before confirmation
+
+C) VAD + Noise Handling:
+- Add voice activity detection
+- Noise suppression and silence timeout
+- Push-to-talk mode default ON
+
+D) Optional Provider Fallback:
+- If primary STT/TTS unavailable, fallback to configured cloud provider
+- Must log provider used in audit metadata
+
+==================================================
+VOICE GOVERNANCE (NON-NEGOTIABLE)
+==================================================
+- Voice commands are NEVER executed directly.
+- Mandatory two-step:
+  1) Transcribe + parse + display planned action
+  2) Require explicit confirmation phrase:
+     - Arabic: "نفّذ الآن"
+     - English: "Execute now"
+- High-risk actions additionally require typed confirmation in UI.
+- Save audio fingerprint metadata + transcript checksum in audit log.
+- Block execution if confidence < threshold or intent ambiguity detected.
+- If ambiguity: ask user to restate; no execution.
+
+==================================================
+NEW MODULES TO ADD
+==================================================
+1) Voice Gateway
+- Mic input capture
+- streaming STT
+- intent parser handoff
+
+2) Voice Policy Guard
+- confidence checks
+- forbidden phrase checks
+- high-risk escalation
+
+3) Bilingual Command Parser
+- Parse Arabic imperative and colloquial command variants
+- Normalize to canonical command schema
+
+4) Spoken Confirmation Engine
+- Reads action summary via TTS
+- Verifies final confirmation phrase
+- Emits approval token for execution phase only
+
+==================================================
+API/SCHEMA UPDATES
+==================================================
+Add endpoints:
+
+POST /api/voice/session/start
+POST /api/voice/transcribe
+POST /api/voice/parse
+POST /api/voice/confirm
+POST /api/voice/cancel
+GET  /api/voice/status/:sessionId
+
+Extend models:
+- VoiceSession:
+  id, userId, locale, status, sttProvider, ttsProvider, startedAt, endedAt
+- VoiceTranscript:
+  id, sessionId, text, language, confidence, checksum, createdAt
+- VoiceIntent:
+  id, sessionId, canonicalCommand, riskLevel, ambiguityScore, createdAt
+- AuditEvent payload add:
+  transcriptChecksum, sttConfidence, confirmationMethod, locale
+
+==================================================
+UI CHANGES
+==================================================
+Add “Voice Console” page:
+- Mic button (push-to-talk)
+- Live transcript panel
+- Parsed command preview
+- Risk badge
+- Read-back summary button
+- Confirm/Cancel buttons
+- Provider/latency indicators
+
+Settings page:
+- Language selector (ar-SA/en-US)
+- Voice selection
+- Confidence threshold slider
+- Push-to-talk toggle
+- Read-back mandatory toggle (default ON)
+
+==================================================
+TESTS (MUST PASS)
+==================================================
+1) Arabic locale renders RTL correctly across core screens
+2) No missing translation keys in mandatory namespaces
+3) Voice command does not execute without explicit confirmation phrase
+4) High-risk voice command requires typed confirmation
+5) Low-confidence transcript blocks execution
+6) Ambiguous Arabic command triggers clarification flow
+7) Audit log records transcript checksum and confirmation method
+8) Fallback provider activates and logs correctly
+
+==================================================
+DELIVERABLES
+==================================================
+1) Working bilingual ICE app with Arabic default and RTL
+2) Working voice pipeline (STT + parser + TTS read-back + confirmation gate)
+3) Migration files and seed data
+4) Update

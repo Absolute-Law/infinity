@@ -12,6 +12,7 @@ import Dashboard from "@/pages/dashboard";
 import TaskDetail from "@/pages/task-detail";
 import AuditLogs from "@/pages/audit-logs";
 import Policies from "@/pages/policies";
+import Incidents from "@/pages/incidents";
 
 function Router() {
   return (
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/task/:id" component={TaskDetail} />
       <Route path="/audit" component={AuditLogs} />
       <Route path="/policies" component={Policies} />
+      <Route path="/incidents" component={Incidents} />
       <Route component={NotFound} />
     </Switch>
   );

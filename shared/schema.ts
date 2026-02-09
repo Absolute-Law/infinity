@@ -9,21 +9,65 @@ export const tasks = pgTable("tasks", {
   description: text("description").notNull().default(""),
   status: text("status").notNull().default("pending"),
   riskScore: integer("risk_score").notNull().default(0),
+  riskLevel: text("risk_level").notNull().default("LOW"),
   permissions: text("permissions").array().notNull().default(sql`'{}'::text[]`),
   steps: jsonb("steps").notNull().default(sql`'[]'::jsonb`),
   result: text("result"),
   rollbackPlan: text("rollback_plan"),
   policyChecksPassed: boolean("policy_checks_passed").default(false),
+  scope: jsonb("scope").default(sql`'{}'::jsonb`),
+  constraints: jsonb("constraints").default(sql`'[]'::jsonb`),
+  acceptanceCriteria: jsonb("acceptance_criteria").default(sql`'[]'::jsonb`),
+  checksum: text("checksum"),
+  createdBy: text("created_by").notNull().default("user"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const executionPlans = pgTable("execution_plans", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  taskId: varchar("task_id").notNull(),
+  riskScore: integer("risk_score").notNull().default(0),
+  riskLevel: text("risk_level").notNull().default("LOW"),
+  requiredPermissions: jsonb("required_permissions").notNull().default(sql`'[]'::jsonb`),
+  steps: jsonb("steps").notNull().default(sql`'[]'::jsonb`),
+  rollbackPlan: jsonb("rollback_plan").default(sql`'{}'::jsonb`),
+  planChecksum: text("plan_checksum"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const approvals = pgTable("approvals", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  taskId: varchar("task_id").notNull(),
+  phase: text("phase").notNull(),
+  approverId: text("approver_id").notNull().default("user"),
+  decision: text("decision").notNull(),
+  reason: text("reason"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const commandRuns = pgTable("command_runs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  taskId: varchar("task_id").notNull(),
+  idempotencyKey: varchar("idempotency_key").notNull().unique(),
+  signedTokenHash: text("signed_token_hash"),
+  status: text("status").notNull().default("QUEUED"),
+  startedAt: timestamp("started_at"),
+  endedAt: timestamp("ended_at"),
+  errorCode: text("error_code"),
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const auditLogs = pgTable("audit_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   taskId: varchar("task_id"),
+  runId: varchar("run_id"),
+  actor: text("actor").notNull().default("system"),
   action: text("action").notNull(),
   details: text("details").notNull().default(""),
   severity: text("severity").notNull().default("info"),
+  payload: jsonb("payload"),
   checksum: text("checksum"),
   prevChecksum: text("prev_checksum"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -39,6 +83,24 @@ export const policies = pgTable("policies", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const incidents = pgTable("incidents", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  taskId: varchar("task_id"),
+  runId: varchar("run_id"),
+  type: text("type").notNull(),
+  summary: text("summary").notNull(),
+  details: jsonb("details").default(sql`'{}'::jsonb`),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const nonceStore = pgTable("nonce_store", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  nonce: varchar("nonce").notNull().unique(),
+  taskId: varchar("task_id"),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertTaskSchema = createInsertSchema(tasks).omit({
   id: true,
   createdAt: true,
@@ -46,6 +108,25 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
   policyChecksPassed: true,
   result: true,
   rollbackPlan: true,
+  checksum: true,
+});
+
+export const insertExecutionPlanSchema = createInsertSchema(executionPlans).omit({
+  id: true,
+  createdAt: true,
+  planChecksum: true,
+});
+
+export const insertApprovalSchema = createInsertSchema(approvals).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCommandRunSchema = createInsertSchema(commandRuns).omit({
+  id: true,
+  createdAt: true,
+  startedAt: true,
+  endedAt: true,
 });
 
 export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({
@@ -60,12 +141,25 @@ export const insertPolicySchema = createInsertSchema(policies).omit({
   createdAt: true,
 });
 
+export const insertIncidentSchema = createInsertSchema(incidents).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type Task = typeof tasks.$inferSelect;
+export type InsertExecutionPlan = z.infer<typeof insertExecutionPlanSchema>;
+export type ExecutionPlan = typeof executionPlans.$inferSelect;
+export type InsertApproval = z.infer<typeof insertApprovalSchema>;
+export type Approval = typeof approvals.$inferSelect;
+export type InsertCommandRun = z.infer<typeof insertCommandRunSchema>;
+export type CommandRun = typeof commandRuns.$inferSelect;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertPolicy = z.infer<typeof insertPolicySchema>;
 export type Policy = typeof policies.$inferSelect;
+export type InsertIncident = z.infer<typeof insertIncidentSchema>;
+export type Incident = typeof incidents.$inferSelect;
 
 export type TaskStep = {
   id: string;
@@ -74,4 +168,10 @@ export type TaskStep = {
   output?: string;
 };
 
-export type TaskStatus = "pending" | "planning" | "planned" | "confirming" | "executing" | "completed" | "failed" | "stopped" | "rejected";
+export type TaskStatus = "pending" | "planning" | "planned" | "confirming" | "executing" | "completed" | "failed" | "stopped" | "rejected" | "halted";
+
+export type RiskLevel = "LOW" | "MEDIUM" | "HIGH";
+export type ApprovalPhase = "PLAN" | "EXECUTE";
+export type ApprovalDecision = "APPROVE" | "REJECT";
+export type RunStatus = "QUEUED" | "RUNNING" | "SUCCESS" | "FAILED" | "HALTED" | "CANCELLED";
+export type IncidentType = "DRIFT" | "POLICY_BLOCK" | "TAMPER" | "PERMISSION" | "RUNTIME";

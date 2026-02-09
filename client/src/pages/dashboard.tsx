@@ -163,7 +163,7 @@ export default function Dashboard() {
     if (filter === "all") return true;
     if (filter === "active") return ["pending", "planning", "planned", "confirming", "executing"].includes(t.status);
     if (filter === "completed") return t.status === "completed";
-    if (filter === "failed") return ["failed", "stopped", "rejected"].includes(t.status);
+    if (filter === "failed") return ["failed", "stopped", "rejected", "halted"].includes(t.status);
     return true;
   }) || [];
 
@@ -171,7 +171,7 @@ export default function Dashboard() {
     total: tasks?.length || 0,
     active: tasks?.filter((t) => ["pending", "planning", "planned", "confirming", "executing"].includes(t.status)).length || 0,
     completed: tasks?.filter((t) => t.status === "completed").length || 0,
-    needsAttention: tasks?.filter((t) => ["confirming", "failed", "stopped"].includes(t.status)).length || 0,
+    needsAttention: tasks?.filter((t) => ["confirming", "failed", "stopped", "halted"].includes(t.status)).length || 0,
   };
 
   return (

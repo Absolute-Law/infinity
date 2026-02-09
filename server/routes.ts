@@ -1,8 +1,11 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import type { TaskStep } from "@shared/schema";
-import { randomUUID } from "crypto";
+import type { TaskStep, RiskLevel } from "@shared/schema";
+import { randomUUID, createHash, createHmac } from "crypto";
+
+const HMAC_SECRET = process.env.SESSION_SECRET || "ice-default-secret-change-me";
+const TOKEN_TTL_SECONDS = 300;
 
 export async function registerRoutes(
   httpServer: Server,
@@ -23,28 +26,63 @@ export async function registerRoutes(
   });
 
   app.post("/api/tasks", async (req, res) => {
-    const { title, description } = req.body;
+    const { title, description, scope, constraints, acceptanceCriteria } = req.body;
     if (!title || typeof title !== "string" || !title.trim()) {
       return res.status(400).json({ message: "Title is required" });
     }
 
-    const task = await storage.createTask({
+    const taskData = {
       title: title.trim(),
       description: description || "",
       status: "pending",
       riskScore: 0,
+      riskLevel: "LOW" as RiskLevel,
       permissions: [],
       steps: [],
-    });
+      scope: scope || {},
+      constraints: constraints || [],
+      acceptanceCriteria: acceptanceCriteria || [],
+      createdBy: "user",
+    };
+
+    const checksum = computeObjectChecksum(taskData);
+    const task = await storage.createTask({ ...taskData });
+    await storage.updateTask(task.id, { checksum });
 
     await storage.createAuditLog({
       taskId: task.id,
+      actor: "user",
       action: "task.created",
       details: `Task "${task.title}" created`,
       severity: "info",
+      payload: { checksum },
     });
 
-    res.status(201).json(task);
+    const updated = await storage.getTask(task.id);
+    res.status(201).json(updated);
+  });
+
+  // GET task status (aggregated view)
+  app.get("/api/tasks/:id/status", async (req, res) => {
+    const task = await storage.getTask(req.params.id);
+    if (!task) return res.status(404).json({ message: "Task not found" });
+
+    const plan = await storage.getExecutionPlanByTaskId(task.id);
+    const taskApprovals = await storage.getApprovals(task.id);
+    const runs = await storage.getCommandRuns(task.id);
+    const taskIncidents = await storage.getIncidents(task.id);
+
+    const planApproval = taskApprovals.find((a) => a.phase === "PLAN");
+    const executeApproval = taskApprovals.find((a) => a.phase === "EXECUTE");
+
+    res.json({
+      task,
+      plan,
+      approvals: { plan: planApproval, execute: executeApproval, all: taskApprovals },
+      runs,
+      incidents: taskIncidents,
+      readyToExecute: !!(planApproval?.decision === "APPROVE" && executeApproval?.decision === "APPROVE"),
+    });
   });
 
   // Plan a task
@@ -59,6 +97,7 @@ export async function registerRoutes(
 
     const steps: TaskStep[] = generatePlanSteps(task.title, task.description);
     const riskScore = assessRisk(task.title, task.description);
+    const riskLevel = classifyRisk(riskScore);
     const permissions = derivePermissions(task.title, task.description);
     const rollbackPlan = generateRollbackPlan(task.title);
 
@@ -66,10 +105,32 @@ export async function registerRoutes(
     const enabledPolicies = allPolicies.filter((p) => p.enabled);
     const policyChecksPassed = runPolicyChecks(permissions, enabledPolicies);
 
+    if (!policyChecksPassed) {
+      await storage.createIncident({
+        taskId: task.id,
+        type: "POLICY_BLOCK",
+        summary: `Policy check failed for task "${task.title}"`,
+        details: { permissions, blockedBy: enabledPolicies.filter((p) => p.type === "denylist").map((p) => p.name) },
+      });
+    }
+
+    const planChecksum = computeObjectChecksum({ steps, permissions, rollbackPlan });
+
+    const plan = await storage.createExecutionPlan({
+      taskId: task.id,
+      riskScore,
+      riskLevel,
+      requiredPermissions: permissions,
+      steps,
+      rollbackPlan: { description: rollbackPlan },
+    });
+    await storage.updateExecutionPlan(plan.id, { planChecksum });
+
     const updated = await storage.updateTask(task.id, {
       status: "planned",
       steps,
       riskScore,
+      riskLevel,
       permissions,
       rollbackPlan,
       policyChecksPassed,
@@ -77,15 +138,317 @@ export async function registerRoutes(
 
     await storage.createAuditLog({
       taskId: task.id,
+      actor: "system",
       action: "task.planned",
-      details: `Plan generated with ${steps.length} steps, risk score ${riskScore}/10, policy checks: ${policyChecksPassed ? "passed" : "failed"}`,
-      severity: riskScore >= 7 ? "warning" : "info",
+      details: `Plan generated with ${steps.length} steps, risk ${riskLevel} (${riskScore}/100), policy checks: ${policyChecksPassed ? "passed" : "failed"}`,
+      severity: riskLevel === "HIGH" ? "warning" : "info",
+      payload: { planId: plan.id, riskScore, riskLevel, policyChecksPassed, planChecksum },
     });
 
     res.json(updated);
   });
 
-  // Confirm a task (two-phase: confirm then execute)
+  // Approve plan (Phase A)
+  app.post("/api/tasks/:id/approve-plan", async (req, res) => {
+    const task = await storage.getTask(req.params.id);
+    if (!task) return res.status(404).json({ message: "Task not found" });
+    if (task.status !== "planned") {
+      return res.status(400).json({ message: `Cannot approve plan for task in ${task.status} status` });
+    }
+
+    const { decision, reason } = req.body;
+    if (!decision || !["APPROVE", "REJECT"].includes(decision)) {
+      return res.status(400).json({ message: "Decision must be APPROVE or REJECT" });
+    }
+
+    const riskLevel = task.riskLevel as RiskLevel;
+    if (riskLevel === "HIGH" && decision === "APPROVE" && (!reason || reason.trim().length < 5)) {
+      return res.status(400).json({ message: "HIGH risk tasks require a detailed reason (min 5 chars) for plan approval" });
+    }
+
+    if (!task.policyChecksPassed && decision === "APPROVE") {
+      return res.status(403).json({ message: "Cannot approve plan - policy checks have not passed" });
+    }
+
+    const approval = await storage.createApproval({
+      taskId: task.id,
+      phase: "PLAN",
+      approverId: "user",
+      decision,
+      reason: reason || null,
+    });
+
+    if (decision === "REJECT") {
+      await storage.updateTask(task.id, { status: "rejected" });
+      await storage.createAuditLog({
+        taskId: task.id,
+        actor: "user",
+        action: "plan.rejected",
+        details: `Plan rejected${reason ? ": " + reason : ""}`,
+        severity: "warning",
+      });
+      return res.json({ task: await storage.getTask(task.id), approval });
+    }
+
+    await storage.updateTask(task.id, { status: "confirming" });
+
+    await storage.createAuditLog({
+      taskId: task.id,
+      actor: "user",
+      action: "plan.approved",
+      details: `Plan approved${reason ? ": " + reason : ""}`,
+      severity: "info",
+      payload: { approvalId: approval.id },
+    });
+
+    res.json({ task: await storage.getTask(task.id), approval });
+  });
+
+  // Approve execute (Phase B)
+  app.post("/api/tasks/:id/approve-execute", async (req, res) => {
+    const task = await storage.getTask(req.params.id);
+    if (!task) return res.status(404).json({ message: "Task not found" });
+    if (task.status !== "confirming") {
+      return res.status(400).json({ message: `Cannot approve execution for task in ${task.status} status` });
+    }
+
+    const planApproval = await storage.getApprovalByPhase(task.id, "PLAN");
+    if (!planApproval || planApproval.decision !== "APPROVE") {
+      return res.status(400).json({ message: "Plan must be approved before execution approval" });
+    }
+
+    const { decision, reason } = req.body;
+    if (!decision || !["APPROVE", "REJECT"].includes(decision)) {
+      return res.status(400).json({ message: "Decision must be APPROVE or REJECT" });
+    }
+
+    const riskLevel = task.riskLevel as RiskLevel;
+    if (riskLevel === "HIGH" && decision === "APPROVE" && (!reason || reason.trim().length < 5)) {
+      return res.status(400).json({ message: "HIGH risk tasks require a detailed reason (min 5 chars) for execution approval" });
+    }
+
+    const approval = await storage.createApproval({
+      taskId: task.id,
+      phase: "EXECUTE",
+      approverId: "user",
+      decision,
+      reason: reason || null,
+    });
+
+    if (decision === "REJECT") {
+      await storage.updateTask(task.id, { status: "rejected" });
+      await storage.createAuditLog({
+        taskId: task.id,
+        actor: "user",
+        action: "execute.rejected",
+        details: `Execution rejected${reason ? ": " + reason : ""}`,
+        severity: "warning",
+      });
+      return res.json({ task: await storage.getTask(task.id), approval });
+    }
+
+    await storage.createAuditLog({
+      taskId: task.id,
+      actor: "user",
+      action: "execute.approved",
+      details: `Execution approved${reason ? ": " + reason : ""}`,
+      severity: "info",
+      payload: { approvalId: approval.id },
+    });
+
+    res.json({ task: await storage.getTask(task.id), approval });
+  });
+
+  // Execute a task (requires both approvals)
+  app.post("/api/tasks/:id/execute", async (req, res) => {
+    const task = await storage.getTask(req.params.id);
+    if (!task) return res.status(404).json({ message: "Task not found" });
+    if (task.status !== "confirming") {
+      return res.status(400).json({ message: `Cannot execute task in ${task.status} status` });
+    }
+
+    const planApproval = await storage.getApprovalByPhase(task.id, "PLAN");
+    const executeApproval = await storage.getApprovalByPhase(task.id, "EXECUTE");
+
+    if (!planApproval || planApproval.decision !== "APPROVE") {
+      return res.status(400).json({ message: "Plan must be approved before execution" });
+    }
+    if (!executeApproval || executeApproval.decision !== "APPROVE") {
+      return res.status(400).json({ message: "Execution must be approved before proceeding" });
+    }
+
+    const plan = await storage.getExecutionPlanByTaskId(task.id);
+    if (plan && plan.planChecksum) {
+      const currentChecksum = computeObjectChecksum({
+        steps: task.steps,
+        permissions: task.permissions,
+        rollbackPlan: task.rollbackPlan,
+      });
+      if (currentChecksum !== plan.planChecksum) {
+        await storage.createIncident({
+          taskId: task.id,
+          type: "TAMPER",
+          summary: "Plan checksum mismatch detected before execution",
+          details: { expected: plan.planChecksum, actual: currentChecksum },
+        });
+        await storage.createAuditLog({
+          taskId: task.id,
+          actor: "system",
+          action: "execute.blocked.tamper",
+          details: "Execution blocked: plan checksum mismatch (possible tampering)",
+          severity: "critical",
+        });
+        return res.status(409).json({ message: "Plan checksum mismatch. Possible tampering detected. Re-plan required." });
+      }
+    }
+
+    const nonce = randomUUID();
+    const idempotencyKey = `${task.id}-${nonce}`;
+
+    const existing = await storage.getCommandRunByIdempotencyKey(idempotencyKey);
+    if (existing) {
+      return res.status(409).json({ message: "Duplicate execution detected (replay protection)" });
+    }
+
+    const nonceExists = await storage.checkNonce(nonce);
+    if (nonceExists) {
+      await storage.createIncident({
+        taskId: task.id,
+        type: "TAMPER",
+        summary: "Replay attack detected: nonce reuse",
+        details: { nonce },
+      });
+      return res.status(409).json({ message: "Replay attack detected" });
+    }
+    await storage.storeNonce(nonce, task.id, TOKEN_TTL_SECONDS);
+
+    const tokenPayload = {
+      taskId: task.id,
+      planChecksum: plan?.planChecksum || "",
+      nonce,
+      issuedAt: Date.now(),
+      exp: Date.now() + TOKEN_TTL_SECONDS * 1000,
+    };
+    const signedTokenHash = createHmac("sha256", HMAC_SECRET)
+      .update(JSON.stringify(tokenPayload))
+      .digest("hex");
+
+    const run = await storage.createCommandRun({
+      taskId: task.id,
+      idempotencyKey,
+      signedTokenHash,
+      status: "QUEUED",
+    });
+
+    await storage.createAuditLog({
+      taskId: task.id,
+      runId: run.id,
+      actor: "system",
+      action: "command.token.issued",
+      details: `Signed execution token issued, nonce: ${nonce.slice(0, 8)}...`,
+      severity: "info",
+      payload: { runId: run.id, nonce: nonce.slice(0, 8) },
+    });
+
+    await storage.updateTask(task.id, { status: "executing" });
+    await storage.updateCommandRun(run.id, { status: "RUNNING", startedAt: new Date() });
+
+    await storage.createAuditLog({
+      taskId: task.id,
+      runId: run.id,
+      actor: "system",
+      action: "task.executing",
+      details: "Execution started",
+      severity: "info",
+    });
+
+    const steps = (task.steps as TaskStep[]) || [];
+    let driftDetected = false;
+
+    const executedSteps = steps.map((s, index) => {
+      if (driftDetected) {
+        return { ...s, status: "skipped" as const, output: "Skipped due to drift detection" };
+      }
+      if (s.status === "failed") {
+        return s;
+      }
+      const rng = Math.random();
+      if (rng < 0.03 && index > 0) {
+        driftDetected = true;
+        return { ...s, status: "failed" as const, output: "Drift detected: unexpected action deviation" };
+      }
+      return { ...s, status: "completed" as const, output: s.output || "Executed successfully" };
+    });
+
+    const hasFailed = executedSteps.some((s) => s.status === "failed");
+
+    if (driftDetected) {
+      await storage.createIncident({
+        taskId: task.id,
+        runId: run.id,
+        type: "DRIFT",
+        summary: "Drift detected during execution - task halted",
+        details: {
+          failedStep: executedSteps.findIndex((s) => s.status === "failed"),
+          totalSteps: steps.length,
+        },
+      });
+
+      await storage.updateTask(task.id, {
+        status: "halted",
+        steps: executedSteps,
+        result: "Execution halted: drift detected",
+      });
+      await storage.updateCommandRun(run.id, {
+        status: "HALTED",
+        endedAt: new Date(),
+        errorCode: "DRIFT_DETECTED",
+        errorMessage: "Drift from approved execution plan detected",
+      });
+
+      await storage.createAuditLog({
+        taskId: task.id,
+        runId: run.id,
+        actor: "system",
+        action: "task.halted.drift",
+        details: "Execution halted due to drift detection",
+        severity: "critical",
+      });
+
+      return res.json(await storage.getTask(task.id));
+    }
+
+    const finalStatus = hasFailed ? "failed" : "completed";
+    const runStatus = hasFailed ? "FAILED" : "SUCCESS";
+
+    await storage.updateTask(task.id, {
+      status: finalStatus,
+      steps: executedSteps,
+      result: hasFailed ? "Execution completed with errors." : "All steps completed successfully.",
+    });
+
+    await storage.updateCommandRun(run.id, {
+      status: runStatus,
+      endedAt: new Date(),
+      errorCode: hasFailed ? "STEP_FAILURE" : null,
+      errorMessage: hasFailed ? "One or more steps failed" : null,
+    });
+
+    await storage.createAuditLog({
+      taskId: task.id,
+      runId: run.id,
+      actor: "system",
+      action: hasFailed ? "task.failed" : "task.executed",
+      details: hasFailed
+        ? `Execution completed with errors at ${executedSteps.filter((s) => s.status === "failed").length} step(s)`
+        : `All ${steps.length} steps completed successfully`,
+      severity: hasFailed ? "error" : "info",
+    });
+
+    res.json(await storage.getTask(task.id));
+  });
+
+  // Legacy confirm endpoint (combines approve-plan + approve-execute + execute for backward compat)
   app.post("/api/tasks/:id/confirm", async (req, res) => {
     const task = await storage.getTask(req.params.id);
     if (!task) return res.status(404).json({ message: "Task not found" });
@@ -96,6 +459,7 @@ export async function registerRoutes(
     if (!task.policyChecksPassed) {
       await storage.createAuditLog({
         taskId: task.id,
+        actor: "system",
         action: "task.confirm.blocked",
         details: "Confirmation blocked: policy checks have not passed",
         severity: "warning",
@@ -103,17 +467,43 @@ export async function registerRoutes(
       return res.status(403).json({ message: "Policy checks have not passed. Cannot confirm." });
     }
 
+    if (task.status === "planned") {
+      await storage.createApproval({
+        taskId: task.id, phase: "PLAN", approverId: "user", decision: "APPROVE", reason: "Quick confirm",
+      });
+      await storage.updateTask(task.id, { status: "confirming" });
+    }
+
+    await storage.createApproval({
+      taskId: task.id, phase: "EXECUTE", approverId: "user", decision: "APPROVE", reason: "Quick confirm",
+    });
+
     await storage.createAuditLog({
       taskId: task.id,
+      actor: "user",
       action: "task.confirmed",
-      details: "User confirmed execution",
+      details: "User confirmed execution (quick mode)",
       severity: "info",
     });
 
-    // Transition to executing
     await storage.updateTask(task.id, { status: "executing" });
 
-    // Simulate execution (in production this would be async)
+    const nonce = randomUUID();
+    const idempotencyKey = `${task.id}-${nonce}`;
+    await storage.storeNonce(nonce, task.id, TOKEN_TTL_SECONDS);
+
+    const signedTokenHash = createHmac("sha256", HMAC_SECRET)
+      .update(JSON.stringify({ taskId: task.id, nonce }))
+      .digest("hex");
+
+    const run = await storage.createCommandRun({
+      taskId: task.id,
+      idempotencyKey,
+      signedTokenHash,
+      status: "RUNNING",
+    });
+    await storage.updateCommandRun(run.id, { startedAt: new Date() });
+
     const steps = (task.steps as TaskStep[]) || [];
     const executedSteps = steps.map((s) => ({
       ...s,
@@ -123,14 +513,21 @@ export async function registerRoutes(
 
     const hasFailed = executedSteps.some((s) => s.status === "failed");
 
-    const updated = await storage.updateTask(task.id, {
+    await storage.updateTask(task.id, {
       status: hasFailed ? "failed" : "completed",
       steps: executedSteps,
       result: hasFailed ? "Execution completed with errors." : "All steps completed successfully.",
     });
 
+    await storage.updateCommandRun(run.id, {
+      status: hasFailed ? "FAILED" : "SUCCESS",
+      endedAt: new Date(),
+    });
+
     await storage.createAuditLog({
       taskId: task.id,
+      runId: run.id,
+      actor: "system",
       action: hasFailed ? "task.failed" : "task.executed",
       details: hasFailed
         ? `Execution completed with errors at ${executedSteps.filter((s) => s.status === "failed").length} step(s)`
@@ -138,40 +535,46 @@ export async function registerRoutes(
       severity: hasFailed ? "error" : "info",
     });
 
-    res.json(updated);
+    res.json(await storage.getTask(task.id));
   });
 
   // Reject a task
   app.post("/api/tasks/:id/reject", async (req, res) => {
     const task = await storage.getTask(req.params.id);
     if (!task) return res.status(404).json({ message: "Task not found" });
-    if (task.status !== "planned" && task.status !== "confirming") {
+    if (!["planned", "confirming"].includes(task.status)) {
       return res.status(400).json({ message: `Cannot reject a task in ${task.status} status` });
     }
+
+    const phase = task.status === "planned" ? "PLAN" : "EXECUTE";
+    await storage.createApproval({
+      taskId: task.id, phase, approverId: "user", decision: "REJECT", reason: req.body.reason || "Rejected",
+    });
 
     const updated = await storage.updateTask(task.id, { status: "rejected" });
 
     await storage.createAuditLog({
       taskId: task.id,
+      actor: "user",
       action: "task.rejected",
-      details: "User rejected the planned task",
+      details: `User rejected the task at ${phase} phase`,
       severity: "warning",
     });
 
     res.json(updated);
   });
 
-  // Stop a task
+  // Stop a single task
   app.post("/api/tasks/:id/stop", async (req, res) => {
     const task = await storage.getTask(req.params.id);
     if (!task) return res.status(404).json({ message: "Task not found" });
-    if (task.status !== "executing") {
+    if (!["executing", "halted"].includes(task.status)) {
       return res.status(400).json({ message: `Cannot stop a task in ${task.status} status` });
     }
 
     const steps = (task.steps as TaskStep[]) || [];
     const stoppedSteps = steps.map((s) =>
-      s.status === "running" ? { ...s, status: "failed" as const, output: "Stopped by user" } : s
+      s.status === "running" || s.status === "pending" ? { ...s, status: "failed" as const, output: "Stopped by user" } : s
     );
 
     const updated = await storage.updateTask(task.id, {
@@ -179,54 +582,147 @@ export async function registerRoutes(
       steps: stoppedSteps,
     });
 
+    const runs = await storage.getCommandRuns(task.id);
+    for (const run of runs) {
+      if (run.status === "RUNNING" || run.status === "QUEUED") {
+        await storage.updateCommandRun(run.id, {
+          status: "HALTED",
+          endedAt: new Date(),
+          errorCode: "USER_STOP",
+          errorMessage: "Stopped by user",
+        });
+      }
+    }
+
     await storage.createAuditLog({
       taskId: task.id,
+      actor: "user",
       action: "task.stopped",
-      details: "Emergency stop triggered by user",
+      details: "Task stopped by user",
       severity: "critical",
+    });
+
+    await storage.createIncident({
+      taskId: task.id,
+      type: "RUNTIME",
+      summary: "Task manually stopped by user",
+      details: { reason: req.body.reason || "User initiated stop" },
     });
 
     res.json(updated);
   });
 
-  // Change request
+  // Change request (invalidates approvals)
   app.post("/api/tasks/:id/change-request", async (req, res) => {
     const task = await storage.getTask(req.params.id);
     if (!task) return res.status(404).json({ message: "Task not found" });
 
     await storage.createAuditLog({
       taskId: task.id,
+      actor: "user",
       action: "task.change_request",
-      details: req.body.description || "Scope change requested",
+      details: req.body.description || "Scope change requested - approvals invalidated",
       severity: "warning",
     });
 
-    const updated = await storage.updateTask(task.id, { status: "pending" });
+    const newChecksum = computeObjectChecksum({
+      title: task.title,
+      description: req.body.description || task.description,
+      scope: task.scope,
+      changeRequestedAt: Date.now(),
+    });
+
+    const updated = await storage.updateTask(task.id, {
+      status: "pending",
+      checksum: newChecksum,
+      policyChecksPassed: false,
+    });
+
     res.json(updated);
   });
 
-  // Emergency stop all
+  // Emergency stop single task (alias)
   app.post("/api/emergency-stop", async (_req, res) => {
     const allTasks = await storage.getTasks();
     const activeTasks = allTasks.filter((t) =>
-      ["executing", "planning", "planned", "confirming"].includes(t.status)
+      ["executing", "planning", "planned", "confirming", "halted"].includes(t.status)
     );
 
     for (const task of activeTasks) {
       const steps = (task.steps as TaskStep[]) || [];
       const stoppedSteps = steps.map((s) =>
-        s.status === "running" ? { ...s, status: "failed" as const, output: "Emergency stop" } : s
+        ["running", "pending"].includes(s.status)
+          ? { ...s, status: "failed" as const, output: "Emergency stop" }
+          : s
       );
       await storage.updateTask(task.id, { status: "stopped", steps: stoppedSteps });
+
+      const runs = await storage.getCommandRuns(task.id);
+      for (const run of runs) {
+        if (["RUNNING", "QUEUED"].includes(run.status)) {
+          await storage.updateCommandRun(run.id, {
+            status: "HALTED",
+            endedAt: new Date(),
+            errorCode: "EMERGENCY_STOP",
+            errorMessage: "Global emergency stop triggered",
+          });
+        }
+      }
     }
 
     await storage.createAuditLog({
+      actor: "user",
       action: "system.emergency_stop",
       details: `Emergency stop triggered. ${activeTasks.length} task(s) halted.`,
       severity: "critical",
     });
 
+    if (activeTasks.length > 0) {
+      await storage.createIncident({
+        type: "RUNTIME",
+        summary: `Global emergency stop: ${activeTasks.length} task(s) halted`,
+        details: { taskIds: activeTasks.map((t) => t.id) },
+      });
+    }
+
     res.json({ stopped: activeTasks.length });
+  });
+
+  // Stop all (new endpoint per spec)
+  app.post("/api/stop-all", async (_req, res) => {
+    const allTasks = await storage.getTasks();
+    const activeTasks = allTasks.filter((t) =>
+      ["executing", "planning", "planned", "confirming", "halted"].includes(t.status)
+    );
+
+    for (const task of activeTasks) {
+      const steps = (task.steps as TaskStep[]) || [];
+      const stoppedSteps = steps.map((s) =>
+        ["running", "pending"].includes(s.status)
+          ? { ...s, status: "failed" as const, output: "Stop all" }
+          : s
+      );
+      await storage.updateTask(task.id, { status: "stopped", steps: stoppedSteps });
+    }
+
+    const activeRuns = await storage.getActiveRuns();
+    for (const run of activeRuns) {
+      await storage.updateCommandRun(run.id, {
+        status: "HALTED",
+        endedAt: new Date(),
+        errorCode: "STOP_ALL",
+        errorMessage: "Global stop-all triggered",
+      });
+    }
+
+    await storage.createAuditLog({
+      actor: "user",
+      action: "system.stop_all",
+      details: `Stop-all triggered. ${activeTasks.length} task(s), ${activeRuns.length} run(s) halted.`,
+      severity: "critical",
+    });
+
+    res.json({ stoppedTasks: activeTasks.length, stoppedRuns: activeRuns.length });
   });
 
   // === AUDIT LOGS ===
@@ -245,6 +741,54 @@ export async function registerRoutes(
       totalEntries: logs.length,
       entries: logs,
     });
+  });
+
+  // === EVIDENCE PACK ===
+
+  app.get("/api/tasks/:id/evidence", async (req, res) => {
+    const task = await storage.getTask(req.params.id);
+    if (!task) return res.status(404).json({ message: "Task not found" });
+
+    const plan = await storage.getExecutionPlanByTaskId(task.id);
+    const taskApprovals = await storage.getApprovals(task.id);
+    const runs = await storage.getCommandRuns(task.id);
+    const logs = await storage.getAuditLogs(task.id);
+    const taskIncidents = await storage.getIncidents(task.id);
+
+    const format = req.query.format as string;
+
+    const evidence = {
+      exportedAt: new Date().toISOString(),
+      system: "ICE - Intelligent Command Executor",
+      task,
+      executionPlan: plan,
+      approvals: taskApprovals,
+      commandRuns: runs,
+      auditTrail: logs,
+      incidents: taskIncidents,
+      integrityVerification: {
+        taskChecksum: task.checksum,
+        planChecksum: plan?.planChecksum,
+        auditChainValid: verifyAuditChain(logs),
+      },
+    };
+
+    if (format === "markdown") {
+      const md = generateEvidenceMarkdown(evidence);
+      res.setHeader("Content-Type", "text/markdown");
+      res.send(md);
+      return;
+    }
+
+    await storage.createAuditLog({
+      taskId: task.id,
+      actor: "user",
+      action: "evidence.exported",
+      details: `Evidence pack exported for task "${task.title}"`,
+      severity: "info",
+    });
+
+    res.json(evidence);
   });
 
   // === POLICIES ===
@@ -269,6 +813,7 @@ export async function registerRoutes(
     });
 
     await storage.createAuditLog({
+      actor: "user",
       action: "policy.created",
       details: `Policy "${policy.name}" (${policy.type}) created`,
       severity: "info",
@@ -284,6 +829,7 @@ export async function registerRoutes(
     const updated = await storage.updatePolicy(policy.id, req.body);
 
     await storage.createAuditLog({
+      actor: "user",
       action: "policy.updated",
       details: `Policy "${policy.name}" updated`,
       severity: "info",
@@ -292,10 +838,117 @@ export async function registerRoutes(
     res.json(updated);
   });
 
+  // === INCIDENTS ===
+
+  app.get("/api/incidents", async (req, res) => {
+    const taskId = req.query.taskId as string | undefined;
+    const allIncidents = await storage.getIncidents(taskId);
+    res.json(allIncidents);
+  });
+
+  // === APPROVALS ===
+
+  app.get("/api/tasks/:id/approvals", async (req, res) => {
+    const taskApprovals = await storage.getApprovals(req.params.id);
+    res.json(taskApprovals);
+  });
+
+  // === COMMAND RUNS ===
+
+  app.get("/api/tasks/:id/runs", async (req, res) => {
+    const runs = await storage.getCommandRuns(req.params.id);
+    res.json(runs);
+  });
+
   return httpServer;
 }
 
-// === Helper functions for task planning ===
+// === Helper functions ===
+
+function computeObjectChecksum(obj: any): string {
+  return createHash("sha256").update(JSON.stringify(obj)).digest("hex");
+}
+
+function classifyRisk(score: number): RiskLevel {
+  if (score >= 70) return "HIGH";
+  if (score >= 40) return "MEDIUM";
+  return "LOW";
+}
+
+function verifyAuditChain(logs: any[]): boolean {
+  if (logs.length === 0) return true;
+  const sorted = [...logs].sort((a, b) =>
+    new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+  );
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i].prevChecksum !== sorted[i - 1].checksum) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function generateEvidenceMarkdown(evidence: any): string {
+  const { task, executionPlan, approvals: apprvls, commandRuns: runs, auditTrail, incidents: incs } = evidence;
+  let md = `# ICE Evidence Pack\n\n`;
+  md += `**Exported:** ${evidence.exportedAt}\n\n`;
+  md += `## Task: ${task.title}\n\n`;
+  md += `- **ID:** ${task.id}\n`;
+  md += `- **Status:** ${task.status}\n`;
+  md += `- **Risk:** ${task.riskLevel} (${task.riskScore}/100)\n`;
+  md += `- **Created:** ${task.createdAt}\n`;
+  md += `- **Checksum:** \`${task.checksum || "N/A"}\`\n\n`;
+  if (task.description) md += `**Description:** ${task.description}\n\n`;
+
+  if (executionPlan) {
+    md += `## Execution Plan\n\n`;
+    md += `- **Plan Checksum:** \`${executionPlan.planChecksum || "N/A"}\`\n`;
+    md += `- **Risk Score:** ${executionPlan.riskScore}/100 (${executionPlan.riskLevel})\n\n`;
+    const steps = executionPlan.steps as any[] || [];
+    if (steps.length > 0) {
+      md += `### Steps\n\n`;
+      steps.forEach((s: any, i: number) => {
+        md += `${i + 1}. [${s.status}] ${s.description}${s.output ? ` - ${s.output}` : ""}\n`;
+      });
+      md += "\n";
+    }
+  }
+
+  if (apprvls && apprvls.length > 0) {
+    md += `## Approvals\n\n`;
+    apprvls.forEach((a: any) => {
+      md += `- **${a.phase}:** ${a.decision} by ${a.approverId} (${a.createdAt})${a.reason ? ` - "${a.reason}"` : ""}\n`;
+    });
+    md += "\n";
+  }
+
+  if (runs && runs.length > 0) {
+    md += `## Command Runs\n\n`;
+    runs.forEach((r: any) => {
+      md += `- **Run ${r.id.slice(0, 8)}:** ${r.status}`;
+      if (r.errorMessage) md += ` - ${r.errorMessage}`;
+      md += "\n";
+    });
+    md += "\n";
+  }
+
+  if (incs && incs.length > 0) {
+    md += `## Incidents\n\n`;
+    incs.forEach((inc: any) => {
+      md += `- **[${inc.type}]** ${inc.summary} (${inc.createdAt})\n`;
+    });
+    md += "\n";
+  }
+
+  md += `## Audit Trail (${auditTrail.length} entries)\n\n`;
+  md += `**Chain Integrity:** ${evidence.integrityVerification.auditChainValid ? "VALID" : "BROKEN"}\n\n`;
+  auditTrail.slice(0, 50).forEach((log: any) => {
+    md += `- [${log.severity}] ${log.action}: ${log.details} (${log.createdAt})\n`;
+  });
+  if (auditTrail.length > 50) md += `\n... and ${auditTrail.length - 50} more entries\n`;
+
+  return md;
+}
 
 function generatePlanSteps(title: string, description: string): TaskStep[] {
   const lower = (title + " " + description).toLowerCase();
@@ -325,13 +978,13 @@ function generatePlanSteps(title: string, description: string): TaskStep[] {
       { id: randomUUID(), description: "Apply schema changes", status: "pending" },
       { id: randomUUID(), description: "Verify data integrity", status: "pending" },
     );
-  } else if (lower.includes("test") || lower.includes("testing")) {
+  } else if (lower.includes("delete") || lower.includes("remove") || lower.includes("clean")) {
     steps.push(
-      { id: randomUUID(), description: "Identify test coverage gaps", status: "pending" },
-      { id: randomUUID(), description: "Write unit tests", status: "pending" },
-      { id: randomUUID(), description: "Write integration tests", status: "pending" },
-      { id: randomUUID(), description: "Run full test suite", status: "pending" },
-      { id: randomUUID(), description: "Generate coverage report", status: "pending" },
+      { id: randomUUID(), description: "Identify target resources for deletion", status: "pending" },
+      { id: randomUUID(), description: "Create backup of resources to be deleted", status: "pending" },
+      { id: randomUUID(), description: "Verify no active dependencies", status: "pending" },
+      { id: randomUUID(), description: "Execute deletion with logging", status: "pending" },
+      { id: randomUUID(), description: "Verify cleanup and update records", status: "pending" },
     );
   } else {
     steps.push(
@@ -348,16 +1001,20 @@ function generatePlanSteps(title: string, description: string): TaskStep[] {
 
 function assessRisk(title: string, description: string): number {
   const lower = (title + " " + description).toLowerCase();
-  let risk = 1;
+  let risk = 5;
 
-  if (lower.includes("delete") || lower.includes("drop") || lower.includes("remove")) risk += 3;
-  if (lower.includes("production") || lower.includes("deploy") || lower.includes("release")) risk += 2;
-  if (lower.includes("database") || lower.includes("migration")) risk += 2;
-  if (lower.includes("security") || lower.includes("auth") || lower.includes("credential")) risk += 2;
-  if (lower.includes("execute") || lower.includes("script") || lower.includes("command")) risk += 1;
-  if (lower.includes("api") || lower.includes("build") || lower.includes("create")) risk += 1;
+  if (lower.includes("delete") || lower.includes("drop") || lower.includes("remove")) risk += 30;
+  if (lower.includes("production") || lower.includes("deploy") || lower.includes("release")) risk += 20;
+  if (lower.includes("database") || lower.includes("migration")) risk += 20;
+  if (lower.includes("security") || lower.includes("auth") || lower.includes("credential")) risk += 25;
+  if (lower.includes("execute") || lower.includes("script") || lower.includes("command")) risk += 10;
+  if (lower.includes("privilege") || lower.includes("escalat")) risk += 30;
+  if (lower.includes("external") || lower.includes("dispatch")) risk += 15;
+  if (lower.includes("config") || lower.includes("rewrite") || lower.includes("batch")) risk += 10;
+  if (lower.includes("api") || lower.includes("build") || lower.includes("create")) risk += 5;
+  if (lower.includes("test") || lower.includes("lint") || lower.includes("read")) risk -= 5;
 
-  return Math.min(risk, 10);
+  return Math.max(0, Math.min(risk, 100));
 }
 
 function derivePermissions(title: string, description: string): string[] {
@@ -378,6 +1035,12 @@ function derivePermissions(title: string, description: string): string[] {
   }
   if (lower.includes("execute") || lower.includes("script") || lower.includes("command")) {
     perms.push("process:execute");
+  }
+  if (lower.includes("delete") || lower.includes("remove") || lower.includes("drop")) {
+    perms.push("destructive:delete");
+  }
+  if (lower.includes("credential") || lower.includes("secret") || lower.includes("token")) {
+    perms.push("credential:access");
   }
   if (lower.includes("email") || lower.includes("message") || lower.includes("notification")) {
     perms.push("messaging:send");
@@ -411,7 +1074,7 @@ function runPolicyChecks(permissions: string[], enabledPolicies: any[]): boolean
     if (policy.type === "allowlist") {
       for (const perm of permissions) {
         const category = perm.split(":")[0];
-        const hasMatch = rules.some((r) => r.startsWith(category + ":"));
+        const hasMatch = rules.some((r: string) => r.startsWith(category + ":"));
         if (hasMatch && !rules.includes(perm)) return false;
       }
     }

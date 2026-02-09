@@ -1,12 +1,15 @@
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useRoute, Link } from "wouter";
-import type { Task, TaskStatus, TaskStep, AuditLog } from "@shared/schema";
+import type { Task, TaskStatus, TaskStep, AuditLog, Approval, CommandRun, Incident } from "@shared/schema";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge, RiskBadge, SeverityBadge } from "@/components/status-badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -34,6 +37,13 @@ import {
   Terminal,
   CircleDot,
   Loader2,
+  Download,
+  Hash,
+  Lock,
+  AlertTriangle,
+  ShieldCheck,
+  ShieldAlert,
+  Activity,
 } from "lucide-react";
 
 function StepItem({ step, index }: { step: TaskStep; index: number }) {
@@ -63,75 +73,265 @@ function StepItem({ step, index }: { step: TaskStep; index: number }) {
   );
 }
 
-function ActionButton({
-  action,
-  taskId,
-  label,
-  icon,
-  variant = "default",
-  confirmTitle,
-  confirmDescription,
-}: {
-  action: string;
-  taskId: string;
-  label: string;
-  icon: React.ReactNode;
-  variant?: "default" | "destructive" | "outline" | "secondary" | "ghost";
-  confirmTitle?: string;
-  confirmDescription?: string;
-}) {
+function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task: Task; approvalsList: Approval[] }) {
   const { toast } = useToast();
-  const mutation = useMutation({
-    mutationFn: async () => {
-      await apiRequest("POST", `/api/tasks/${taskId}/${action}`);
+  const [planReason, setPlanReason] = useState("");
+  const [executeReason, setExecuteReason] = useState("");
+  const [cooldownActive, setCooldownActive] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
+  const riskLevel = task.riskLevel || "LOW";
+  const isHighRisk = riskLevel === "HIGH";
+  const status = task.status as TaskStatus;
+
+  const planApproval = approvalsList.find((a) => a.phase === "PLAN");
+  const executeApproval = approvalsList.find((a) => a.phase === "EXECUTE");
+
+  const approvePlan = useMutation({
+    mutationFn: async (decision: string) => {
+      await apiRequest("POST", `/api/tasks/${taskId}/approve-plan`, { decision, reason: planReason });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId, "approvals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/audit-logs"] });
-      toast({ title: "Success", description: `Task ${action} completed.` });
+      toast({ title: "Plan Approval", description: "Plan approval recorded." });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });
 
-  if (confirmTitle) {
-    return (
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button variant={variant} className="gap-2" disabled={mutation.isPending} data-testid={`button-${action}`}>
-            {icon}
-            {mutation.isPending ? "Processing..." : label}
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{confirmTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{confirmDescription}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => mutation.mutate()} data-testid={`button-confirm-${action}`}>
-              Confirm
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    );
-  }
+  const approveExecute = useMutation({
+    mutationFn: async (decision: string) => {
+      await apiRequest("POST", `/api/tasks/${taskId}/approve-execute`, { decision, reason: executeReason });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId, "approvals"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({ title: "Execute Approval", description: "Execution approval recorded." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const executeTask = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", `/api/tasks/${taskId}/execute`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/audit-logs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId, "runs"] });
+      toast({ title: "Execution", description: "Task execution completed." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Execution Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const startCooldown = () => {
+    setCooldownActive(true);
+    setCooldownSeconds(5);
+    const interval = setInterval(() => {
+      setCooldownSeconds((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          setCooldownActive(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
+
+  const needsPlanApproval = status === "planned" && !planApproval;
+  const needsExecuteApproval = status === "confirming" && planApproval?.decision === "APPROVE" && !executeApproval;
+  const readyToExecute = status === "confirming" && planApproval?.decision === "APPROVE" && executeApproval?.decision === "APPROVE";
 
   return (
-    <Button variant={variant} className="gap-2" onClick={() => mutation.mutate()} disabled={mutation.isPending} data-testid={`button-${action}`}>
-      {icon}
-      {mutation.isPending ? "Processing..." : label}
-    </Button>
+    <Card>
+      <CardHeader className="flex flex-row items-center gap-2 p-4 pb-2">
+        <Shield className="w-4 h-4 text-primary" />
+        <h3 className="text-sm font-medium">Two-Phase Approval</h3>
+        {isHighRisk && (
+          <Badge variant="destructive" className="text-[10px]">HIGH RISK</Badge>
+        )}
+      </CardHeader>
+      <CardContent className="p-4 pt-2 space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <h4 className="text-xs font-medium text-muted-foreground">Phase A: Plan Approval</h4>
+              {planApproval ? (
+                <Badge
+                  variant={planApproval.decision === "APPROVE" ? "outline" : "destructive"}
+                  className={`text-[10px] ${planApproval.decision === "APPROVE" ? "border-emerald-500 text-emerald-600 dark:text-emerald-400" : ""}`}
+                >
+                  {planApproval.decision === "APPROVE" ? "Approved" : "Rejected"}
+                </Badge>
+              ) : (
+                <Badge variant="secondary" className="text-[10px]">Pending</Badge>
+              )}
+            </div>
+            {planApproval && planApproval.reason && (
+              <p className="text-xs text-muted-foreground">{planApproval.reason}</p>
+            )}
+            {needsPlanApproval && (
+              <div className="space-y-2">
+                {(isHighRisk || riskLevel === "MEDIUM") && (
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      {isHighRisk ? "Reason (required for HIGH risk)" : "Reason (optional)"}
+                    </label>
+                    <Input
+                      value={planReason}
+                      onChange={(e) => setPlanReason(e.target.value)}
+                      placeholder="Why are you approving this plan?"
+                      className="text-sm"
+                      data-testid="input-plan-reason"
+                    />
+                  </div>
+                )}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Button
+                    size="sm"
+                    onClick={() => approvePlan.mutate("APPROVE")}
+                    disabled={approvePlan.isPending || (isHighRisk && planReason.trim().length < 5)}
+                    data-testid="button-approve-plan"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 mr-1" />
+                    Approve Plan
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => approvePlan.mutate("REJECT")}
+                    disabled={approvePlan.isPending}
+                    data-testid="button-reject-plan"
+                  >
+                    <ShieldAlert className="w-3.5 h-3.5 mr-1" />
+                    Reject
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <h4 className="text-xs font-medium text-muted-foreground">Phase B: Execute Approval</h4>
+              {executeApproval ? (
+                <Badge
+                  variant={executeApproval.decision === "APPROVE" ? "outline" : "destructive"}
+                  className={`text-[10px] ${executeApproval.decision === "APPROVE" ? "border-emerald-500 text-emerald-600 dark:text-emerald-400" : ""}`}
+                >
+                  {executeApproval.decision === "APPROVE" ? "Approved" : "Rejected"}
+                </Badge>
+              ) : (
+                <Badge variant="secondary" className="text-[10px]">
+                  {planApproval?.decision === "APPROVE" ? "Pending" : "Waiting"}
+                </Badge>
+              )}
+            </div>
+            {executeApproval && executeApproval.reason && (
+              <p className="text-xs text-muted-foreground">{executeApproval.reason}</p>
+            )}
+            {needsExecuteApproval && (
+              <div className="space-y-2">
+                {(isHighRisk || riskLevel === "MEDIUM") && (
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1">
+                      {isHighRisk ? "Reason (required for HIGH risk)" : "Reason (optional)"}
+                    </label>
+                    <Input
+                      value={executeReason}
+                      onChange={(e) => setExecuteReason(e.target.value)}
+                      placeholder="Why are you approving execution?"
+                      className="text-sm"
+                      data-testid="input-execute-reason"
+                    />
+                  </div>
+                )}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      if (isHighRisk && !cooldownActive) {
+                        startCooldown();
+                        return;
+                      }
+                      approveExecute.mutate("APPROVE");
+                    }}
+                    disabled={approveExecute.isPending || (isHighRisk && (executeReason.trim().length < 5 || cooldownActive))}
+                    data-testid="button-approve-execute"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 mr-1" />
+                    {cooldownActive ? `Wait ${cooldownSeconds}s...` : "Approve Execution"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => approveExecute.mutate("REJECT")}
+                    disabled={approveExecute.isPending}
+                    data-testid="button-reject-execute"
+                  >
+                    <ShieldAlert className="w-3.5 h-3.5 mr-1" />
+                    Reject
+                  </Button>
+                </div>
+                {isHighRisk && cooldownActive && (
+                  <p className="text-xs text-yellow-500 dark:text-yellow-400">
+                    High-risk cooldown: {cooldownSeconds}s remaining before execution can be approved
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {readyToExecute && (
+          <div className="pt-2 border-t">
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button className="w-full gap-2" data-testid="button-execute-task">
+                  <Play className="w-4 h-4" />
+                  Execute Task
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Confirm Task Execution</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Both plan and execution have been approved. This will start the execution of "{task.title}".
+                    {isHighRisk && " This is a HIGH RISK operation. Proceed with caution."}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => executeTask.mutate()}
+                    data-testid="button-confirm-execute"
+                  >
+                    {executeTask.isPending ? "Executing..." : "Execute Now"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
 export default function TaskDetail() {
   const [, params] = useRoute("/task/:id");
   const taskId = params?.id || "";
+  const { toast } = useToast();
 
   const { data: task, isLoading } = useQuery<Task>({
     queryKey: ["/api/tasks", taskId],
@@ -142,6 +342,77 @@ export default function TaskDetail() {
     queryKey: ["/api/audit-logs", `?taskId=${taskId}`],
     enabled: !!taskId,
   });
+
+  const { data: approvalsList } = useQuery<Approval[]>({
+    queryKey: ["/api/tasks", taskId, "approvals"],
+    enabled: !!taskId,
+  });
+
+  const { data: runs } = useQuery<CommandRun[]>({
+    queryKey: ["/api/tasks", taskId, "runs"],
+    enabled: !!taskId,
+  });
+
+  const planMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", `/api/tasks/${taskId}/plan`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/audit-logs"] });
+      toast({ title: "Plan Generated", description: "Execution plan has been generated." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const stopMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", `/api/tasks/${taskId}/stop`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({ title: "Task Stopped", description: "Task has been halted." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const confirmMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", `/api/tasks/${taskId}/confirm`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/audit-logs"] });
+      toast({ title: "Task Confirmed", description: "Task has been executed." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const handleExportEvidence = async () => {
+    try {
+      const res = await apiRequest("GET", `/api/tasks/${taskId}/evidence`);
+      const data = await res.json();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ice-evidence-${taskId.slice(0, 8)}-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast({ title: "Exported", description: "Evidence pack exported." });
+    } catch (err: any) {
+      toast({ title: "Export Failed", description: err.message, variant: "destructive" });
+    }
+  };
 
   if (isLoading) {
     return (
@@ -174,21 +445,33 @@ export default function TaskDetail() {
   const status = task.status as TaskStatus;
   const steps = (task.steps as TaskStep[]) || [];
   const permissions = task.permissions || [];
+  const riskLevel = task.riskLevel || "LOW";
 
   const canPlan = status === "pending";
-  const canConfirm = status === "planned" || status === "confirming";
-  const canReject = status === "planned" || status === "confirming";
-  const canExecute = false;
-  const canStop = status === "executing";
+  const canStop = status === "executing" || status === "halted";
+  const showApprovalFlow = ["planned", "confirming"].includes(status);
+  const showQuickConfirm = status === "planned" && riskLevel === "LOW";
 
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-4">
-      <Link href="/">
-        <Button variant="ghost" size="sm" className="gap-1 -ml-2" data-testid="button-back">
-          <ArrowLeft className="w-4 h-4" />
-          Back
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <Link href="/">
+          <Button variant="ghost" size="sm" className="gap-1 -ml-2" data-testid="button-back">
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </Button>
+        </Link>
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1"
+          onClick={handleExportEvidence}
+          data-testid="button-export-evidence"
+        >
+          <Download className="w-3.5 h-3.5" />
+          Evidence Pack
         </Button>
-      </Link>
+      </div>
 
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
@@ -202,11 +485,22 @@ export default function TaskDetail() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground mb-1">Risk Score</p>
             <RiskBadge score={task.riskScore} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Risk Level</p>
+            <Badge
+              variant={riskLevel === "HIGH" ? "destructive" : riskLevel === "MEDIUM" ? "outline" : "secondary"}
+              className={riskLevel === "MEDIUM" ? "border-yellow-500 text-yellow-600 dark:text-yellow-400" : ""}
+            >
+              {riskLevel}
+            </Badge>
           </CardContent>
         </Card>
         <Card>
@@ -228,6 +522,13 @@ export default function TaskDetail() {
         </Card>
       </div>
 
+      {task.checksum && (
+        <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
+          <Hash className="w-3 h-3" />
+          Task Checksum: {task.checksum.slice(0, 16)}...
+        </div>
+      )}
+
       {permissions.length > 0 && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-2">
@@ -237,6 +538,7 @@ export default function TaskDetail() {
             <div className="flex flex-wrap gap-1.5">
               {permissions.map((perm, i) => (
                 <Badge key={i} variant="outline" className="text-xs font-mono">
+                  <Lock className="w-3 h-3 mr-1" />
                   {perm}
                 </Badge>
               ))}
@@ -245,13 +547,13 @@ export default function TaskDetail() {
         </Card>
       )}
 
-      {(status === "planned" || status === "confirming") && task.riskScore >= 7 && (
+      {(status === "planned" || status === "confirming") && task.riskScore >= 70 && (
         <div className="rounded-md border border-destructive bg-destructive/10 p-4 flex items-start gap-3">
-          <Shield className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
+          <AlertTriangle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
           <div>
             <p className="text-sm font-medium text-destructive">High Risk Action</p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              This task has a risk score of {task.riskScore}/10. Review all steps carefully before confirming execution.
+              This task has a risk score of {task.riskScore}/100 ({riskLevel}). Dual confirmation with reason text is required. A 5-second cooldown applies before execution approval.
             </p>
           </div>
         </div>
@@ -259,44 +561,70 @@ export default function TaskDetail() {
 
       <div className="flex items-center gap-2 flex-wrap">
         {canPlan && (
-          <ActionButton
-            action="plan"
-            taskId={task.id}
-            label="Generate Plan"
-            icon={<FileSearch className="w-4 h-4" />}
-          />
+          <Button
+            className="gap-2"
+            onClick={() => planMutation.mutate()}
+            disabled={planMutation.isPending}
+            data-testid="button-plan"
+          >
+            <FileSearch className="w-4 h-4" />
+            {planMutation.isPending ? "Generating Plan..." : "Generate Plan"}
+          </Button>
         )}
-        {canConfirm && (
-          <ActionButton
-            action="confirm"
-            taskId={task.id}
-            label="Confirm & Execute"
-            icon={<Play className="w-4 h-4" />}
-            confirmTitle="Confirm Task Execution"
-            confirmDescription={`You are about to execute "${task.title}". This action will proceed with all planned steps. Do you want to continue?`}
-          />
-        )}
-        {canReject && (
-          <ActionButton
-            action="reject"
-            taskId={task.id}
-            label="Reject"
-            icon={<XCircle className="w-4 h-4" />}
-            variant="outline"
-          />
+        {showQuickConfirm && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="secondary" className="gap-2" data-testid="button-quick-confirm">
+                <Play className="w-4 h-4" />
+                Quick Confirm & Execute
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Quick Confirm & Execute</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will auto-approve plan and execution, then execute immediately. Only for LOW risk tasks.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => confirmMutation.mutate()}
+                  data-testid="button-confirm-quick"
+                >
+                  {confirmMutation.isPending ? "Executing..." : "Confirm"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         )}
         {canStop && (
-          <ActionButton
-            action="stop"
-            taskId={task.id}
-            label="Stop"
-            icon={<OctagonX className="w-4 h-4" />}
-            variant="destructive"
-            confirmTitle="Stop Task Execution"
-            confirmDescription="This will immediately halt the task. Any in-progress steps will be marked as failed."
-          />
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" className="gap-2" data-testid="button-stop">
+                <OctagonX className="w-4 h-4" />
+                Stop
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Stop Task</AlertDialogTitle>
+                <AlertDialogDescription>This will immediately halt the task and mark in-progress steps as failed.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => stopMutation.mutate()} data-testid="button-confirm-stop">
+                  Stop Task
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         )}
       </div>
+
+      {showApprovalFlow && approvalsList && (
+        <ApprovalSection taskId={taskId} task={task} approvalsList={approvalsList} />
+      )}
 
       {steps.length > 0 && (
         <Card>
@@ -310,6 +638,43 @@ export default function TaskDetail() {
             <div className="divide-y divide-border">
               {steps.map((step, i) => (
                 <StepItem key={step.id} step={step} index={i} />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {runs && runs.length > 0 && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-2">
+            <h3 className="text-sm font-medium flex items-center gap-2">
+              <Activity className="w-4 h-4 text-muted-foreground" />
+              Command Runs
+            </h3>
+            <Badge variant="secondary" className="text-xs">{runs.length}</Badge>
+          </CardHeader>
+          <CardContent className="p-4 pt-0">
+            <div className="space-y-2">
+              {runs.map((run) => (
+                <div key={run.id} className="flex items-center justify-between gap-3 py-1.5 text-xs flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-muted-foreground">{run.id.slice(0, 8)}</span>
+                    <Badge
+                      variant={run.status === "SUCCESS" ? "outline" : run.status === "RUNNING" ? "default" : "destructive"}
+                      className={`text-[10px] ${run.status === "SUCCESS" ? "border-emerald-500 text-emerald-600 dark:text-emerald-400" : ""}`}
+                    >
+                      {run.status}
+                    </Badge>
+                  </div>
+                  {run.errorMessage && (
+                    <span className="text-destructive text-xs">{run.errorMessage}</span>
+                  )}
+                  {run.startedAt && (
+                    <span className="text-muted-foreground font-mono">
+                      {new Date(run.startedAt).toLocaleTimeString()}
+                    </span>
+                  )}
+                </div>
               ))}
             </div>
           </CardContent>
@@ -345,7 +710,7 @@ export default function TaskDetail() {
       {logs && logs.length > 0 && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-2">
-            <h3 className="text-sm font-medium">Task Audit Trail</h3>
+            <h3 className="text-sm font-medium">Audit Trail</h3>
             <Badge variant="secondary" className="text-xs">{logs.length} entries</Badge>
           </CardHeader>
           <CardContent className="p-4 pt-0">

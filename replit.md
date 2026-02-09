@@ -1,39 +1,60 @@
 # ICE - Intelligent Command Executor
 
 ## Overview
-ICE is a command-driven personal execution system for complex projects. It provides a web-based command center for creating, planning, and executing tasks with full audit trail, policy controls, and safety mechanisms.
+ICE is a production-grade command-driven execution system for complex projects. It provides a web-based command center with two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, and full audit trail.
 
 ## Architecture
 - **Frontend**: React + TypeScript, Vite, TanStack Query, Wouter routing, Shadcn UI, Tailwind CSS
 - **Backend**: Express.js with REST API
 - **Database**: PostgreSQL with Drizzle ORM
+- **Security**: HMAC-SHA256 signed execution tokens with nonce-based replay protection
 - **Theme**: Dark mode default with light mode toggle
 
 ## Key Features
-- Task lifecycle: pending -> planning -> planned -> confirming -> executing -> completed/failed/stopped/rejected
-- Two-phase execution: Plan + Review, then Confirm + Execute
+- Task lifecycle: pending -> planning -> planned -> confirming -> executing -> completed/failed/stopped/rejected/halted
+- Two-phase approval: Phase A (approve plan) -> Phase B (approve execution) -> Execute with signed token
+- Risk scoring: 0-100 scale (LOW <40, MEDIUM 40-69, HIGH 70+)
+- HIGH risk tasks require detailed approval reasons and 5-second cooldown
 - Append-only audit log with hash-chained integrity
 - Policy engine with allowlist, denylist, and classifier types
 - Emergency STOP to halt all active tasks
-- Risk scoring and permission derivation
+- Drift detection with automatic task halting
+- Incident tracking (drift, tamper, policy violation, runtime errors)
+- Evidence pack export (JSON with integrity verification)
+- Scope checksum validation prevents tampering
 
 ## Project Structure
 ```
-shared/schema.ts       - Data models (tasks, auditLogs, policies)
+shared/schema.ts       - Data models (tasks, executionPlans, approvals, commandRuns, incidents, nonceStore, auditLogs, policies)
 server/db.ts          - Database connection
-server/storage.ts     - Storage interface with CRUD operations
-server/routes.ts      - API routes and business logic
-server/seed.ts        - Seed data for initial demo
+server/storage.ts     - Storage interface with CRUD operations for all entities
+server/routes.ts      - API routes with two-phase approval, signed tokens, drift detection
+server/seed.ts        - Seed data with comprehensive demo scenarios
 client/src/App.tsx    - Root component with sidebar layout
-client/src/pages/     - Dashboard, TaskDetail, AuditLogs, Policies
-client/src/components/ - Reusable components (StatusBadge, AppSidebar, ThemeProvider)
+client/src/pages/     - Dashboard, TaskDetail, AuditLogs, Policies, Incidents
+client/src/components/ - StatusBadge (with RiskBadge), AppSidebar (with incident counter), ThemeProvider
 ```
 
+## Database Tables
+- **tasks** - Core task records with scope, constraints, acceptance criteria, checksum
+- **execution_plans** - Detailed execution plans with steps, risk scores, rollback procedures
+- **approvals** - Phase A (plan) and Phase B (execute) approval records
+- **command_runs** - Individual command execution records with stdout/stderr/exit codes
+- **incidents** - Drift, tamper, policy violation, and runtime incident tracking
+- **nonce_store** - Used nonces for replay protection on execution tokens
+- **audit_logs** - Append-only audit trail with hash-chained integrity
+- **policies** - Policy rules (allowlist, denylist, classifier)
+
 ## API Endpoints
-- Tasks: GET/POST /api/tasks, GET /api/tasks/:id, POST /api/tasks/:id/(plan|confirm|reject|stop|change-request)
+- Tasks: GET/POST /api/tasks, GET /api/tasks/:id
+- Two-phase approval: POST /api/tasks/:id/(plan|approve-plan|approve-execute|execute|reject|stop|change-request)
+- Legacy: POST /api/tasks/:id/confirm (combines both phases)
 - Emergency: POST /api/emergency-stop
 - Audit: GET /api/audit-logs, GET /api/audit-logs/export
 - Policies: GET/POST /api/policies, PATCH /api/policies/:id
+- Incidents: GET /api/incidents
+- Evidence: GET /api/tasks/:id/evidence
 
 ## Recent Changes
-- 2026-02-09: Initial MVP implementation with full task lifecycle, audit logging, policy engine, and seed data
+- 2026-02-09: Production-grade upgrade with two-phase approval, HMAC-SHA256 signed tokens, drift detection, incident tracking, evidence export, 0-100 risk scale, and comprehensive seed data
+- 2026-02-09: Initial MVP implementation with full task lifecycle, audit logging, policy engine

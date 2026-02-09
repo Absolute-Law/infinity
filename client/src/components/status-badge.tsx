@@ -68,6 +68,11 @@ const statusConfig: Record<
     icon: <Ban className="w-3 h-3" />,
     className: "border-muted-foreground text-muted-foreground",
   },
+  halted: {
+    label: "Halted",
+    variant: "destructive",
+    icon: <OctagonX className="w-3 h-3" />,
+  },
 };
 
 export function StatusBadge({ status }: { status: TaskStatus }) {
@@ -101,17 +106,17 @@ export function SeverityBadge({ severity }: { severity: string }) {
 
 export function RiskBadge({ score }: { score: number }) {
   let color = "text-emerald-500 dark:text-emerald-400";
-  let label = "Low";
-  if (score >= 7) {
+  let label = "LOW";
+  if (score >= 70) {
     color = "text-red-500 dark:text-red-400";
-    label = "High";
-  } else if (score >= 4) {
+    label = "HIGH";
+  } else if (score >= 40) {
     color = "text-yellow-500 dark:text-yellow-400";
-    label = "Medium";
+    label = "MEDIUM";
   }
   return (
     <span className={`font-mono text-sm font-semibold ${color}`} data-testid={`text-risk-${score}`}>
-      {score}/10 {label}
+      {score}/100 {label}
     </span>
   );
 }

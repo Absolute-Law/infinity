@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   Zap,
   OctagonX,
+  AlertTriangle,
 } from "lucide-react";
 import {
   Sidebar,
@@ -19,20 +20,28 @@ import {
   SidebarFooter,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
+import type { Incident } from "@shared/schema";
 
 const navItems = [
   { title: "Command Center", url: "/", icon: LayoutDashboard },
   { title: "Audit Logs", url: "/audit", icon: ScrollText },
   { title: "Policies", url: "/policies", icon: ShieldCheck },
+  { title: "Incidents", url: "/incidents", icon: AlertTriangle },
 ];
 
 export function AppSidebar() {
   const [location] = useLocation();
   const { toast } = useToast();
+
+  const { data: allIncidents } = useQuery<Incident[]>({
+    queryKey: ["/api/incidents"],
+  });
+  const incidentCount = allIncidents?.length || 0;
 
   const emergencyStop = useMutation({
     mutationFn: async () => {
@@ -40,6 +49,8 @@ export function AppSidebar() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/incidents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/audit-logs"] });
       toast({ title: "Emergency Stop", description: "All active tasks have been halted." });
     },
     onError: (err: Error) => {
@@ -79,6 +90,11 @@ export function AppSidebar() {
                       <Link href={item.url} data-testid={`link-nav-${item.title.toLowerCase().replace(/\s/g, "-")}`}>
                         <item.icon className="w-4 h-4" />
                         <span>{item.title}</span>
+                        {item.title === "Incidents" && incidentCount > 0 && (
+                          <Badge variant="destructive" className="ml-auto text-[10px]">
+                            {incidentCount}
+                          </Badge>
+                        )}
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -99,7 +115,7 @@ export function AppSidebar() {
                     MANUAL_ONLY mode
                   </div>
                   <p className="text-[10px] text-muted-foreground">
-                    All actions require explicit approval
+                    All actions require explicit two-phase approval
                   </p>
                 </div>
               </SidebarMenuItem>

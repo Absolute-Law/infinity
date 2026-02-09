@@ -155,7 +155,14 @@ export default function AuditLogs() {
                       <SeverityBadge severity={log.severity} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium">{log.action}</p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-medium">{log.action}</p>
+                        {log.actor && (
+                          <span className="text-[10px] text-muted-foreground font-mono bg-muted/50 rounded px-1">
+                            {log.actor}
+                          </span>
+                        )}
+                      </div>
                       {log.details && (
                         <p className="text-xs text-muted-foreground mt-0.5 truncate">{log.details}</p>
                       )}
