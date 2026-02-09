@@ -74,15 +74,18 @@ export function AppSidebar() {
 
   return (
     <Sidebar>
-      <SidebarHeader className="p-4">
+      <SidebarHeader className="p-4 pb-6">
         <Link href="/">
-          <div className="flex items-center gap-2 cursor-pointer" data-testid="link-home">
-            <div className="flex items-center justify-center w-8 h-8 rounded-md bg-primary">
-              <Zap className="w-4 h-4 text-primary-foreground" />
+          <div className="flex items-center gap-3 cursor-pointer" data-testid="link-home">
+            <div className="relative">
+              <div className="flex items-center justify-center w-9 h-9 rounded-md bg-primary">
+                <Zap className="w-5 h-5 text-primary-foreground" />
+              </div>
+              <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-sidebar" />
             </div>
             <div>
-              <h1 className="text-sm font-bold tracking-wider font-mono">{t("app.title")}</h1>
-              <p className="text-[10px] text-muted-foreground leading-none">{t("app.subtitle")}</p>
+              <h1 className="text-sm font-bold tracking-wider font-mono text-sidebar-foreground">{t("app.title")}</h1>
+              <p className="text-[10px] text-sidebar-foreground/50 leading-none">{t("app.subtitle")}</p>
             </div>
           </div>
         </Link>
@@ -90,7 +93,9 @@ export function AppSidebar() {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>{t("nav.navigation")}</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-widest text-sidebar-foreground/40 font-semibold">
+            {t("nav.navigation")}
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map((item) => {
@@ -102,7 +107,7 @@ export function AppSidebar() {
                       asChild
                       isActive={isActive}
                     >
-                      <Link href={item.url} data-testid={`link-nav-${item.url.replace("/", "") || "dashboard"}`}>
+                      <Link href={item.url} data-testid={`link-nav-${item.url.replace("/", "") || "agent"}`}>
                         <item.icon className="w-4 h-4" />
                         <span>{title}</span>
                         {item.titleKey === "nav.incidents" && incidentCount > 0 && (
@@ -120,16 +125,18 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>{t("nav.system")}</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-widest text-sidebar-foreground/40 font-semibold">
+            {t("nav.system")}
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <div className="px-2 py-1">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500" />
+                <div className="px-2 py-2">
+                  <div className="flex items-center gap-2 text-xs text-sidebar-foreground/70 mb-1">
+                    <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-glow" />
                     {t("app.mode")}
                   </div>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-[10px] text-sidebar-foreground/40">
                     {t("app.modeDesc")}
                   </p>
                 </div>

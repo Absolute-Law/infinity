@@ -4,7 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import DOMPurify from "dompurify";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -37,7 +37,6 @@ import {
   Cpu,
   Eye,
   X,
-  Sparkles,
   Terminal,
   FileCode,
   FolderOpen,
@@ -51,6 +50,7 @@ import {
   Wrench,
   Zap,
   PenLine,
+  Sparkles,
 } from "lucide-react";
 import type { Conversation, Message } from "@shared/schema";
 
@@ -135,14 +135,16 @@ function ToolCallBlock({ toolCall, toolResult, isLive }: {
   else if (toolCall.args.pattern) argsPreview = `"${toolCall.args.pattern}"`;
 
   return (
-    <div className="border border-border rounded-md overflow-hidden my-2" data-testid={`tool-block-${toolCall.id}`}>
+    <div className="border border-border rounded-md overflow-hidden my-2 bg-card/50" data-testid={`tool-block-${toolCall.id}`}>
       <button
         className="flex items-center gap-2 w-full px-3 py-2 text-xs hover-elevate"
         onClick={() => setExpanded(!expanded)}
         data-testid={`button-toggle-tool-${toolCall.id}`}
       >
-        <Icon className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-        <Badge variant="outline" className="text-[10px] shrink-0">{label}</Badge>
+        <div className="w-5 h-5 rounded bg-primary/10 flex items-center justify-center shrink-0">
+          <Icon className="w-3 h-3 text-primary" />
+        </div>
+        <Badge variant="outline" className="text-[10px] shrink-0 font-mono">{label}</Badge>
         {argsPreview && (
           <code className="text-muted-foreground truncate text-[11px] font-mono flex-1 text-left" data-testid={`text-tool-args-${toolCall.id}`}>
             {argsPreview}
@@ -152,8 +154,8 @@ function ToolCallBlock({ toolCall, toolResult, isLive }: {
           {isLive && !result && (
             <Loader2 className="w-3 h-3 animate-spin text-primary" />
           )}
-          {result && isSuccess && <CheckCircle2 className="w-3.5 h-3.5 text-green-500" data-testid={`status-tool-success-${toolCall.id}`} />}
-          {result && !isSuccess && <XCircle className="w-3.5 h-3.5 text-red-500" data-testid={`status-tool-error-${toolCall.id}`} />}
+          {result && isSuccess && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" data-testid={`status-tool-success-${toolCall.id}`} />}
+          {result && !isSuccess && <XCircle className="w-3.5 h-3.5 text-red-400" data-testid={`status-tool-error-${toolCall.id}`} />}
           {expanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
         </span>
       </button>
@@ -161,15 +163,15 @@ function ToolCallBlock({ toolCall, toolResult, isLive }: {
         <div className="border-t border-border">
           {toolCall.args && Object.keys(toolCall.args).length > 0 && (
             <div className="px-3 py-2 bg-muted/30">
-              <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">{t("agent.toolInput", "Input")}</div>
+              <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1 font-semibold">{t("agent.toolInput", "Input")}</div>
               <pre className="text-[11px] font-mono whitespace-pre-wrap break-all text-foreground" data-testid={`text-tool-input-${toolCall.id}`}>
                 {toolCall.args.command || toolCall.args.content?.slice(0, 500) || JSON.stringify(toolCall.args, null, 2)}
               </pre>
             </div>
           )}
           {result && (
-            <div className={`px-3 py-2 ${isSuccess ? "bg-green-500/5" : "bg-red-500/5"}`}>
-              <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
+            <div className={`px-3 py-2 ${isSuccess ? "bg-emerald-500/5" : "bg-red-500/5"}`}>
+              <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1 font-semibold">
                 {isSuccess ? t("agent.toolOutput", "Output") : t("agent.toolError", "Error")}
               </div>
               <pre className="text-[11px] font-mono whitespace-pre-wrap break-all max-h-64 overflow-y-auto text-foreground" data-testid={`text-tool-output-${toolCall.id}`}>
@@ -177,7 +179,7 @@ function ToolCallBlock({ toolCall, toolResult, isLive }: {
               </pre>
               {result.error && result.output && (
                 <>
-                  <div className="text-[10px] text-red-400 uppercase tracking-wider mt-2 mb-1">{t("agent.stderr", "Stderr")}</div>
+                  <div className="text-[10px] text-red-400 uppercase tracking-wider mt-2 mb-1 font-semibold">{t("agent.stderr", "Stderr")}</div>
                   <pre className="text-[11px] font-mono whitespace-pre-wrap break-all text-red-400">
                     {result.error}
                   </pre>
@@ -187,7 +189,7 @@ function ToolCallBlock({ toolCall, toolResult, isLive }: {
           )}
           {isLive && !result && (
             <div className="px-3 py-3 flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="w-3 h-3 animate-spin" />
+              <Loader2 className="w-3 h-3 animate-spin text-primary" />
               {t("agent.executing", "Executing...")}
             </div>
           )}
@@ -209,12 +211,13 @@ function MarkdownContent({ content }: { content: string }) {
           return (
             <div key={i} className="rounded-md overflow-hidden border border-border">
               {lang && (
-                <div className="bg-muted px-3 py-1 text-xs text-muted-foreground font-mono">
+                <div className="bg-muted/80 px-3 py-1.5 text-[10px] text-muted-foreground font-mono uppercase tracking-wider flex items-center gap-1.5">
+                  <FileCode className="w-3 h-3" />
                   {lang}
                 </div>
               )}
-              <pre className="bg-muted/50 p-3 overflow-x-auto text-xs">
-                <code>{code}</code>
+              <pre className="bg-muted/30 p-3 overflow-x-auto text-xs">
+                <code className="font-mono">{code}</code>
               </pre>
             </div>
           );
@@ -225,14 +228,14 @@ function MarkdownContent({ content }: { content: string }) {
               if (line.startsWith("### ")) return <h3 key={j} className="font-semibold text-base mt-3 mb-1">{line.slice(4)}</h3>;
               if (line.startsWith("## ")) return <h2 key={j} className="font-semibold text-lg mt-4 mb-1">{line.slice(3)}</h2>;
               if (line.startsWith("# ")) return <h1 key={j} className="font-bold text-xl mt-4 mb-2">{line.slice(2)}</h1>;
-              if (line.startsWith("- ")) return <div key={j} className="flex gap-2 ml-2"><span className="text-muted-foreground">-</span><span>{line.slice(2)}</span></div>;
-              if (/^\d+\. /.test(line)) return <div key={j} className="flex gap-2 ml-2"><span className="text-muted-foreground">{line.match(/^\d+/)?.[0]}.</span><span>{line.replace(/^\d+\.\s*/, "")}</span></div>;
-              if (line.startsWith("> ")) return <div key={j} className="border-l-2 border-primary/50 pl-3 italic text-muted-foreground">{line.slice(2)}</div>;
+              if (line.startsWith("- ")) return <div key={j} className="flex gap-2 ml-2"><span className="text-primary/60">-</span><span>{line.slice(2)}</span></div>;
+              if (/^\d+\. /.test(line)) return <div key={j} className="flex gap-2 ml-2"><span className="text-primary/60">{line.match(/^\d+/)?.[0]}.</span><span>{line.replace(/^\d+\.\s*/, "")}</span></div>;
+              if (line.startsWith("> ")) return <div key={j} className="border-l-2 border-primary/40 pl-3 italic text-muted-foreground">{line.slice(2)}</div>;
               if (line.startsWith("**") && line.endsWith("**")) return <strong key={j}>{line.slice(2, -2)}</strong>;
               if (line.trim() === "") return <div key={j} className="h-2" />;
               const formatted = line
                 .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                .replace(/`(.*?)`/g, '<code class="bg-muted px-1 py-0.5 rounded text-xs font-mono">$1</code>');
+                .replace(/`(.*?)`/g, '<code class="bg-muted px-1.5 py-0.5 rounded text-xs font-mono text-primary">$1</code>');
               return <div key={j} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(formatted) }} />;
             })}
           </div>
@@ -461,11 +464,13 @@ export default function AgentPage() {
 
   return (
     <div className="flex h-full" data-testid="agent-page">
-      <div className="w-64 border-r border-border flex flex-col bg-sidebar">
+      <div className="w-72 border-r border-border flex flex-col bg-card/50">
         <div className="p-3 border-b border-border flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-primary shrink-0" />
-            <h3 className="text-sm font-medium text-sidebar-foreground truncate">
+            <div className="w-6 h-6 rounded bg-primary/10 flex items-center justify-center">
+              <MessageSquare className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <h3 className="text-sm font-semibold truncate" data-testid="text-conversations-title">
               {t("agent.conversations", "Conversations")}
             </h3>
           </div>
@@ -480,21 +485,22 @@ export default function AgentPage() {
           </Button>
         </div>
         <ScrollArea className="flex-1">
-          <div className="p-2 space-y-1">
+          <div className="p-2 space-y-0.5">
             {convLoading ? (
               Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-9 w-full" />
+                <Skeleton key={i} className="h-10 w-full rounded-md" />
               ))
             ) : conversations?.length === 0 ? (
-              <div className="text-center py-8 text-sm text-muted-foreground">
-                {t("agent.noConversations", "No conversations yet")}
+              <div className="text-center py-12 px-4">
+                <MessageSquare className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+                <p className="text-xs text-muted-foreground">{t("agent.noConversations", "No conversations yet")}</p>
               </div>
             ) : (
               conversations?.map((conv) => (
                 <div
                   key={conv.id}
-                  className={`flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer group hover-elevate ${
-                    selectedConversation === conv.id ? "bg-sidebar-accent" : ""
+                  className={`flex items-center gap-2 rounded-md px-3 py-2.5 cursor-pointer group hover-elevate transition-colors ${
+                    selectedConversation === conv.id ? "bg-accent" : ""
                   }`}
                   onClick={() => setSelectedConversation(conv.id)}
                   data-testid={`conversation-item-${conv.id}`}
@@ -504,7 +510,7 @@ export default function AgentPage() {
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="h-6 w-6 opacity-0 group-hover:opacity-100 shrink-0"
+                    className="invisible group-hover:visible shrink-0"
                     onClick={(e) => {
                       e.stopPropagation();
                       deleteConversation.mutate(conv.id);
@@ -518,11 +524,11 @@ export default function AgentPage() {
             )}
           </div>
         </ScrollArea>
-        <div className="p-3 border-t border-border space-y-2">
+        <div className="p-3 border-t border-border space-y-3">
           <div className="flex items-center gap-2">
             <Cpu className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <Select value={selectedModel} onValueChange={setSelectedModel}>
-              <SelectTrigger className="text-xs h-8" data-testid="select-model">
+              <SelectTrigger className="text-xs" data-testid="select-model">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -539,47 +545,54 @@ export default function AgentPage() {
           </div>
           {currentModel && (
             <div className="flex items-center gap-1.5 flex-wrap">
-              <Badge variant="outline" className="text-[10px]">{currentModel.provider}</Badge>
-              {currentModel.vision && <Badge variant="secondary" className="text-[10px]">{t("agent.vision", "Vision")}</Badge>}
-              {currentModel.tools && <Badge variant="secondary" className="text-[10px]">{t("agent.tools", "Tools")}</Badge>}
+              <Badge variant="outline" className="text-[10px] font-mono" data-testid="badge-model-provider">{currentModel.provider}</Badge>
+              {currentModel.vision && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-vision">{t("agent.vision", "Vision")}</Badge>}
+              {currentModel.tools && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-tools">{t("agent.tools", "Tools")}</Badge>}
             </div>
           )}
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col min-w-0">
         {!selectedConversation ? (
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center space-y-6 max-w-lg px-4">
-              <div className="w-20 h-20 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
-                <Zap className="w-10 h-10 text-primary" />
+          <div className="flex-1 flex items-center justify-center bg-background">
+            <div className="text-center space-y-8 max-w-lg px-6">
+              <div className="relative mx-auto w-24 h-24">
+                <div className="absolute inset-0 rounded-2xl bg-primary/20 animate-pulse-glow" />
+                <div className="relative w-24 h-24 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20">
+                  <Zap className="w-10 h-10 text-primary animate-float" />
+                </div>
               </div>
-              <h2 className="text-3xl font-bold" data-testid="text-agent-welcome">
-                {t("agent.title", "ICE Agent")}
-              </h2>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                {t("agent.descriptionAdvanced", "Autonomous AI entity with full system access. Execute commands, analyze code, manage files, and build projects — all through natural conversation.")}
-              </p>
+              <div className="space-y-3">
+                <h2 className="text-3xl font-bold tracking-tight" data-testid="text-agent-welcome">
+                  {t("agent.title", "ICE Agent")}
+                </h2>
+                <p className="text-muted-foreground text-sm leading-relaxed max-w-md mx-auto">
+                  {t("agent.descriptionAdvanced", "Autonomous AI entity with full system access. Execute commands, analyze code, manage files, and build projects — all through natural conversation.")}
+                </p>
+              </div>
               <div className="flex flex-wrap justify-center gap-2">
                 {[
-                  { icon: Terminal, label: t("agent.capShell", "Shell") },
-                  { icon: FileCode, label: t("agent.capCode", "Code") },
-                  { icon: FolderOpen, label: t("agent.capFiles", "Files") },
-                  { icon: Search, label: t("agent.capSearch", "Search") },
-                  { icon: BarChart3, label: t("agent.capAnalysis", "Analysis") },
-                  { icon: Eye, label: t("agent.capVision", "Vision") },
-                ].map(({ icon: I, label }) => (
-                  <Badge key={label} variant="outline" className="text-xs gap-1.5 py-1">
-                    <I className="w-3 h-3" /> {label}
+                  { icon: Terminal, label: t("agent.capShell", "Shell"), color: "text-emerald-400" },
+                  { icon: FileCode, label: t("agent.capCode", "Code"), color: "text-blue-400" },
+                  { icon: FolderOpen, label: t("agent.capFiles", "Files"), color: "text-amber-400" },
+                  { icon: Search, label: t("agent.capSearch", "Search"), color: "text-purple-400" },
+                  { icon: BarChart3, label: t("agent.capAnalysis", "Analysis"), color: "text-pink-400" },
+                  { icon: Eye, label: t("agent.capVision", "Vision"), color: "text-cyan-400" },
+                ].map(({ icon: I, label, color }) => (
+                  <Badge key={label} variant="outline" className="text-xs gap-1.5 py-1.5 px-3" data-testid={`badge-cap-${label.toLowerCase()}`}>
+                    <I className={`w-3.5 h-3.5 ${color}`} /> {label}
                   </Badge>
                 ))}
               </div>
               <Button
+                size="lg"
                 onClick={() => createConversation.mutate()}
                 disabled={createConversation.isPending}
+                className="gap-2 px-8"
                 data-testid="button-start-conversation"
               >
-                <Plus className="w-4 h-4 mr-2" />
+                <Sparkles className="w-4 h-4" />
                 {t("agent.newChat", "New Conversation")}
               </Button>
             </div>
@@ -587,10 +600,15 @@ export default function AgentPage() {
         ) : (
           <>
             <ScrollArea className="flex-1">
-              <div className="max-w-3xl mx-auto p-4 space-y-4">
+              <div className="max-w-3xl mx-auto p-6 space-y-6">
                 {allMessages.length === 0 && !isStreaming && (
-                  <div className="text-center py-12 text-muted-foreground text-sm">
-                    {t("agent.startPrompt", "Send a message to start the conversation")}
+                  <div className="text-center py-16">
+                    <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 flex items-center justify-center mb-4">
+                      <Sparkles className="w-6 h-6 text-primary" />
+                    </div>
+                    <p className="text-muted-foreground text-sm">
+                      {t("agent.startPrompt", "Send a message to start the conversation")}
+                    </p>
                   </div>
                 )}
                 {allMessages.map((msg) => (
@@ -600,15 +618,15 @@ export default function AgentPage() {
                     data-testid={`message-${msg.role}-${msg.id}`}
                   >
                     {msg.role === "assistant" && (
-                      <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-1">
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
                         <Bot className="w-4 h-4 text-primary" />
                       </div>
                     )}
                     <div
-                      className={`max-w-[85%] rounded-lg px-4 py-3 ${
+                      className={`max-w-[80%] rounded-xl px-4 py-3 ${
                         msg.role === "user"
                           ? "bg-primary text-primary-foreground"
-                          : "bg-muted"
+                          : "bg-card border border-border"
                       }`}
                     >
                       {msg.role === "assistant" && (
@@ -625,8 +643,8 @@ export default function AgentPage() {
                       )}
                     </div>
                     {msg.role === "user" && (
-                      <div className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center shrink-0 mt-1">
-                        <User className="w-4 h-4" />
+                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0 mt-1 border border-border">
+                        <User className="w-4 h-4 text-secondary-foreground" />
                       </div>
                     )}
                   </div>
@@ -634,10 +652,10 @@ export default function AgentPage() {
 
                 {isStreaming && (
                   <div className="flex gap-3 justify-start" data-testid="message-streaming">
-                    <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-1">
-                      <Bot className="w-4 h-4 text-primary" />
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
+                      <Bot className="w-4 h-4 text-primary animate-pulse" />
                     </div>
-                    <div className="max-w-[85%] rounded-lg px-4 py-3 bg-muted space-y-2">
+                    <div className="max-w-[80%] rounded-xl px-4 py-3 bg-card border border-border space-y-2">
                       {liveToolCalls.length > 0 && (
                         <div className="space-y-1">
                           {liveToolCalls.map((tc, i) => {
@@ -656,13 +674,17 @@ export default function AgentPage() {
                       {streamingContent ? (
                         <MarkdownContent content={streamingContent} />
                       ) : agentStatus ? (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                        <div className="flex items-center gap-2.5 text-sm text-muted-foreground py-1">
+                          <div className="relative">
+                            <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                          </div>
                           {agentStatus}
                         </div>
                       ) : (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                        <div className="flex items-center gap-2.5 text-sm text-muted-foreground py-1">
+                          <div className="relative">
+                            <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                          </div>
                           {t("agent.thinking", "Thinking...")}
                         </div>
                       )}
@@ -673,20 +695,22 @@ export default function AgentPage() {
               </div>
             </ScrollArea>
 
-            <div className="border-t border-border p-4">
-              <div className="max-w-3xl mx-auto space-y-2">
+            <div className="border-t border-border p-4 bg-background/80 glass-effect">
+              <div className="max-w-3xl mx-auto space-y-3">
                 {imagePreview && (
                   <div className="relative inline-block">
                     <img
                       src={imagePreview}
                       alt="Upload preview"
-                      className="h-20 rounded-md border border-border"
+                      className="h-20 rounded-lg border border-border"
+                      data-testid="img-upload-preview"
                     />
                     <Button
                       size="icon"
                       variant="destructive"
                       className="absolute -top-2 -right-2 h-5 w-5 rounded-full"
                       onClick={() => setImagePreview(null)}
+                      data-testid="button-remove-image"
                     >
                       <X className="w-3 h-3" />
                     </Button>
@@ -734,7 +758,7 @@ export default function AgentPage() {
                             autoPlay
                             playsInline
                             muted
-                            className="w-full rounded-md bg-black"
+                            className="w-full rounded-lg bg-black"
                           />
                           <canvas ref={canvasRef} className="hidden" />
                           <div className="flex justify-center gap-2">
@@ -756,7 +780,7 @@ export default function AgentPage() {
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder={t("agent.placeholder", "Message ICE Agent...")}
-                    className="resize-none min-h-[44px] max-h-[200px] text-sm"
+                    className="resize-none min-h-[44px] max-h-[200px] text-sm rounded-xl"
                     rows={1}
                     disabled={isStreaming}
                     data-testid="input-agent-message"
@@ -770,8 +794,8 @@ export default function AgentPage() {
                     {isStreaming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   </Button>
                 </div>
-                <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
-                  <Wrench className="w-3 h-3" />
+                <div className="flex items-center justify-center gap-2 flex-wrap text-[10px] text-muted-foreground" data-testid="text-tools-note">
+                  <Zap className="w-3 h-3 text-primary/50" />
                   {t("agent.toolsNote", "ICE has full system access — shell, files, code analysis, and more")}
                 </div>
               </div>
