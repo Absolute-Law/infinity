@@ -406,7 +406,6 @@ export default function AgentPage() {
   const [completedSteps, setCompletedSteps] = useState(0);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showWebcam, setShowWebcam] = useState(false);
-  const ttsEnabled = entity.isTtsEnabled;
   const [entityStarted, setEntityStarted] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [shareUserId, setShareUserId] = useState("");
@@ -434,6 +433,7 @@ export default function AgentPage() {
     onVoiceInput: handleVoiceInput,
   });
 
+  const ttsEnabled = entity.isTtsEnabled;
   const entityRef = useRef(entity);
   entityRef.current = entity;
   const ttsEnabledRef = useRef(ttsEnabled);
