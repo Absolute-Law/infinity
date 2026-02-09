@@ -3,204 +3,274 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 
-interface Point { x: number; y: number; }
-interface LineState { start: Point; cp1: Point; cp2: Point; end: Point; }
+interface Pt { x: number; y: number; }
+interface Curve { s: Pt; c1: Pt; c2: Pt; e: Pt; }
 
-const LINE_COUNT = 14;
+const N = 18;
 
-function getStarPaths(cx: number, cy: number, scale: number): LineState[] {
-  const s = scale;
-  const lines: LineState[] = [];
-  const spokes = 6;
+function p(x: number, y: number): Pt { return { x, y }; }
 
-  for (let i = 0; i < spokes; i++) {
-    const angle = (Math.PI * 2 * i) / spokes - Math.PI / 2;
-    const nextAngle = (Math.PI * 2 * ((i + 2) % spokes)) / spokes - Math.PI / 2;
-    const outerR = s * 1.0;
-    const innerR = s * 0.35;
-    const midR = s * 0.7;
-
-    const ox = cx + Math.cos(angle) * outerR;
-    const oy = cy + Math.sin(angle) * outerR;
-    const ix = cx + Math.cos(angle) * innerR;
-    const iy = cy + Math.sin(angle) * innerR;
-    const midAngle = (angle + nextAngle) / 2;
-    const mx = cx + Math.cos(midAngle) * midR;
-    const my = cy + Math.sin(midAngle) * midR;
-    const nx = cx + Math.cos(nextAngle) * outerR;
-    const ny = cy + Math.sin(nextAngle) * outerR;
-
-    lines.push({
-      start: { x: cx, y: cy },
-      cp1: { x: ix, y: iy },
-      cp2: { x: (ix + ox) / 2, y: (iy + oy) / 2 },
-      end: { x: ox, y: oy },
-    });
-
-    lines.push({
-      start: { x: ox, y: oy },
-      cp1: { x: mx, y: my },
-      cp2: { x: (mx + nx) / 2, y: (my + ny) / 2 },
-      end: { x: nx, y: ny },
-    });
-  }
-
-  while (lines.length > LINE_COUNT) lines.pop();
-  while (lines.length < LINE_COUNT) {
-    const a = Math.random() * Math.PI * 2;
-    const r1 = s * (0.3 + Math.random() * 0.5);
-    const r2 = s * (0.3 + Math.random() * 0.5);
-    lines.push({
-      start: { x: cx + Math.cos(a) * r1, y: cy + Math.sin(a) * r1 },
-      cp1: { x: cx, y: cy },
-      cp2: { x: cx, y: cy },
-      end: { x: cx + Math.cos(a + 1) * r2, y: cy + Math.sin(a + 1) * r2 },
-    });
-  }
-  return lines;
-}
-
-function getICEPaths(cx: number, cy: number, scale: number): LineState[] {
-  const s = scale;
-  const oX = cx - s * 1.25;
-  const oY = cy;
+function getICE(cx: number, cy: number, sc: number): Curve[] {
+  const s = sc;
+  const ox = cx - s * 1.35;
+  const oy = cy;
 
   return [
-    { start: { x: oX, y: oY - s * 0.7 }, cp1: { x: oX, y: oY - s * 0.25 }, cp2: { x: oX, y: oY + s * 0.25 }, end: { x: oX, y: oY + s * 0.7 } },
-    { start: { x: oX - s * 0.18, y: oY - s * 0.7 }, cp1: { x: oX, y: oY - s * 0.72 }, cp2: { x: oX, y: oY - s * 0.72 }, end: { x: oX + s * 0.18, y: oY - s * 0.7 } },
-    { start: { x: oX - s * 0.18, y: oY + s * 0.7 }, cp1: { x: oX, y: oY + s * 0.72 }, cp2: { x: oX, y: oY + s * 0.72 }, end: { x: oX + s * 0.18, y: oY + s * 0.7 } },
-    { start: { x: oX + s * 0.95, y: oY - s * 0.65 }, cp1: { x: oX + s * 0.4, y: oY - s * 0.85 }, cp2: { x: oX + s * 0.4, y: oY + s * 0.85 }, end: { x: oX + s * 0.95, y: oY + s * 0.65 } },
-    { start: { x: oX + s * 1.0, y: oY - s * 0.68 }, cp1: { x: oX + s * 0.85, y: oY - s * 0.75 }, cp2: { x: oX + s * 0.7, y: oY - s * 0.72 }, end: { x: oX + s * 0.55, y: oY - s * 0.6 } },
-    { start: { x: oX + s * 1.0, y: oY + s * 0.68 }, cp1: { x: oX + s * 0.85, y: oY + s * 0.75 }, cp2: { x: oX + s * 0.7, y: oY + s * 0.72 }, end: { x: oX + s * 0.55, y: oY + s * 0.6 } },
-    { start: { x: oX + s * 1.5, y: oY - s * 0.7 }, cp1: { x: oX + s * 1.5, y: oY - s * 0.25 }, cp2: { x: oX + s * 1.5, y: oY + s * 0.25 }, end: { x: oX + s * 1.5, y: oY + s * 0.7 } },
-    { start: { x: oX + s * 1.5, y: oY - s * 0.7 }, cp1: { x: oX + s * 1.7, y: oY - s * 0.72 }, cp2: { x: oX + s * 1.9, y: oY - s * 0.72 }, end: { x: oX + s * 2.1, y: oY - s * 0.7 } },
-    { start: { x: oX + s * 1.5, y: oY }, cp1: { x: oX + s * 1.65, y: oY - s * 0.01 }, cp2: { x: oX + s * 1.8, y: oY + s * 0.01 }, end: { x: oX + s * 1.95, y: oY } },
-    { start: { x: oX + s * 1.5, y: oY + s * 0.7 }, cp1: { x: oX + s * 1.7, y: oY + s * 0.72 }, cp2: { x: oX + s * 1.9, y: oY + s * 0.72 }, end: { x: oX + s * 2.1, y: oY + s * 0.7 } },
-    { start: { x: oX - s * 0.35, y: oY - s * 0.2 }, cp1: { x: oX - s * 0.25, y: oY - s * 0.5 }, cp2: { x: oX + s * 0.1, y: oY - s * 0.85 }, end: { x: oX + s * 0.35, y: oY - s * 0.95 } },
-    { start: { x: oX + s * 2.2, y: oY + s * 0.2 }, cp1: { x: oX + s * 2.35, y: oY + s * 0.5 }, cp2: { x: oX + s * 2.5, y: oY + s * 0.7 }, end: { x: oX + s * 2.65, y: oY + s * 0.85 } },
-    { start: { x: oX + s * 0.2, y: oY + s * 0.9 }, cp1: { x: oX + s * 0.5, y: oY + s * 1.0 }, cp2: { x: oX + s * 1.0, y: oY + s * 1.0 }, end: { x: oX + s * 1.3, y: oY + s * 0.9 } },
-    { start: { x: oX + s * 1.7, y: oY - s * 0.9 }, cp1: { x: oX + s * 1.4, y: oY - s * 1.0 }, cp2: { x: oX + s * 1.1, y: oY - s * 1.0 }, end: { x: oX + s * 0.8, y: oY - s * 0.9 } },
+    // === I ===
+    // main vertical
+    { s: p(ox, oy - s*0.75), c1: p(ox, oy - s*0.35), c2: p(ox, oy + s*0.35), e: p(ox, oy + s*0.75) },
+    // top serif
+    { s: p(ox - s*0.2, oy - s*0.75), c1: p(ox - s*0.08, oy - s*0.78), c2: p(ox + s*0.08, oy - s*0.78), e: p(ox + s*0.2, oy - s*0.75) },
+    // bottom serif
+    { s: p(ox - s*0.2, oy + s*0.75), c1: p(ox - s*0.08, oy + s*0.78), c2: p(ox + s*0.08, oy + s*0.78), e: p(ox + s*0.2, oy + s*0.75) },
+
+    // === C ===
+    // main curve upper half
+    { s: p(ox + s*1.05, oy - s*0.7), c1: p(ox + s*0.55, oy - s*0.9), c2: p(ox + s*0.35, oy - s*0.45), e: p(ox + s*0.38, oy) },
+    // main curve lower half
+    { s: p(ox + s*0.38, oy), c1: p(ox + s*0.35, oy + s*0.45), c2: p(ox + s*0.55, oy + s*0.9), e: p(ox + s*1.05, oy + s*0.7) },
+    // C top tip accent
+    { s: p(ox + s*1.05, oy - s*0.7), c1: p(ox + s*1.1, oy - s*0.72), c2: p(ox + s*1.12, oy - s*0.68), e: p(ox + s*1.08, oy - s*0.62) },
+    // C bottom tip accent
+    { s: p(ox + s*1.05, oy + s*0.7), c1: p(ox + s*1.1, oy + s*0.72), c2: p(ox + s*1.12, oy + s*0.68), e: p(ox + s*1.08, oy + s*0.62) },
+
+    // === E ===
+    // main vertical
+    { s: p(ox + s*1.6, oy - s*0.75), c1: p(ox + s*1.6, oy - s*0.35), c2: p(ox + s*1.6, oy + s*0.35), e: p(ox + s*1.6, oy + s*0.75) },
+    // top bar
+    { s: p(ox + s*1.6, oy - s*0.75), c1: p(ox + s*1.78, oy - s*0.76), c2: p(ox + s*1.95, oy - s*0.76), e: p(ox + s*2.15, oy - s*0.75) },
+    // middle bar
+    { s: p(ox + s*1.6, oy), c1: p(ox + s*1.73, oy - s*0.01), c2: p(ox + s*1.87, oy + s*0.01), e: p(ox + s*2.0, oy) },
+    // bottom bar
+    { s: p(ox + s*1.6, oy + s*0.75), c1: p(ox + s*1.78, oy + s*0.76), c2: p(ox + s*1.95, oy + s*0.76), e: p(ox + s*2.15, oy + s*0.75) },
+
+    // === Decorative curves (flowing accents around letters) ===
+    // sweep above I to C
+    { s: p(ox - s*0.3, oy - s*0.9), c1: p(ox + s*0.1, oy - s*1.1), c2: p(ox + s*0.5, oy - s*1.05), e: p(ox + s*0.8, oy - s*0.85) },
+    // sweep below C to E
+    { s: p(ox + s*0.8, oy + s*0.85), c1: p(ox + s*1.1, oy + s*1.0), c2: p(ox + s*1.35, oy + s*0.95), e: p(ox + s*1.6, oy + s*0.85) },
+    // underline flow
+    { s: p(ox - s*0.15, oy + s*0.95), c1: p(ox + s*0.5, oy + s*1.05), c2: p(ox + s*1.2, oy + s*1.05), e: p(ox + s*1.8, oy + s*0.95) },
+    // top connector E
+    { s: p(ox + s*1.55, oy - s*0.9), c1: p(ox + s*1.7, oy - s*1.0), c2: p(ox + s*1.95, oy - s*0.95), e: p(ox + s*2.2, oy - s*0.85) },
+    // left accent
+    { s: p(ox - s*0.35, oy - s*0.4), c1: p(ox - s*0.45, oy - s*0.1), c2: p(ox - s*0.45, oy + s*0.1), e: p(ox - s*0.35, oy + s*0.4) },
+    // right accent
+    { s: p(ox + s*2.25, oy - s*0.4), c1: p(ox + s*2.35, oy - s*0.1), c2: p(ox + s*2.35, oy + s*0.1), e: p(ox + s*2.25, oy + s*0.4) },
+    // center dot connector
+    { s: p(ox + s*0.2, oy), c1: p(ox + s*0.5, oy - s*0.08), c2: p(ox + s*1.1, oy + s*0.08), e: p(ox + s*1.4, oy) },
   ];
 }
 
-function lerp(a: number, b: number, t: number): number { return a + (b - a) * t; }
-function lerpPt(a: Point, b: Point, t: number): Point { return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) }; }
-function lerpLn(a: LineState, b: LineState, t: number): LineState {
-  return { start: lerpPt(a.start, b.start, t), cp1: lerpPt(a.cp1, b.cp1, t), cp2: lerpPt(a.cp2, b.cp2, t), end: lerpPt(a.end, b.end, t) };
-}
-function ease(t: number): number { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+function getLogo(cx: number, cy: number, sc: number): Curve[] {
+  const s = sc;
+  const r1 = s * 0.95;
+  const r2 = s * 0.55;
+  const r3 = s * 0.25;
+  const pts: Pt[] = [];
 
-function AnimatedLines() {
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+    pts.push(p(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1));
+  }
+  const mid: Pt[] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI * 2 * i) / 6 - Math.PI / 2 + Math.PI / 6;
+    mid.push(p(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2));
+  }
+  const inner: Pt[] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+    inner.push(p(cx + Math.cos(a) * r3, cy + Math.sin(a) * r3));
+  }
+
+  const c = p(cx, cy);
+  const curves: Curve[] = [];
+
+  // 6 spokes from center to outer vertices (elegant curves)
+  for (let i = 0; i < 6; i++) {
+    const outer = pts[i];
+    const ctrl = mid[i];
+    curves.push({
+      s: c,
+      c1: p(c.x + (ctrl.x - c.x) * 0.5, c.y + (ctrl.y - c.y) * 0.5),
+      c2: p(ctrl.x + (outer.x - ctrl.x) * 0.4, ctrl.y + (outer.y - ctrl.y) * 0.4),
+      e: outer,
+    });
+  }
+
+  // 6 outer arcs connecting adjacent vertices
+  for (let i = 0; i < 6; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % 6];
+    const m = mid[i];
+    curves.push({
+      s: a,
+      c1: p(a.x + (m.x - a.x) * 0.6, a.y + (m.y - a.y) * 0.6),
+      c2: p(b.x + (m.x - b.x) * 0.6, b.y + (m.y - b.y) * 0.6),
+      e: b,
+    });
+  }
+
+  // 6 inner connections (star pattern)
+  for (let i = 0; i < 6; i++) {
+    const a = inner[i];
+    const b = inner[(i + 2) % 6];
+    curves.push({
+      s: a,
+      c1: p(cx + (a.x - cx) * 0.3 + (b.x - cx) * 0.15, cy + (a.y - cy) * 0.3 + (b.y - cy) * 0.15),
+      c2: p(cx + (b.x - cx) * 0.3 + (a.x - cx) * 0.15, cy + (b.y - cy) * 0.3 + (a.y - cy) * 0.15),
+      e: b,
+    });
+  }
+
+  while (curves.length > N) curves.pop();
+  return curves;
+}
+
+function lerp(a: number, b: number, t: number) { return a + (b - a) * t; }
+function lPt(a: Pt, b: Pt, t: number): Pt { return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) }; }
+function lCv(a: Curve, b: Curve, t: number): Curve {
+  return { s: lPt(a.s, b.s, t), c1: lPt(a.c1, b.c1, t), c2: lPt(a.c2, b.c2, t), e: lPt(a.e, b.e, t) };
+}
+function ease(t: number) {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function AnimatedLogo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animRef = useRef<number>(0);
-  const starRef = useRef<LineState[]>([]);
-  const iceRef = useRef<LineState[]>([]);
+  const frameRef = useRef(0);
+  const logoRef = useRef<Curve[]>([]);
+  const iceRef = useRef<Curve[]>([]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const resize = () => {
+    const rebuild = () => {
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-      canvas.style.width = window.innerWidth + "px";
-      canvas.style.height = window.innerHeight + "px";
-      const ctx = canvas.getContext("2d");
-      if (ctx) ctx.scale(dpr, dpr);
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const centerY = h * 0.42;
-      const sc = Math.min(w, h) * 0.2;
-      starRef.current = getStarPaths(w / 2, centerY, sc);
-      iceRef.current = getICEPaths(w / 2, centerY, sc);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = w + "px";
+      canvas.style.height = h + "px";
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.scale(dpr, dpr);
+      const cy = h * 0.4;
+      const sc = Math.min(w * 0.28, h * 0.22, 180);
+      logoRef.current = getLogo(w / 2, cy, sc);
+      iceRef.current = getICE(w / 2, cy, sc);
     };
-    resize();
-    window.addEventListener("resize", resize);
+    rebuild();
+    window.addEventListener("resize", rebuild);
 
-    const dotR1 = [6,4,5,7,3,4,5,4,3,4,5,4,3,5];
-    const dotR2 = [4,5,4,5,6,5,7,5,4,5,3,6,5,3];
-    const colors = ["#1a1a2e","#1a1a2e","#1a1a2e","#1a1a2e","#1a1a2e","#999","#1a1a2e","#1a1a2e","#1a1a2e","#1a1a2e","#999","#999","#1a1a2e","#1a1a2e"];
+    let t = 0;
+    const PHASE = 16;
 
-    let time = 0;
-    const CYCLE = 14;
-
-    const draw = () => {
+    const render = () => {
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       const w = window.innerWidth;
       const h = window.innerHeight;
       ctx.clearRect(0, 0, w, h);
-      time += 0.006;
+      t += 0.005;
 
-      const star = starRef.current;
+      const logo = logoRef.current;
       const ice = iceRef.current;
-      if (!star.length || !ice.length) { animRef.current = requestAnimationFrame(draw); return; }
+      if (!logo.length || !ice.length) { frameRef.current = requestAnimationFrame(render); return; }
 
-      const pos = (time % CYCLE) / CYCLE;
+      const pos = (t % PHASE) / PHASE;
 
+      // Timeline: logo(idle) -> morph to ICE -> ICE(hold) -> morph to logo -> logo(idle)
+      // 0.00-0.20: logo idle with breathing
+      // 0.20-0.38: morph to ICE
+      // 0.38-0.62: ICE hold with subtle drift
+      // 0.62-0.80: morph back to logo
+      // 0.80-1.00: logo idle with breathing
       let morphT: number;
-      if (pos < 0.08) {
+      if (pos < 0.20) {
         morphT = 0;
-      } else if (pos < 0.22) {
-        morphT = ease((pos - 0.08) / 0.14);
-      } else if (pos < 0.48) {
-        morphT = 1;
+      } else if (pos < 0.38) {
+        morphT = ease((pos - 0.20) / 0.18);
       } else if (pos < 0.62) {
-        morphT = 1 - ease((pos - 0.48) / 0.14);
+        morphT = 1;
+      } else if (pos < 0.80) {
+        morphT = 1 - ease((pos - 0.62) / 0.18);
       } else {
         morphT = 0;
       }
 
-      const breathe = Math.sin(time * 0.8) * 0.015;
+      // breathing / rotation for logo state
+      const logoBreath = Math.sin(t * 0.6) * 0.012 * (1 - morphT);
+      // subtle rotation for logo
+      const logoRot = Math.sin(t * 0.15) * 0.04 * (1 - morphT);
+      const cosR = Math.cos(logoRot);
+      const sinR = Math.sin(logoRot);
+      const pivotX = w / 2;
+      const pivotY = h * 0.4;
 
-      for (let i = 0; i < LINE_COUNT; i++) {
-        const sway = (1 - Math.abs(morphT * 2 - 1)) * 0.3;
-        const gentleDrift = {
-          x: Math.sin(time * 0.3 + i * 2.1) * 8 * (1 - morphT * 0.7) + Math.sin(time * 0.15 + i) * sway * 15,
-          y: Math.cos(time * 0.25 + i * 1.7) * 6 * (1 - morphT * 0.7) + Math.cos(time * 0.12 + i) * sway * 12,
+      function rotatePoint(pt: Pt): Pt {
+        const dx = pt.x - pivotX;
+        const dy = pt.y - pivotY;
+        return {
+          x: pivotX + dx * cosR - dy * sinR + dx * logoBreath,
+          y: pivotY + dx * sinR + dy * cosR + dy * logoBreath,
+        };
+      }
+
+      for (let i = 0; i < N; i++) {
+        // micro drift for liveliness
+        const driftAmt = 1 - morphT * 0.8;
+        const dx = Math.sin(t * 0.35 + i * 2.3) * 4 * driftAmt;
+        const dy = Math.cos(t * 0.28 + i * 1.9) * 3 * driftAmt;
+
+        const base = lCv(logo[i], ice[i], morphT);
+
+        const cur: Curve = {
+          s: rotatePoint({ x: base.s.x + dx, y: base.s.y + dy }),
+          c1: rotatePoint({ x: base.c1.x - dx * 0.4, y: base.c1.y + dy * 0.5 }),
+          c2: rotatePoint({ x: base.c2.x + dx * 0.3, y: base.c2.y - dy * 0.3 }),
+          e: rotatePoint({ x: base.e.x - dx * 0.5, y: base.e.y + dy * 0.4 }),
         };
 
-        const starLine = star[i];
-        const iceLine = ice[i];
-        const base = lerpLn(starLine, iceLine, morphT);
-
-        const current: LineState = {
-          start: { x: base.start.x + gentleDrift.x, y: base.start.y + gentleDrift.y + base.start.y * breathe },
-          cp1: { x: base.cp1.x - gentleDrift.x * 0.5, y: base.cp1.y + gentleDrift.y * 0.6 + base.cp1.y * breathe },
-          cp2: { x: base.cp2.x + gentleDrift.x * 0.3, y: base.cp2.y - gentleDrift.y * 0.4 + base.cp2.y * breathe },
-          end: { x: base.end.x - gentleDrift.x * 0.7, y: base.end.y + gentleDrift.y * 0.5 + base.end.y * breathe },
-        };
-
-        const alpha = lerp(0.3, 0.55, Math.abs(morphT * 2 - 1) * 0.5 + 0.5);
+        // line style
+        const alpha = lerp(0.28, 0.52, morphT * 0.5 + 0.5 * Math.abs(Math.sin(t * 0.3 + i)));
         ctx.beginPath();
-        ctx.moveTo(current.start.x, current.start.y);
-        ctx.bezierCurveTo(current.cp1.x, current.cp1.y, current.cp2.x, current.cp2.y, current.end.x, current.end.y);
-        ctx.strokeStyle = `rgba(30, 30, 50, ${alpha})`;
-        ctx.lineWidth = 1.5;
+        ctx.moveTo(cur.s.x, cur.s.y);
+        ctx.bezierCurveTo(cur.c1.x, cur.c1.y, cur.c2.x, cur.c2.y, cur.e.x, cur.e.y);
+        ctx.strokeStyle = `rgba(26, 26, 46, ${alpha})`;
+        ctx.lineWidth = lerp(1.2, 1.6, morphT);
         ctx.stroke();
 
-        const c = colors[i] || "#1a1a2e";
+        // dots at endpoints
+        const isMain = i < 11;
+        const r1 = isMain ? lerp(4.5, 3.5, morphT) : lerp(3, 2.5, morphT);
+        const r2 = isMain ? lerp(4, 3, morphT) : lerp(2.5, 2, morphT);
+        const dotAlpha = lerp(0.6, 0.85, morphT);
+        const dotCol = isMain ? `rgba(26, 26, 46, ${dotAlpha})` : `rgba(120, 120, 140, ${dotAlpha})`;
+
         ctx.beginPath();
-        ctx.arc(current.start.x, current.start.y, dotR1[i] || 5, 0, Math.PI * 2);
-        ctx.fillStyle = c;
+        ctx.arc(cur.s.x, cur.s.y, r1, 0, Math.PI * 2);
+        ctx.fillStyle = dotCol;
         ctx.fill();
+
         ctx.beginPath();
-        ctx.arc(current.end.x, current.end.y, dotR2[i] || 4, 0, Math.PI * 2);
-        ctx.fillStyle = c;
+        ctx.arc(cur.e.x, cur.e.y, r2, 0, Math.PI * 2);
+        ctx.fillStyle = dotCol;
         ctx.fill();
       }
 
-      animRef.current = requestAnimationFrame(draw);
+      frameRef.current = requestAnimationFrame(render);
     };
-    draw();
+    render();
 
-    return () => { window.removeEventListener("resize", resize); cancelAnimationFrame(animRef.current); };
+    return () => { window.removeEventListener("resize", rebuild); cancelAnimationFrame(frameRef.current); };
   }, []);
 
-  return (
-    <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" aria-hidden="true" data-testid="canvas-animated-lines" />
-  );
+  return <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" aria-hidden="true" data-testid="canvas-animated-lines" />;
 }
 
 export default function LandingPage() {
@@ -208,16 +278,16 @@ export default function LandingPage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden" style={{
-      background: "linear-gradient(135deg, #f8d4e0 0%, #e8c8e8 25%, #d4b8e8 45%, #c8d8f0 65%, #b8e8e8 85%, #c8f0f0 100%)",
+      background: "linear-gradient(135deg, #f5cdd8 0%, #e4c0e4 20%, #d0b4e4 40%, #c0d0f0 60%, #b0e4e4 80%, #c0ece8 100%)",
     }}>
-      <AnimatedLines />
+      <AnimatedLogo />
 
       <nav className="fixed top-0 w-full z-50" data-testid="landing-nav">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-8 py-5">
-          <span className="text-sm font-medium tracking-wide text-[#1a1a2e]/70">
+          <span className="text-sm font-medium tracking-wide text-[#1a1a2e]/60">
             {t("app.subtitle", "Intelligent Command Executor")}
           </span>
-          <Button variant="outline" className="border-[#1a1a2e]/20 text-[#1a1a2e] bg-white/30 hover:bg-white/50" asChild data-testid="button-login">
+          <Button variant="outline" className="border-[#1a1a2e]/15 text-[#1a1a2e] bg-white/25 hover:bg-white/40 rounded-full" asChild data-testid="button-login">
             <a href="/api/login">
               {t("auth.login", "Sign In")}
               <ArrowRight className="w-4 h-4" />
@@ -228,15 +298,14 @@ export default function LandingPage() {
 
       <section className="relative z-10 flex flex-col min-h-screen px-6" data-testid="landing-hero">
         <div className="flex-1" />
-
-        <div className="text-center pb-16 sm:pb-24 space-y-5">
-          <p className="text-base sm:text-lg tracking-wide text-[#1a1a2e]/55 max-w-lg mx-auto font-light" data-testid="text-hero-tagline">
+        <div className="text-center pb-20 sm:pb-28 space-y-5">
+          <p className="text-sm sm:text-base tracking-[0.15em] uppercase text-[#1a1a2e]/45 max-w-md mx-auto font-light" data-testid="text-hero-tagline">
             {t("landing.tagline", "Does Everything. Anything. Anytime. Anywhere.")}
           </p>
           <div>
             <Button
               size="lg"
-              className="bg-[#1a1a2e] text-white hover:bg-[#2a2a3e] rounded-full px-8"
+              className="bg-[#1a1a2e] text-white hover:bg-[#2a2a3e] rounded-full px-10"
               asChild
               data-testid="button-get-started"
             >
@@ -250,13 +319,13 @@ export default function LandingPage() {
       </section>
 
       <footer className="absolute bottom-0 w-full z-10 py-4 px-8">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-end justify-between gap-4 text-xs text-[#1a1a2e]/35">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-end justify-between gap-4 text-[10px] text-[#1a1a2e]/30">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[#1a1a2e]/45 text-xs">Owned by Absolute</span>
+            <span className="text-[#1a1a2e]/40">Owned by Absolute</span>
             <span>
-              <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-[#1a1a2e]/70 transition-colors" data-testid="link-website">absoluteksa.com</a>
+              <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-[#1a1a2e]/60 transition-colors" data-testid="link-website">absoluteksa.com</a>
               {" | "}
-              <a href="mailto:office@absoluteksa.com" className="hover:text-[#1a1a2e]/70 transition-colors" data-testid="link-email">office@absoluteksa.com</a>
+              <a href="mailto:office@absoluteksa.com" className="hover:text-[#1a1a2e]/60 transition-colors" data-testid="link-email">office@absoluteksa.com</a>
             </span>
           </div>
           <span>{t("landing.allRights", "All rights reserved")} {new Date().getFullYear()}</span>
