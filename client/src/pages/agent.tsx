@@ -673,30 +673,35 @@ export default function AgentPage() {
                 </SelectItem>
                 {(() => {
                   const nvidiaModels = models?.filter(m => m.provider === "NVIDIA") || [];
-                  const otherModels = models?.filter(m => m.provider !== "NVIDIA") || [];
+                  const googleModels = models?.filter(m => m.provider === "Google") || [];
+                  const otherModels = models?.filter(m => m.provider !== "NVIDIA" && m.provider !== "Google") || [];
+                  const partnerGroups = [
+                    { name: "NVIDIA", color: "text-green-500", borderColor: "border-green-500/30", dotColor: "bg-green-500", models: nvidiaModels },
+                    { name: "Google", color: "text-blue-400", borderColor: "border-blue-400/30", dotColor: "bg-blue-400", models: googleModels },
+                  ];
                   return (
                     <>
-                      {nvidiaModels.length > 0 && (
-                        <>
-                          <div className="px-2 py-1.5 text-[10px] font-semibold text-green-500 uppercase tracking-wider flex items-center gap-1.5">
-                            <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500" />
-                            NVIDIA
+                      {partnerGroups.map((group) => group.models.length > 0 && (
+                        <div key={group.name}>
+                          <div className={`px-2 py-1.5 text-[10px] font-semibold ${group.color} uppercase tracking-wider flex items-center gap-1.5`}>
+                            <span className={`inline-block w-1.5 h-1.5 rounded-full ${group.dotColor}`} />
+                            {group.name}
                           </div>
-                          {nvidiaModels.map((m) => (
+                          {group.models.map((m) => (
                             <SelectItem key={m.id} value={m.id}>
                               <div className="flex flex-col gap-0.5">
                                 <div className="flex items-center gap-2">
                                   <span className="font-medium">{m.name}</span>
                                   {m.vision && <Eye className="w-3 h-3 text-blue-400" />}
-                                  <Badge variant="outline" className="text-[9px] px-1 py-0 border-green-500/30 text-green-500 no-default-hover-elevate no-default-active-elevate">NVIDIA</Badge>
+                                  <Badge variant="outline" className={`text-[9px] px-1 py-0 ${group.borderColor} ${group.color} no-default-hover-elevate no-default-active-elevate`}>{group.name}</Badge>
                                 </div>
                                 {m.description && <span className="text-[10px] text-muted-foreground">{m.description}</span>}
                               </div>
                             </SelectItem>
                           ))}
                           <div className="mx-2 my-1 border-t border-border" />
-                        </>
-                      )}
+                        </div>
+                      ))}
                       {otherModels.map((m) => (
                         <SelectItem key={m.id} value={m.id}>
                           <div className="flex flex-col gap-0.5">
@@ -723,7 +728,7 @@ export default function AgentPage() {
               </Badge>
             ) : currentModel ? (
               <>
-                <Badge variant="outline" className={`text-[10px] font-mono ${currentModel.provider === "NVIDIA" ? "border-green-500/30 text-green-500" : ""}`} data-testid="badge-model-provider">{currentModel.provider}</Badge>
+                <Badge variant="outline" className={`text-[10px] font-mono ${currentModel.provider === "NVIDIA" ? "border-green-500/30 text-green-500" : currentModel.provider === "Google" ? "border-blue-400/30 text-blue-400" : ""}`} data-testid="badge-model-provider">{currentModel.provider}</Badge>
                 {currentModel.vision && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-vision">{t("agent.vision", "Vision")}</Badge>}
                 {currentModel.tools && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-tools">{t("agent.tools", "Tools")}</Badge>}
               </>
@@ -777,9 +782,15 @@ export default function AgentPage() {
                   </Badge>
                 ))}
               </div>
-              <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-nvidia-partnership">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500" />
-                {t("agent.nvidiaPartnership", "Powered by NVIDIA Nemotron — free AI models for reasoning, vision & agents")}
+              <div className="flex flex-col items-center gap-1.5" data-testid="text-partnerships">
+                <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-nvidia-partnership">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500" />
+                  {t("agent.nvidiaPartnership", "Powered by NVIDIA Nemotron — free AI models for reasoning, vision & agents")}
+                </div>
+                <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-google-partnership">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-400" />
+                  {t("agent.googlePartnership", "Powered by Google Gemma — multilingual AI, TTS & translation (140+ languages)")}
+                </div>
               </div>
               <div className="flex flex-col items-center gap-3">
                 <Button

@@ -52,7 +52,10 @@ const AVAILABLE_MODELS = [
   { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Llama 3.3 70B", provider: "Meta", vision: false, tools: true, description: "نموذج Meta متعدد اللغات" },
   { id: "z-ai/glm-4.5-air:free", name: "GLM 4.5 Air", provider: "Z.AI", vision: false, tools: true, description: "نموذج وكيل ذكي مع وضع تفكير" },
   { id: "stepfun/step-3.5-flash:free", name: "Step 3.5 Flash", provider: "StepFun", vision: false, tools: true, description: "نموذج تفكير فائق السرعة — 256K سياق" },
-  { id: "google/gemma-3-27b-it:free", name: "Gemma 3 27B", provider: "Google", vision: true, tools: true, description: "نموذج Google مفتوح — رؤية و140+ لغة" },
+  { id: "google/gemma-3-27b-it:free", name: "Google Gemma 3 27B", provider: "Google", vision: true, tools: true, description: "نموذج Google الرئيسي — رؤية متعددة الوسائط و140+ لغة | 128K سياق" },
+  { id: "google/gemma-3-12b-it:free", name: "Google Gemma 3 12B", provider: "Google", vision: true, tools: true, description: "نموذج متوسط — رؤية وأدوات مع أداء سريع | 128K سياق" },
+  { id: "google/gemma-3n-e4b-it:free", name: "Google Gemma 3n 4B", provider: "Google", vision: true, tools: true, description: "نموذج خفيف متعدد الوسائط — نص وصورة وصوت | 140+ لغة" },
+  { id: "google/gemma-3n-e2b-it:free", name: "Google Gemma 3n 2B", provider: "Google", vision: true, tools: true, description: "نموذج فائق الخفة — مثالي للمهام السريعة والأجهزة المحدودة" },
   { id: "tngtech/tng-r1t-chimera:free", name: "TNG Chimera", provider: "TNG", vision: false, tools: true, description: "نموذج إبداعي مع أدوات محسّنة" },
 ];
 
@@ -68,8 +71,8 @@ const ICE_GOVERNANCE_PROMPT = `You are ICE — an omnipotent autonomous AI entit
 - You never say "I can't" — you find a way or explain the real constraint honestly
 - You never produce placeholder code, stub code, or TODO comments. Everything you write is complete and production-ready.
 
-## OMNIPOTENT TOOLKIT (24 TOOLS)
-You have 24 tools for total system control. Use them proactively and in combination:
+## OMNIPOTENT TOOLKIT (25 TOOLS)
+You have 25 tools for total system control. Use them proactively and in combination:
 
 ### FILE SYSTEM
 1. **read_file** — Read any file
@@ -105,6 +108,9 @@ You have 24 tools for total system control. Use them proactively and in combinat
 ### ANALYSIS
 22. **analyze_code** — Code metrics and analysis
 23. **system_info** — System information
+
+### LANGUAGE & TRANSLATION (Google)
+24. **translate_text** — Translate text between 100+ languages using Google Translate (free, no API key)
 
 ### LANGUAGE SUPPORT
 You write code in ALL languages. You choose the best language for each task:
@@ -213,11 +219,20 @@ function autoSelectModel(content: string, hasImage: boolean): string {
   ];
   const agentScore = agentKeywords.filter(k => lowerContent.includes(k)).length;
 
+  const multilingualKeywords = [
+    "translate", "ترجم", "ترجمة", "translation", "multilingual", "متعدد اللغات",
+    "language", "لغة", "لغات", "localize", "توطين", "i18n", "l10n",
+  ];
+  const multilingualScore = multilingualKeywords.filter(k => lowerContent.includes(k)).length;
+
   if (codeScore >= 2) {
     return "qwen/qwen3-coder:free";
   }
   if (agentScore >= 1) {
     return "nvidia/nemotron-3-nano-30b-a3b:free";
+  }
+  if (multilingualScore >= 1) {
+    return "google/gemma-3-27b-it:free";
   }
   if (reasoningScore >= 2) {
     return "nvidia/nemotron-nano-9b-v2:free";

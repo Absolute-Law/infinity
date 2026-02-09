@@ -456,6 +456,34 @@ export async function httpRequest(url: string, method: string = "GET", headers?:
   }
 }
 
+export async function translateText(text: string, targetLang: string, sourceLang: string = "auto"): Promise<ToolResult> {
+  try {
+    const sl = sourceLang === "auto" ? "auto" : sourceLang;
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(text)}`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    const response = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" },
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    if (!response.ok) {
+      return { tool: "translate_text", success: false, output: "", error: `Translation failed: HTTP ${response.status}` };
+    }
+    const data = await response.json();
+    const translated = (data[0] as any[])?.map((seg: any) => seg[0])?.join("") || "";
+    const detectedLang = data[2] || sourceLang;
+    return {
+      tool: "translate_text",
+      success: true,
+      output: translated,
+      metadata: { sourceLang: detectedLang, targetLang, originalLength: text.length, translatedLength: translated.length },
+    };
+  } catch (err: any) {
+    return { tool: "translate_text", success: false, output: "", error: err.message };
+  }
+}
+
 export async function runSql(query: string): Promise<ToolResult> {
   const lower = query.trim().toLowerCase().replace(/\s+/g, " ");
   const alwaysBlocked = ["drop database", "drop schema", "drop owned", "alter system", "create role", "create user", "grant ", "revoke "];
@@ -1144,6 +1172,22 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "translate_text",
+      description: "Translate text between languages using Google Translate. Supports 100+ languages. Auto-detects source language if not specified. Use ISO language codes (en, ar, fr, de, es, zh, ja, ko, ru, etc.).",
+      parameters: {
+        type: "object",
+        properties: {
+          text: { type: "string", description: "The text to translate" },
+          target_lang: { type: "string", description: "Target language code. Examples: 'en' (English), 'ar' (Arabic), 'fr' (French), 'de' (German), 'es' (Spanish), 'zh' (Chinese), 'ja' (Japanese), 'ko' (Korean), 'ru' (Russian)" },
+          source_lang: { type: "string", description: "Source language code (default: 'auto' for auto-detection)" },
+        },
+        required: ["text", "target_lang"],
+      },
+    },
+  },
 ];
 
 export interface OpenAIToolDef {
@@ -1207,6 +1251,8 @@ export async function executeTool(name: string, args: Record<string, any>, userI
       return fileInfo(args.path);
     case "find_files":
       return findFiles(args.pattern, args.directory || ".");
+    case "translate_text":
+      return translateText(args.text, args.target_lang, args.source_lang || "auto");
     default:
       return { tool: name, success: false, output: "", error: `Unknown tool: ${name}` };
   }

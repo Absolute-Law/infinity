@@ -83,7 +83,8 @@
     "taskComplete": "ICE completed your task",
     "notificationsOn": "Notifications enabled",
     "notificationsOff": "Enable notifications",
-    "nvidiaPartnership": "Powered by NVIDIA Nemotron — free AI models for reasoning, vision & agents"
+    "nvidiaPartnership": "Powered by NVIDIA Nemotron — free AI models for reasoning, vision & agents",
+    "googlePartnership": "Powered by Google Gemma — multilingual AI, TTS & translation (140+ languages)"
   },
   "dashboard": {
     "title": "Command Center",

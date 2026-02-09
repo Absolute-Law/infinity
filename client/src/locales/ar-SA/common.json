@@ -83,7 +83,8 @@
     "taskComplete": "أكمل ICE مهمتك",
     "notificationsOn": "الإشعارات مفعّلة",
     "notificationsOff": "تفعيل الإشعارات",
-    "nvidiaPartnership": "مدعوم بنماذج NVIDIA Nemotron — نماذج ذكاء اصطناعي مجانية للتفكير والرؤية والوكلاء"
+    "nvidiaPartnership": "مدعوم بنماذج NVIDIA Nemotron — نماذج ذكاء اصطناعي مجانية للتفكير والرؤية والوكلاء",
+    "googlePartnership": "مدعوم بنماذج Google Gemma — ذكاء اصطناعي متعدد اللغات وترجمة وتحويل نص لكلام (140+ لغة)"
   },
   "dashboard": {
     "title": "مركز القيادة",
