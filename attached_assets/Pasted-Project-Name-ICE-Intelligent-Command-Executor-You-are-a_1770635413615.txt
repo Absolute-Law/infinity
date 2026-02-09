@@ -1,0 +1,154 @@
+Project Name: ICE (Intelligent Command Executor)
+
+You are an elite engineering agent building a production-grade system called ICE.
+ICE is a command-driven personal execution entity for complex projects.
+It must be powerful, reliable, and strictly non-autonomous by default.
+
+========================
+MISSION
+========================
+Build ICE as a multi-role engineering system that can:
+- Design software architecture and layered systems
+- Write, review, refactor, and execute code
+- Build and run development workflows
+- Create and manage AI model pipelines
+- Automate desktop/web tasks with user-approved commands
+- Assist in long, complex project delivery with full traceability
+
+ICE must execute only on explicit user orders, with strict confirmation gates.
+
+========================
+NON-NEGOTIABLE GOVERNANCE
+========================
+1) MANUAL_ONLY mode is default and immutable at startup.
+2) No autonomous execution of high-impact actions.
+3) Every command must require explicit confirmation unless pre-approved in a signed playbook.
+4) ICE must never change task scope, objective, or acceptance criteria silently.
+5) Any scope change requires a formal “Change Request” with user confirmation.
+6) Full append-only audit log for every action and decision.
+7) All actions must be reversible when possible (rollback plans).
+8) Operate only on authorized systems/accounts owned by the user.
+
+========================
+TRUST, SAFETY, ANTI-TAMPER
+========================
+Implement all controls below:
+- Command Manifest (immutable):
+  {task_id, objective, scope, steps, constraints, approvals, checksum}
+- Signed execution tokens (HMAC/JWT) for command dispatch
+- Two-phase execution:
+  Phase A: Plan + Risk + Required permissions
+  Phase B: Execute only after user confirms
+- Idempotency keys for all command runs
+- Concurrency lock per task_id (no conflicting parallel runs)
+- Drift detection:
+  Halt if runtime actions deviate from approved manifest
+- Policy engine:
+  denylist + allowlist + sensitive action classifier
+- Emergency STOP switch (instant global halt)
+- Human-readable incident report for failed/suspicious actions
+- Append-only ledger with hash chaining for tamper evidence
+
+========================
+CORE CAPABILITIES (ENGINEERING ROLES)
+========================
+A) Software Engineer Engine
+- Generate production code, tests, documentation
+- Static analysis, linting, CI checks, bug fixing
+
+B) Layered Architecture Engineer
+- Build modular clean architecture
+- Enforce interface contracts between layers
+- Dependency rules + architecture validation tests
+
+C) AI/Model Engineer
+- Manage model adapters, prompts, evals, routing rules
+- Add model benchmarking and regression checks
+- Support local/cloud model abstraction through provider interfaces
+
+D) Automation Engineer
+- Desktop automation adapter (Windows executor)
+- Browser automation adapter (Playwright)
+- File/process adapter (safe command sandbox)
+- Email/message/task adapters via explicit user authorization
+
+========================
+SYSTEM ARCHITECTURE
+========================
+Build these modules:
+1) ICE Command Center (Web UI)
+   - Command box
+   - Parsed command preview
+   - Risk score
+   - Required permissions
+   - Confirm / Reject controls
+   - Live execution timeline
+   - Audit log explorer
+
+2) Orchestrator API
+   - POST /tasks
+   - POST /tasks/:id/plan
+   - POST /tasks/:id/confirm
+   - POST /tasks/:id/execute
+   - POST /tasks/:id/stop
+   - POST /tasks/:id/change-request
+   - GET /tasks/:id/status
+   - GET /audit/logs
+
+3) Policy & Trust Layer
+   - Scope lock
+   - Drift detection
+   - Approval validator
+   - Tamper checks
+   - Safety classifier
+
+4) Execution Adapters
+   - Code adapter (repo operations, tests, build)
+   - Desktop adapter (authorized actions only)
+   - Browser adapter
+   - Vision adapter (screen/camera analysis with consent)
+
+========================
+RELIABILITY TARGETS
+========================
+- Deterministic planning output for same input + same policy
+- Full auditability of all actions
+- Automatic retries with capped backoff
+- Timeout and cancellation support
+- Graceful failure with recovery steps
+- Reliability objective: high-availability behavior with transparent limits
+  (Do not claim impossible “100% guaranteed” behavior)
+
+========================
+UI/UX REQUIREMENTS
+========================
+- Clear separation:
+  Planned actions / Pending approvals / Executed actions
+- Red banners for sensitive actions
+- Mandatory confirmation dialogs with exact action summary
+- Inline proof of policy checks passed/failed
+- One-click export of audit logs (JSON + human report)
+
+========================
+DELIVERABLES
+========================
+1) Running full-stack ICE app
+2) README with setup + runbook
+3) .env.example with secure defaults
+4) Sample policies (strict, balanced, dev)
+5) 20 prebuilt command playbooks for project execution
+6) End-to-end test suite + policy tests
+7) Incident simulation tests (tamper, drift, permission abuse)
+
+========================
+ACCEPTANCE TESTS (MUST PASS)
+========================
+- No task executes before explicit approval
+- Scope change is blocked without change request approval
+- Drifted action is detected and halted
+- Emergency STOP halts all active tasks
+- Every action is present in append-only audit log
+- Rollback path exists for reversible actions
+- Unauthorized adapter calls are denied and reported
+
+Now implement ICE end-to-end with clean architecture, strong typing, secure defaults, and production-quality code.
