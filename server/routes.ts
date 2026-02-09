@@ -3,9 +3,10 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { db } from "./db";
 import type { TaskStep, RiskLevel } from "@shared/schema";
-import { actionLogs, auditLogs as auditLogsTable } from "@shared/schema";
+import { actionLogs, auditLogs as auditLogsTable, tasks, incidents, commandRuns, conversationSummaries, projectReports, scheduledTasks, customTools, memoryEntries } from "@shared/schema";
+import { users } from "@shared/models/auth";
 import { randomUUID, createHash, createHmac } from "crypto";
-import { sql, count, countDistinct } from "drizzle-orm";
+import { sql, count, countDistinct, eq, gte, and } from "drizzle-orm";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { setupAuth, registerAuthRoutes, isAuthenticated, isApproved } from "./replit_integrations/auth";
 
@@ -38,7 +39,10 @@ export async function registerRoutes(
       return next();
     }
     if (req.originalUrl.startsWith("/api/admin/")) {
-      return next();
+      return isAuthenticated(req, res, (err?: any) => {
+        if (err) return next(err);
+        next();
+      });
     }
     isAuthenticated(req, res, (err?: any) => {
       if (err) return next(err);
@@ -1437,6 +1441,135 @@ export async function registerRoutes(
   app.delete("/api/custom-tools/:id", async (req, res) => {
     await storage.deleteCustomTool(req.params.id);
     res.json({ message: "Custom tool deleted" });
+  });
+
+  app.get("/api/admin/stats", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      const { authStorage } = await import("./replit_integrations/auth/storage");
+      const adminUser = await authStorage.getUser(userId);
+      if (!adminUser || !adminUser.isAdmin) return res.status(403).json({ message: "Forbidden" });
+
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const recentThreshold = new Date(now.getTime() - 15 * 60 * 1000);
+
+      const [
+        allUsersResult,
+        totalTasksResult,
+        completedTasksResult,
+        failedTasksResult,
+        executingTasksResult,
+        pendingTasksResult,
+        totalIncidentsResult,
+        totalRunsResult,
+        successRunsResult,
+        totalProjectsResult,
+        promisingProjectsResult,
+        totalScheduledResult,
+        enabledScheduledResult,
+        totalPluginsResult,
+        enabledPluginsResult,
+        totalMemoriesResult,
+        totalSummariesResult,
+        todayTasksResult,
+        weekTasksResult,
+        totalAuditResult,
+        todayAuditResult,
+        totalActionLogsResult,
+      ] = await Promise.all([
+        db.select().from(users),
+        db.select({ c: count() }).from(tasks),
+        db.select({ c: count() }).from(tasks).where(eq(tasks.status, "completed")),
+        db.select({ c: count() }).from(tasks).where(eq(tasks.status, "failed")),
+        db.select({ c: count() }).from(tasks).where(eq(tasks.status, "executing")),
+        db.select({ c: count() }).from(tasks).where(eq(tasks.status, "pending")),
+        db.select({ c: count() }).from(incidents),
+        db.select({ c: count() }).from(commandRuns),
+        db.select({ c: count() }).from(commandRuns).where(eq(commandRuns.status, "SUCCESS")),
+        db.select({ c: count() }).from(projectReports),
+        db.select({ c: count() }).from(projectReports).where(eq(projectReports.isPromising, true)),
+        db.select({ c: count() }).from(scheduledTasks),
+        db.select({ c: count() }).from(scheduledTasks).where(eq(scheduledTasks.enabled, true)),
+        db.select({ c: count() }).from(customTools),
+        db.select({ c: count() }).from(customTools).where(eq(customTools.enabled, true)),
+        db.select({ c: count() }).from(memoryEntries),
+        db.select({ c: count() }).from(conversationSummaries),
+        db.select({ c: count() }).from(tasks).where(gte(tasks.createdAt, today)),
+        db.select({ c: count() }).from(tasks).where(gte(tasks.createdAt, weekAgo)),
+        db.select({ c: count() }).from(auditLogsTable),
+        db.select({ c: count() }).from(auditLogsTable).where(gte(auditLogsTable.createdAt, today)),
+        db.select({ c: count() }).from(actionLogs),
+      ]);
+
+      const allUsers = allUsersResult;
+      const onlineUsers = allUsers.filter(u => u.lastLoginAt && new Date(u.lastLoginAt) >= recentThreshold).length;
+      const approvedCount = allUsers.filter(u => u.status === "approved").length;
+      const pendingUsersCount = allUsers.filter(u => u.status === "pending").length;
+      const rejectedCount = allUsers.filter(u => u.status === "rejected").length;
+
+      const totalLogins = allUsers.reduce((sum, u) => sum + (u.loginCount || 0), 0);
+
+      const countries: Record<string, number> = {};
+      allUsers.forEach(u => {
+        if (u.country) countries[u.country] = (countries[u.country] || 0) + 1;
+      });
+
+      res.json({
+        users: {
+          total: allUsers.length,
+          online: onlineUsers,
+          approved: approvedCount,
+          pending: pendingUsersCount,
+          rejected: rejectedCount,
+          totalLogins,
+          countries,
+        },
+        tasks: {
+          total: totalTasksResult[0]?.c || 0,
+          completed: completedTasksResult[0]?.c || 0,
+          failed: failedTasksResult[0]?.c || 0,
+          executing: executingTasksResult[0]?.c || 0,
+          pending: pendingTasksResult[0]?.c || 0,
+          today: todayTasksResult[0]?.c || 0,
+          thisWeek: weekTasksResult[0]?.c || 0,
+        },
+        incidents: {
+          total: totalIncidentsResult[0]?.c || 0,
+        },
+        runs: {
+          total: totalRunsResult[0]?.c || 0,
+          success: successRunsResult[0]?.c || 0,
+          successRate: totalRunsResult[0]?.c ? Math.round(((successRunsResult[0]?.c || 0) / totalRunsResult[0].c) * 100) : 0,
+        },
+        projects: {
+          total: totalProjectsResult[0]?.c || 0,
+          promising: promisingProjectsResult[0]?.c || 0,
+        },
+        scheduled: {
+          total: totalScheduledResult[0]?.c || 0,
+          enabled: enabledScheduledResult[0]?.c || 0,
+        },
+        plugins: {
+          total: totalPluginsResult[0]?.c || 0,
+          enabled: enabledPluginsResult[0]?.c || 0,
+        },
+        memory: {
+          entries: totalMemoriesResult[0]?.c || 0,
+          summaries: totalSummariesResult[0]?.c || 0,
+        },
+        audit: {
+          total: totalAuditResult[0]?.c || 0,
+          today: todayAuditResult[0]?.c || 0,
+          actionLogs: totalActionLogsResult[0]?.c || 0,
+        },
+      });
+    } catch (error) {
+      console.error("Error fetching admin stats:", error);
+      res.status(500).json({ message: "Failed to fetch admin stats" });
+    }
   });
 
   return httpServer;
