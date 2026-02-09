@@ -37,9 +37,9 @@ function getICE(cx: number, cy: number, sc: number): Curve[] {
     straight(p(iX, y - H), p(iX, y + H)),
     straight(p(iX - u * 0.25, y - H), p(iX + u * 0.25, y - H)),
 
-    // C letter (2 proper arcs)
-    { s: p(cX + u * 0.55, y - H), c1: p(cX - u * 0.55, y - H), c2: p(cX - u * 0.55, y), e: p(cX - u * 0.2, y) },
-    { s: p(cX - u * 0.2, y), c1: p(cX - u * 0.55, y), c2: p(cX - u * 0.55, y + H), e: p(cX + u * 0.55, y + H) },
+    // C letter (2 curves forming one continuous open arc)
+    { s: p(cX + u * 0.55, y - H), c1: p(cX - u * 0.15, y - H * 1.05), c2: p(cX - u * 0.55, y - H * 0.45), e: p(cX - u * 0.55, y) },
+    { s: p(cX - u * 0.55, y), c1: p(cX - u * 0.55, y + H * 0.45), c2: p(cX - u * 0.15, y + H * 1.05), e: p(cX + u * 0.55, y + H) },
 
     // E letter (4 straight lines: stem + 3 horizontals)
     straight(p(eX - u * 0.25, y - H), p(eX - u * 0.25, y + H)),
@@ -65,34 +65,41 @@ function getICE(cx: number, cy: number, sc: number): Curve[] {
 
 function getLogo(cx: number, cy: number, sc: number): Curve[] {
   const r1 = sc * 0.95;
-  const r2 = r1 * 0.45;
+  const r2 = r1 * 0.58;
+  const r3 = r1 * 0.28;
 
-  const outer: Pt[] = [];
-  const inner: Pt[] = [];
-  for (let i = 0; i < 6; i++) {
-    const a = (Math.PI * 2 * i) / 6 - Math.PI / 2;
-    outer.push(p(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1));
-    inner.push(p(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2));
-  }
+  const ring = (r: number, offset: number = 0): Pt[] => {
+    const pts: Pt[] = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI * 2 * i) / 6 - Math.PI / 2 + offset;
+      pts.push(p(cx + Math.cos(a) * r, cy + Math.sin(a) * r));
+    }
+    return pts;
+  };
 
-  const c = p(cx, cy);
+  const outer = ring(r1);
+  const mid = ring(r2, Math.PI / 6);
+  const inner = ring(r3);
+
   const straight = (a: Pt, b: Pt): Curve => ({
-    s: a,
+    s: a, e: b,
     c1: p(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
     c2: p(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
-    e: b,
   });
 
   const curves: Curve[] = [];
 
-  for (let i = 0; i < 6; i++) {
-    curves.push(straight(c, outer[i]));
-  }
-
+  // outer hexagon edges (6)
   for (let i = 0; i < 6; i++) {
     curves.push(straight(outer[i], outer[(i + 1) % 6]));
   }
 
+  // spokes: outer vertices to offset mid-ring nodes (6) — neural network style
+  for (let i = 0; i < 6; i++) {
+    curves.push(straight(outer[i], mid[i]));
+  }
+
+  // inner star: connect inner nodes skipping one (6) — Star of David pattern
   for (let i = 0; i < 6; i++) {
     curves.push(straight(inner[i], inner[(i + 2) % 6]));
   }
