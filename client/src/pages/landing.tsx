@@ -252,36 +252,20 @@ function AnimatedLogo() {
         };
 
         const isStructure = i < 13;
-
-        const netR = 10, netG = 10, netB = 10;
-        const codeR = 0, codeG = 200, codeB = 100;
-
-        const r = Math.round(lerp(netR, codeR, morphT));
-        const g = Math.round(lerp(netG, codeG, morphT));
-        const b = Math.round(lerp(netB, codeB, morphT));
-
-        const alphaMain = isStructure ? lerp(0.85, 1.0, morphT) : lerp(0.5, 0.7, morphT);
-        const alpha = alphaMain + 0.03 * Math.sin(t * 0.25 + i);
+        const a = isStructure ? lerp(0.3, 0.65, morphT) : lerp(0.18, 0.35, morphT);
+        const alpha = a + 0.04 * Math.sin(t * 0.25 + i);
 
         ctx.beginPath();
         ctx.moveTo(cur.s.x, cur.s.y);
         ctx.bezierCurveTo(cur.c1.x, cur.c1.y, cur.c2.x, cur.c2.y, cur.e.x, cur.e.y);
-        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
-        ctx.lineWidth = isStructure ? lerp(2.0, 2.8, morphT) : lerp(1.2, 1.6, morphT);
+        ctx.strokeStyle = `rgba(26, 26, 46, ${alpha})`;
+        ctx.lineWidth = isStructure ? lerp(1.3, 2.0, morphT) : lerp(0.9, 1.2, morphT);
         ctx.stroke();
 
-        if (morphT > 0.3 && isStructure) {
-          ctx.shadowColor = `rgba(0, 220, 120, ${morphT * 0.4})`;
-          ctx.shadowBlur = morphT * 8;
-          ctx.stroke();
-          ctx.shadowColor = "transparent";
-          ctx.shadowBlur = 0;
-        }
-
-        const r1 = isStructure ? lerp(5.5, 4, morphT) : lerp(3.5, 2.5, morphT);
-        const r2 = isStructure ? lerp(5, 3.5, morphT) : lerp(3, 2, morphT);
-        const dAlpha = isStructure ? lerp(0.8, 1.0, morphT) : lerp(0.5, 0.65, morphT);
-        const dCol = `rgba(${r}, ${g}, ${b}, ${dAlpha})`;
+        const r1 = isStructure ? lerp(5, 3.5, morphT) : lerp(3, 2, morphT);
+        const r2 = isStructure ? lerp(4.5, 3, morphT) : lerp(2.5, 1.8, morphT);
+        const dAlpha = isStructure ? lerp(0.55, 0.85, morphT) : lerp(0.35, 0.5, morphT);
+        const dCol = isStructure ? `rgba(26, 26, 46, ${dAlpha})` : `rgba(100, 100, 120, ${dAlpha})`;
 
         ctx.beginPath();
         ctx.arc(cur.s.x, cur.s.y, r1, 0, Math.PI * 2);
