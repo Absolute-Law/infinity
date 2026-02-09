@@ -27,7 +27,9 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
 - **Authentication & Admin Approval**: Uses Replit Auth (OpenID Connect). The first user is admin; subsequent users require admin approval via a generated code. Global middleware enforces authentication and approval on most API routes.
 - **Persistent Memory System**: Automatically summarizes conversations exceeding 30 messages using an LLM. Action logs record all tool executions. Summaries and action logs are injected into the AI's system prompt for enhanced context.
 - **ICE Entity (Proactive AI)**: Manages camera stream, continuous speech recognition, and Google TTS. An overlay provides a draggable floating panel with live camera, mic/speaker status, and voice bars. It activates on the first conversation with a proactive greeting.
-- **Landing Page Animation**: Features a star shape morphing into "ICE" text using bezier curves with a pastel gradient background, inspired by Datalands aesthetics.
+- **Landing Page Animation**: Features a hexagonal shape morphing into "ICE" text using bezier curves with deep blue gradient background, per-point drift animation (2.5px), and shimmering gradient effect.
+- **Admin Dashboard**: Comprehensive 3-tab dashboard (Overview/Users/System) with 25+ stat cards, real-time metrics (15s refresh), progress bars, user management with approve/reject/code-copy actions. API endpoint queries 20+ tables concurrently.
+- **Comprehensive Report**: Full project documentation saved in `ICE_PROJECT_REPORT.md`.
 
 ## External Dependencies
 - **LLMs**: 20 free models from DeepSeek, OpenAI, Qwen, NVIDIA (Nemotron 30B MoE, 12B VL, 9B Reasoning), Google (Gemma 27B, 12B, 3n 4B, 3n 2B), Arcee, Meta, StepFun, TNG, Z.AI (accessed via OpenRouter). Auto-select routes agentic tasks to NVIDIA Nemotron 30B, reasoning to Nemotron 9B, vision to Nemotron 12B VL, multilingual to Google Gemma 27B, coding to Qwen3 Coder.
