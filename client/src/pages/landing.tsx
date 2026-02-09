@@ -5,13 +5,16 @@ import { WidgetAvatar } from "@/components/widget-avatar";
 import {
   Terminal,
   Shield,
-  Brain,
-  Zap,
+  Sparkles,
   Globe,
   Lock,
   ArrowRight,
+  Cpu,
+  Eye,
+  FileCode,
+  Search,
+  Activity,
 } from "lucide-react";
-import heroImage from "@assets/hero-ice.png";
 
 export default function LandingPage() {
   const { t } = useTranslation();
@@ -38,49 +41,66 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      <section className="pt-24 pb-16 px-6" data-testid="landing-hero">
-        <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
-          <div className="space-y-6">
-            <h1 className="text-4xl lg:text-5xl font-serif font-bold leading-tight" data-testid="text-hero-title">
-              {t("landing.heroTitle", "Your Autonomous AI Command Center")}
-            </h1>
-            <p className="text-lg text-muted-foreground leading-relaxed max-w-lg">
-              {t("landing.heroDesc", "ICE is an intelligent execution system with full tool access. Give it commands in Arabic or English and watch it plan, execute, and verify — all with safety controls and audit trails.")}
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Button size="lg" asChild data-testid="button-get-started">
-                <a href="/api/login">
-                  {t("landing.getStarted", "Get Started")}
-                  <ArrowRight className="w-4 h-4" />
-                </a>
-              </Button>
-            </div>
-            <div className="flex flex-wrap gap-4 pt-2 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-primary" />
-                {t("landing.secure", "Secure & Private")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-primary" />
-                {t("landing.bilingual", "Arabic & English")}
-              </span>
-            </div>
+      <section className="pt-28 pb-20 px-6" data-testid="landing-hero">
+        <div className="max-w-4xl mx-auto text-center space-y-8">
+          <div className="flex justify-center">
+            <WidgetAvatar state="processing" size={80} />
           </div>
 
-          <div className="relative">
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10 rounded-xl" />
-            <img
-              src={heroImage}
-              alt="ICE Command Center"
-              className="rounded-xl shadow-2xl ring-1 ring-border transition-transform duration-500 hover:scale-[1.02] w-full"
-              data-testid="img-hero"
-            />
+          <div className="space-y-4">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold leading-tight tracking-tight" data-testid="text-hero-title">
+              {t("landing.heroTitle", "Your Autonomous AI Command Center")}
+            </h1>
+            <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
+              {t("landing.heroDesc", "ICE is an intelligent execution system with full tool access. Give it commands in Arabic or English and watch it plan, execute, and verify — all with safety controls and audit trails.")}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button size="lg" asChild data-testid="button-get-started">
+              <a href="/api/login">
+                {t("landing.getStarted", "Get Started")}
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-6 pt-2 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 text-primary" />
+              {t("landing.secure", "Secure & Private")}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 text-primary" />
+              {t("landing.bilingual", "Arabic & English")}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5 text-primary" />
+              {t("landing.realtime", "Real-time Execution")}
+            </span>
+          </div>
+
+          <div className="pt-8 grid grid-cols-5 gap-3 max-w-md mx-auto">
+            {[
+              { icon: Terminal, label: "Shell" },
+              { icon: FileCode, label: "Code" },
+              { icon: Search, label: "Search" },
+              { icon: Eye, label: "Vision" },
+              { icon: Cpu, label: "System" },
+            ].map((tool) => (
+              <div key={tool.label} className="flex flex-col items-center gap-1.5 group" data-testid={`tool-badge-${tool.label.toLowerCase()}`}>
+                <div className="w-11 h-11 rounded-md bg-muted flex items-center justify-center transition-colors group-hover:bg-primary/10">
+                  <tool.icon className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                </div>
+                <span className="text-[10px] text-muted-foreground font-medium">{tool.label}</span>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="py-16 px-6" data-testid="landing-features">
-        <div className="max-w-6xl mx-auto">
+      <section className="py-16 px-6 border-t" data-testid="landing-features">
+        <div className="max-w-5xl mx-auto">
           <h2 className="text-2xl font-serif font-bold text-center mb-10">
             {t("landing.featuresTitle", "Built for Power Users")}
           </h2>
@@ -109,7 +129,7 @@ export default function LandingPage() {
             </Card>
             <Card className="p-6 space-y-3">
               <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center">
-                <Brain className="w-5 h-5 text-primary" />
+                <Sparkles className="w-5 h-5 text-primary" />
               </div>
               <h3 className="font-semibold">
                 {t("landing.feature3Title", "Auto Model Selection")}
