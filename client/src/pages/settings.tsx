@@ -14,6 +14,9 @@ interface VoiceOption {
   id: string;
   name: string;
   gender: string;
+  pitch?: number;
+  rate?: number;
+  style?: string;
 }
 
 interface IceSettings {
@@ -101,18 +104,66 @@ export default function Settings() {
     const testText = isArabic
       ? "مرحباً، أنا آيس، كيانك الذكي. أنا جاهز لخدمتك."
       : "Hello, I am ICE, your intelligent entity. I am ready to serve you.";
-    const gender = settings.voiceGender;
 
-    const params = new URLSearchParams({
-      text: testText,
-      lang,
-      gender,
-    });
+    const selectedVoiceDef = settings.voiceId
+      ? availableVoices.find(v => v.id === settings.voiceId)
+      : undefined;
 
-    if (settings.voiceId) {
-      params.set("voice", settings.voiceId);
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+
+      const trySpeak = () => {
+        const utterance = new SpeechSynthesisUtterance(testText);
+        utterance.lang = lang;
+        utterance.volume = 1.0;
+
+        const pitch = selectedVoiceDef?.pitch ?? (settings.voiceGender === "male" ? 0.85 : 1.1);
+        const rate = selectedVoiceDef?.rate ?? 1.0;
+        utterance.pitch = pitch;
+        utterance.rate = rate;
+
+        const browserVoices = window.speechSynthesis.getVoices();
+        const langPrefix = lang.split("-")[0];
+        const matchingVoices = browserVoices.filter(v => v.lang.startsWith(langPrefix));
+
+        if (matchingVoices.length > 0) {
+          if (isArabic) {
+            const saVoices = matchingVoices.filter(v => v.lang.toLowerCase() === "ar-sa");
+            utterance.voice = saVoices.length > 0 ? saVoices[0] : matchingVoices[0];
+          } else {
+            utterance.voice = matchingVoices[0];
+          }
+        }
+
+        utterance.onerror = () => {
+          fallbackToServerTTS(testText, lang, settings.voiceId);
+        };
+
+        window.speechSynthesis.speak(utterance);
+      };
+
+      const browserVoices = window.speechSynthesis.getVoices();
+      if (browserVoices.length === 0) {
+        window.speechSynthesis.onvoiceschanged = () => {
+          window.speechSynthesis.onvoiceschanged = null;
+          trySpeak();
+        };
+        setTimeout(() => {
+          if (window.speechSynthesis.getVoices().length === 0) {
+            fallbackToServerTTS(testText, lang, settings.voiceId);
+          }
+        }, 2000);
+      } else {
+        trySpeak();
+      }
+    } else {
+      fallbackToServerTTS(testText, lang, settings.voiceId);
     }
+  }
 
+  function fallbackToServerTTS(text: string, lang: string, voiceId: string) {
+    const params = new URLSearchParams({ text, lang });
+    if (voiceId) params.set("voice", voiceId);
     const audio = new Audio(`/api/tts?${params.toString()}`);
     audio.play().catch(() => {
       toast({ title: t("common.error"), description: "TTS failed", variant: "destructive" });
@@ -243,7 +294,7 @@ export default function Settings() {
                   </SelectItem>
                   {availableVoices.map((v) => (
                     <SelectItem key={v.id} value={v.id} data-testid={`select-voice-${v.id}`}>
-                      {v.name} ({v.gender === "male" ? t("settings.voice.male", "Male") : t("settings.voice.female", "Female")})
+                      {v.name} - {v.style || (v.gender === "male" ? t("settings.voice.male", "Male") : t("settings.voice.female", "Female"))}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -252,7 +303,7 @@ export default function Settings() {
           )}
 
           <div className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground" data-testid="text-voice-engine">
-            {t("settings.voice.engineInfo", "Powered by Google TTS - free, natural voice synthesis")}
+            {t("settings.voice.engineInfo", "Powered by Web Speech API + Google TTS - 24 Arabic voices (12 male, 12 female) and 16 English voices with unique pitch and speed")}
           </div>
 
           <Button variant="outline" onClick={handleTestVoice} className="w-full gap-2" data-testid="button-test-voice">

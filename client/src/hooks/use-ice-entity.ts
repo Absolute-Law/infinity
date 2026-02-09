@@ -92,6 +92,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
   const [isTtsEnabled, setIsTtsEnabled] = useState(() => getVoiceSettings().ttsEnabled);
   const [availableVoices, setAvailableVoices] = useState<VoiceInfo[]>([]);
   const [selectedVoiceId, setSelectedVoiceIdState] = useState(() => getVoiceSettings().voiceId);
+  const voiceDefsRef = useRef<Record<string, { pitch: number; rate: number }>>({});
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -105,6 +106,23 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
   useEffect(() => {
     onVoiceInputRef.current = onVoiceInput;
   }, [onVoiceInput]);
+
+  useEffect(() => {
+    fetch("/api/tts/voices")
+      .then(r => r.json())
+      .then((data: Record<string, { id: string; pitch?: number; rate?: number }[]>) => {
+        const defs: Record<string, { pitch: number; rate: number }> = {};
+        for (const voices of Object.values(data)) {
+          for (const v of voices) {
+            if (v.pitch !== undefined && v.rate !== undefined) {
+              defs[v.id] = { pitch: v.pitch, rate: v.rate };
+            }
+          }
+        }
+        voiceDefsRef.current = defs;
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!("speechSynthesis" in window)) return;
@@ -327,11 +345,13 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     const userVoiceId = selectedVoiceId || getVoiceSettings().voiceId;
 
     if (userVoiceId) {
-      const [vName, vLang] = userVoiceId.split("|");
-      const exact = voices.find((v) => v.name === vName && v.lang === vLang);
-      if (exact) {
-        utterance.voice = exact;
-        console.log(`[ICE TTS] Using user-selected voice: "${exact.name}" (${exact.lang})`);
+      if (userVoiceId.includes("|")) {
+        const [vName, vLang] = userVoiceId.split("|");
+        const exact = voices.find((v) => v.name === vName && v.lang === vLang);
+        if (exact) {
+          utterance.voice = exact;
+          console.log(`[ICE TTS] Using browser voice: "${exact.name}" (${exact.lang})`);
+        }
       }
     }
 
@@ -382,11 +402,19 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       }
     }
 
-    const selectedName = utterance.voice?.name?.toLowerCase() || "";
-    const isPremium = /wavenet|neural|natural|premium|enhanced|studio|google|hala|samantha|daniel|karen/i.test(selectedName);
-    const isSaudi = /hala|saudi|ar-sa/i.test(selectedName + utterance.voice?.lang);
-    utterance.rate = isSaudi ? 1.05 : (isPremium ? 1.05 : 1.1);
-    utterance.pitch = gender === "male" ? 0.9 : (isPremium ? 1.0 : 1.05);
+    const userVoiceIdForDef = userVoiceId || getVoiceSettings().voiceId;
+    const voiceDef = userVoiceIdForDef ? voiceDefsRef.current[userVoiceIdForDef] : undefined;
+
+    if (voiceDef) {
+      utterance.pitch = voiceDef.pitch;
+      utterance.rate = voiceDef.rate;
+    } else {
+      const selectedName = utterance.voice?.name?.toLowerCase() || "";
+      const isPremium = /wavenet|neural|natural|premium|enhanced|studio|google|hala|samantha|daniel|karen/i.test(selectedName);
+      const isSaudi = /hala|saudi|ar-sa/i.test(selectedName + utterance.voice?.lang);
+      utterance.rate = isSaudi ? 1.05 : (isPremium ? 1.05 : 1.1);
+      utterance.pitch = gender === "male" ? 0.9 : (isPremium ? 1.0 : 1.05);
+    }
 
     speakingRef.current = true;
 

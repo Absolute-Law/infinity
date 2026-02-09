@@ -406,7 +406,7 @@
       "testVoice": "Test Voice",
       "neuralVoice": "Voice",
       "autoSelect": "Auto-select",
-      "engineInfo": "Powered by Google TTS - free, natural voice synthesis"
+      "engineInfo": "Powered by Web Speech API + Google TTS - 24 Arabic voices (12 male, 12 female) and 16 English voices with unique pitch and speed"
     },
     "governance": {
       "title": "Governance Settings",
