@@ -18,7 +18,12 @@ import {
   Ear,
   MessageSquare,
   Send,
+  AudioLines,
+  Check,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface Pt { x: number; y: number; }
 interface Curve { s: Pt; c1: Pt; c2: Pt; e: Pt; }
@@ -274,6 +279,9 @@ interface IceEntityOverlayProps {
   currentRound?: number;
   maxRounds?: number;
   completedSteps?: number;
+  availableVoices?: { name: string; lang: string; id: string }[];
+  selectedVoiceId?: string;
+  onSelectVoice?: (id: string) => void;
 }
 
 export function IceEntityOverlay({
@@ -294,9 +302,13 @@ export function IceEntityOverlay({
   currentRound = 0,
   maxRounds = 15,
   completedSteps = 0,
+  availableVoices = [],
+  selectedVoiceId = "",
+  onSelectVoice,
 }: IceEntityOverlayProps) {
   const { t } = useTranslation();
   const [isMinimized, setIsMinimized] = useState(false);
+  const [showVoiceSelector, setShowVoiceSelector] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
   const [position, setPosition] = useState({ x: -1, y: -1 });
   const dragRef = useRef<HTMLDivElement>(null);
@@ -552,6 +564,58 @@ export function IceEntityOverlay({
         </div>
       )}
 
+      {showVoiceSelector && availableVoices.length > 0 && (
+        <div className="border-t border-border">
+          <div className="flex items-center justify-between px-3 py-1.5 bg-muted/30">
+            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              {t("entity.voiceModels", "Voice Models")} ({availableVoices.length})
+            </span>
+            <Button size="icon" variant="ghost" onClick={() => setShowVoiceSelector(false)} data-testid="button-close-voices">
+              <ChevronDown className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+          <ScrollArea className="max-h-40">
+            <div className="px-2 py-1 space-y-0.5">
+              <button
+                className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-[11px] text-start hover-elevate ${!selectedVoiceId ? "bg-primary/10 text-primary" : ""}`}
+                onClick={() => onSelectVoice?.("")}
+                data-testid="voice-option-auto"
+              >
+                {!selectedVoiceId && <Check className="w-3 h-3 text-primary shrink-0" />}
+                {selectedVoiceId && <div className="w-3 h-3 shrink-0" />}
+                <div className="flex-1 min-w-0">
+                  <span className="font-medium">{t("entity.autoVoice", "Auto Select")}</span>
+                </div>
+              </button>
+              {availableVoices.map((voice) => {
+                const isSelected = selectedVoiceId === voice.id;
+                const isArabic = voice.lang.startsWith("ar");
+                const isSaudi = voice.lang.toLowerCase() === "ar-sa";
+                return (
+                  <button
+                    key={voice.id}
+                    className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-[11px] text-start hover-elevate ${isSelected ? "bg-primary/10 text-primary" : ""}`}
+                    onClick={() => onSelectVoice?.(voice.id)}
+                    data-testid={`voice-option-${voice.name.replace(/\s+/g, "-").toLowerCase()}`}
+                  >
+                    {isSelected && <Check className="w-3 h-3 text-primary shrink-0" />}
+                    {!isSelected && <div className="w-3 h-3 shrink-0" />}
+                    <div className="flex-1 min-w-0 truncate">
+                      <span className="font-medium">{voice.name.replace(/Microsoft |Google |Apple /g, "")}</span>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {isSaudi && <Badge variant="default" className="text-[8px] px-1 py-0">SA</Badge>}
+                      {isArabic && !isSaudi && <Badge variant="outline" className="text-[8px] px-1 py-0">AR</Badge>}
+                      {!isArabic && <Badge variant="outline" className="text-[8px] px-1 py-0">EN</Badge>}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </ScrollArea>
+        </div>
+      )}
+
       <div className="flex items-center justify-center gap-1 px-3 py-2 border-t border-border">
         <Button
           size="icon"
@@ -576,6 +640,14 @@ export function IceEntityOverlay({
           data-testid="button-entity-speaker"
         >
           {isTtsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+        </Button>
+        <Button
+          size="icon"
+          variant={showVoiceSelector ? "default" : "ghost"}
+          onClick={() => setShowVoiceSelector(!showVoiceSelector)}
+          data-testid="button-entity-voice-selector"
+        >
+          <AudioLines className="w-4 h-4" />
         </Button>
       </div>
 

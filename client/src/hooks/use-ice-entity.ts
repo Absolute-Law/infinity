@@ -7,6 +7,12 @@ interface UseIceEntityOptions {
   voiceGender?: "male" | "female";
 }
 
+export interface VoiceInfo {
+  name: string;
+  lang: string;
+  id: string;
+}
+
 interface UseIceEntityReturn {
   cameraStream: MediaStream | null;
   isCameraOn: boolean;
@@ -15,6 +21,9 @@ interface UseIceEntityReturn {
   isListening: boolean;
   isTtsEnabled: boolean;
   currentTranscript: string;
+  availableVoices: VoiceInfo[];
+  selectedVoiceId: string;
+  setSelectedVoiceId: (id: string) => void;
   startCamera: () => Promise<void>;
   stopCamera: () => void;
   startMic: () => void;
@@ -81,6 +90,8 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
   const [currentTranscript, setCurrentTranscript] = useState("");
   const [permissionsGranted, setPermissionsGranted] = useState(false);
   const [isTtsEnabled, setIsTtsEnabled] = useState(() => getVoiceSettings().ttsEnabled);
+  const [availableVoices, setAvailableVoices] = useState<VoiceInfo[]>([]);
+  const [selectedVoiceId, setSelectedVoiceIdState] = useState(() => getVoiceSettings().voiceId);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -107,6 +118,18 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
         if (saVoices.length > 0) console.log("[ICE TTS] Saudi voices:", saVoices.map((v) => `${v.name} (${v.lang})`));
         if (arVoices.length > 0) console.log("[ICE TTS] All Arabic voices:", arVoices.map((v) => `${v.name} (${v.lang})`));
         if (enVoices.length > 0) console.log("[ICE TTS] Top English voices:", enVoices.slice(0, 10).map((v) => `${v.name} (${v.lang})`));
+
+        const relevant = voices.filter((v) => v.lang.startsWith("ar") || v.lang.startsWith("en"));
+        const voiceInfos: VoiceInfo[] = relevant.map((v) => ({
+          name: v.name,
+          lang: v.lang,
+          id: `${v.name}|${v.lang}`,
+        }));
+        setAvailableVoices(voiceInfos);
+        const savedId = getVoiceSettings().voiceId;
+        if (savedId && !voiceInfos.find((v) => v.id === savedId)) {
+          setSelectedVoiceIdState("");
+        }
       }
     };
     loadVoices();
@@ -259,6 +282,16 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     } catch {}
   }, [isTtsEnabled]);
 
+  const setSelectedVoiceId = useCallback((id: string) => {
+    setSelectedVoiceIdState(id);
+    try {
+      const stored = localStorage.getItem("ice-settings");
+      const settings = stored ? JSON.parse(stored) : {};
+      settings.voiceId = id;
+      localStorage.setItem("ice-settings", JSON.stringify(settings));
+    } catch {}
+  }, []);
+
   const stopSpeaking = useCallback(() => {
     speakingRef.current = false;
     if (audioRef.current) {
@@ -291,50 +324,62 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     const voices = window.speechSynthesis.getVoices();
     const langPrefix = currentLang.split("-")[0];
     const isArabic = langPrefix === "ar";
+    const userVoiceId = selectedVoiceId || getVoiceSettings().voiceId;
 
-    const scoreVoice = (v: SpeechSynthesisVoice): number => {
-      if (!v.lang.startsWith(langPrefix)) return -1;
-      let score = 0;
-      const name = v.name.toLowerCase();
-      const vLang = v.lang.toLowerCase();
-
-      if (/wavenet|neural|natural|premium|enhanced|studio/i.test(name)) score += 100;
-      if (/microsoft.*online.*natural|microsoft.*natural/i.test(name)) score += 90;
-      if (/google/i.test(name)) score += 80;
-      if (/microsoft.*online/i.test(name)) score += 75;
-      if (/microsoft/i.test(name)) score += 40;
-      if (/apple/i.test(name)) score += 50;
-
-      if (isArabic) {
-        if (vLang === "ar-sa" || vLang === "ar-sa") score += 150;
-        if (/saudi|سعود/i.test(name)) score += 140;
-        if (/hala/i.test(name)) score += 200;
-        if (/naayf|fahad|noura|maha|salma/i.test(name)) score += 130;
-        if (/majed|maged/i.test(name)) score += 90;
-        if (/laila|leila|amina|zayd|tarik/i.test(name)) score += 80;
-      } else {
-        if (/samantha|karen|daniel|fiona|moira|tessa|alex/i.test(name)) score += 60;
-        if (/jenny|aria|guy|ryan|zira|david|mark|eva/i.test(name)) score += 65;
+    if (userVoiceId) {
+      const [vName, vLang] = userVoiceId.split("|");
+      const exact = voices.find((v) => v.name === vName && v.lang === vLang);
+      if (exact) {
+        utterance.voice = exact;
+        console.log(`[ICE TTS] Using user-selected voice: "${exact.name}" (${exact.lang})`);
       }
+    }
 
-      if (gender === "female" && /female|woman/i.test(name)) score += 15;
-      if (gender === "male" && /male(?!.)|\\bman\\b/i.test(name)) score += 15;
-      if (v.lang === currentLang) score += 30;
-      if (!v.localService) score += 10;
-      return score;
-    };
+    if (!utterance.voice) {
+      const scoreVoice = (v: SpeechSynthesisVoice): number => {
+        if (!v.lang.startsWith(langPrefix)) return -1;
+        let score = 0;
+        const name = v.name.toLowerCase();
+        const vLang = v.lang.toLowerCase();
 
-    const scored = voices
-      .map((v) => ({ voice: v, score: scoreVoice(v) }))
-      .filter((s) => s.score >= 0)
-      .sort((a, b) => b.score - a.score);
+        if (/wavenet|neural|natural|premium|enhanced|studio/i.test(name)) score += 100;
+        if (/microsoft.*online.*natural|microsoft.*natural/i.test(name)) score += 90;
+        if (/google/i.test(name)) score += 80;
+        if (/microsoft.*online/i.test(name)) score += 75;
+        if (/microsoft/i.test(name)) score += 40;
+        if (/apple/i.test(name)) score += 50;
 
-    if (scored.length > 0) {
-      utterance.voice = scored[0].voice;
-      console.log(
-        `[ICE TTS] Selected: "${scored[0].voice.name}" (${scored[0].voice.lang}) score=${scored[0].score}`,
-        scored.slice(0, 5).map((s) => `${s.voice.name}: ${s.score}`)
-      );
+        if (isArabic) {
+          if (vLang === "ar-sa") score += 150;
+          if (/saudi|سعود/i.test(name)) score += 140;
+          if (/hala/i.test(name)) score += 200;
+          if (/naayf|fahad|noura|maha|salma/i.test(name)) score += 130;
+          if (/majed|maged/i.test(name)) score += 90;
+          if (/laila|leila|amina|zayd|tarik/i.test(name)) score += 80;
+        } else {
+          if (/samantha|karen|daniel|fiona|moira|tessa|alex/i.test(name)) score += 60;
+          if (/jenny|aria|guy|ryan|zira|david|mark|eva/i.test(name)) score += 65;
+        }
+
+        if (gender === "female" && /female|woman/i.test(name)) score += 15;
+        if (gender === "male" && /male(?!.)|\\bman\\b/i.test(name)) score += 15;
+        if (v.lang === currentLang) score += 30;
+        if (!v.localService) score += 10;
+        return score;
+      };
+
+      const scored = voices
+        .map((v) => ({ voice: v, score: scoreVoice(v) }))
+        .filter((s) => s.score >= 0)
+        .sort((a, b) => b.score - a.score);
+
+      if (scored.length > 0) {
+        utterance.voice = scored[0].voice;
+        console.log(
+          `[ICE TTS] Auto-selected: "${scored[0].voice.name}" (${scored[0].voice.lang}) score=${scored[0].score}`,
+          scored.slice(0, 5).map((s) => `${s.voice.name}: ${s.score}`)
+        );
+      }
     }
 
     const selectedName = utterance.voice?.name?.toLowerCase() || "";
@@ -351,7 +396,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
 
     setIsSpeaking(true);
     window.speechSynthesis.speak(utterance);
-  }, [getLang, voiceGender, stopSpeaking, isTtsEnabled]);
+  }, [getLang, voiceGender, stopSpeaking, isTtsEnabled, selectedVoiceId]);
 
   const requestPermissions = useCallback(async () => {
     try {
@@ -403,6 +448,9 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     isListening,
     isTtsEnabled,
     currentTranscript,
+    availableVoices,
+    selectedVoiceId,
+    setSelectedVoiceId,
     startCamera,
     stopCamera,
     startMic,

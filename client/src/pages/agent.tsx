@@ -732,6 +732,9 @@ export default function AgentPage() {
         currentRound={currentRound}
         maxRounds={maxRounds}
         completedSteps={completedSteps}
+        availableVoices={entity.availableVoices}
+        selectedVoiceId={entity.selectedVoiceId}
+        onSelectVoice={entity.setSelectedVoiceId}
       />
       <div className="flex h-full flex-1" data-testid="agent-page">
       <div className="w-72 border-r border-border flex flex-col bg-card/50">
