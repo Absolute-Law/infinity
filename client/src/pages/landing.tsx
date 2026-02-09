@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Languages } from "lucide-react";
 
 interface Pt { x: number; y: number; }
 interface Curve { s: Pt; c1: Pt; c2: Pt; e: Pt; }
@@ -257,7 +257,14 @@ function AnimatedLogo() {
 }
 
 export default function LandingPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+
+  const toggleLang = () => {
+    const next = i18n.language === "ar-SA" ? "en-US" : "ar-SA";
+    i18n.changeLanguage(next);
+    document.documentElement.dir = next === "ar-SA" ? "rtl" : "ltr";
+    document.documentElement.lang = next;
+  };
 
   return (
     <div className="relative min-h-screen overflow-hidden" style={{
@@ -268,24 +275,38 @@ export default function LandingPage() {
       <nav className="fixed top-0 w-full z-50" data-testid="landing-nav">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-8 py-5">
           <span className="text-sm font-medium tracking-wide text-[#1a1a2e]/60">
-            {t("app.subtitle", "Intelligent Command Executor")}
+            {t("app.subtitle", "Infinite · Control · Everywhere")}
           </span>
-          <Button variant="outline" className="border-[#1a1a2e]/15 text-[#1a1a2e] bg-white/25 hover:bg-white/40 rounded-full" asChild data-testid="button-login">
-            <a href="/api/login">
-              {t("auth.login", "Sign In")}
-              <ArrowRight className="w-4 h-4" />
-            </a>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              className="border-[#1a1a2e]/15 text-[#1a1a2e] bg-white/25 hover:bg-white/40 rounded-full"
+              onClick={toggleLang}
+              data-testid="button-lang-toggle"
+            >
+              <Languages className="w-4 h-4" />
+            </Button>
+            <Button variant="outline" className="border-[#1a1a2e]/15 text-[#1a1a2e] bg-white/25 hover:bg-white/40 rounded-full" asChild data-testid="button-login">
+              <a href="/api/login">
+                {t("auth.login", "Sign In")}
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            </Button>
+          </div>
         </div>
       </nav>
 
       <section className="relative z-10 flex flex-col min-h-screen px-6" data-testid="landing-hero">
         <div className="flex-1" />
-        <div className="text-center pb-20 sm:pb-28 space-y-5">
+        <div className="text-center pb-20 sm:pb-28 space-y-4">
+          <p className="text-lg sm:text-xl font-semibold tracking-[0.08em] text-[#1a1a2e]/80" data-testid="text-hero-subtitle">
+            {t("app.subtitle", "Infinite · Control · Everywhere")}
+          </p>
           <p className="text-sm sm:text-base tracking-[0.15em] uppercase text-[#1a1a2e] max-w-md mx-auto font-medium" data-testid="text-hero-tagline">
             {t("landing.tagline", "Does Everything. Anything. Anytime. Anywhere.")}
           </p>
-          <div>
+          <div className="pt-1">
             <Button
               size="lg"
               className="bg-[#1a1a2e] text-white hover:bg-[#2a2a3e] rounded-full px-10"
