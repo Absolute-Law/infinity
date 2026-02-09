@@ -1,21 +1,36 @@
 {
-  "name": "ICE AI",
+  "name": "ICE AI - Autonomous AI Entity",
   "short_name": "ICE AI",
   "description": "Omnipotent autonomous AI entity — builds anything, codes everything, zero limits",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0f1219",
   "theme_color": "#2dd4bf",
   "orientation": "any",
   "icons": [
     {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
+  "screenshots": [],
   "categories": ["productivity", "utilities", "developer tools"],
   "lang": "en-US",
-  "dir": "auto"
+  "dir": "auto",
+  "prefer_related_applications": false
 }

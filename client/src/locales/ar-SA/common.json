@@ -18,6 +18,7 @@
     "memory": "الذاكرة",
     "analytics": "التحليلات",
     "projects": "المشاريع",
+    "showcase": "معرض الأعمال",
     "settings": "الإعدادات",
     "agent": "وكيل ICE"
   },
@@ -77,7 +78,10 @@
     "stderr": "مخرجات الأخطاء",
     "executing": "جارٍ التنفيذ...",
     "autoSelect": "اختيار تلقائي",
-    "autoModelNote": "ICE يختار النموذج الأنسب تلقائياً لكل مهمة"
+    "autoModelNote": "ICE يختار النموذج الأنسب تلقائياً لكل مهمة",
+    "taskComplete": "أكمل ICE مهمتك",
+    "notificationsOn": "الإشعارات مفعّلة",
+    "notificationsOff": "تفعيل الإشعارات"
   },
   "dashboard": {
     "title": "مركز القيادة",

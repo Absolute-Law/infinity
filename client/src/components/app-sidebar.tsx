@@ -15,6 +15,7 @@ import {
   Sparkles,
   Users,
   FolderOpen,
+  Trophy,
 } from "lucide-react";
 import {
   Sidebar,
@@ -39,6 +40,7 @@ import type { Incident } from "@shared/schema";
 const navItems = [
   { titleKey: "nav.agent", url: "/", icon: Sparkles },
   { titleKey: "nav.projects", url: "/projects", icon: FolderOpen },
+  { titleKey: "nav.showcase", url: "/showcase", icon: Trophy },
   { titleKey: "nav.commandCenter", url: "/dashboard", icon: LayoutDashboard },
   { titleKey: "nav.auditLogs", url: "/audit", icon: ScrollText },
   { titleKey: "nav.policies", url: "/policies", icon: ShieldCheck },

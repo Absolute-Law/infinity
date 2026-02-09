@@ -1,5 +1,5 @@
-const CACHE_NAME = "ice-v1";
-const PRECACHE_URLS = ["/", "/favicon.png"];
+const CACHE_NAME = "ice-v2";
+const PRECACHE_URLS = ["/", "/offline.html", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -21,6 +21,8 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (event.request.url.includes("/api/")) return;
 
+  const isNavigate = event.request.mode === "navigate";
+
   event.respondWith(
     fetch(event.request)
       .then((response) => {
@@ -30,6 +32,11 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => {
+        if (isNavigate) {
+          return caches.match("/offline.html");
+        }
+        return caches.match(event.request);
+      })
   );
 });

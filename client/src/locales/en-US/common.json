@@ -18,6 +18,7 @@
     "memory": "Memory",
     "analytics": "Analytics",
     "projects": "Projects",
+    "showcase": "Showcase",
     "settings": "Settings",
     "agent": "ICE Agent"
   },
@@ -77,7 +78,10 @@
     "stderr": "Stderr",
     "executing": "Executing...",
     "autoSelect": "Auto Select",
-    "autoModelNote": "ICE automatically selects the best model for each task"
+    "autoModelNote": "ICE automatically selects the best model for each task",
+    "taskComplete": "ICE completed your task",
+    "notificationsOn": "Notifications enabled",
+    "notificationsOff": "Enable notifications"
   },
   "dashboard": {
     "title": "Command Center",

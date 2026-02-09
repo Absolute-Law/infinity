@@ -64,8 +64,11 @@ import {
   PackagePlus,
   Mic,
   MicOff,
+  Bell,
+  BellOff,
 } from "lucide-react";
 import type { Conversation, Message } from "@shared/schema";
+import { useNotifications } from "@/hooks/use-notifications";
 
 interface AgentModel {
   id: string;
@@ -320,6 +323,7 @@ function SavedToolBlocks({ toolCalls, toolResults }: { toolCalls: any[]; toolRes
 export default function AgentPage() {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const { notify, requestPermission, isSupported, isGranted } = useNotifications();
   const [selectedConversation, setSelectedConversation] = useState<number | null>(null);
   const [selectedModel, setSelectedModel] = useState("auto");
   const [input, setInput] = useState("");
@@ -544,6 +548,10 @@ export default function AgentPage() {
 
                 if (event.type === "done") {
                   setAgentStatus("");
+                  notify(t("agent.taskComplete", "ICE completed your task"), {
+                    body: accumulated.slice(0, 120) + (accumulated.length > 120 ? "..." : ""),
+                    tag: "ice-done",
+                  });
                   break;
                 }
 
@@ -681,6 +689,19 @@ export default function AgentPage() {
                 {currentModel.tools && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-tools">{t("agent.tools", "Tools")}</Badge>}
               </>
             ) : null}
+            {isSupported && (
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => {
+                  if (!isGranted) requestPermission();
+                }}
+                title={isGranted ? t("agent.notificationsOn", "Notifications enabled") : t("agent.notificationsOff", "Enable notifications")}
+                data-testid="button-notifications-toggle"
+              >
+                {isGranted ? <Bell className="w-4 h-4 text-primary" /> : <BellOff className="w-4 h-4 text-muted-foreground" />}
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -734,13 +755,38 @@ export default function AgentPage() {
             <ScrollArea className="flex-1">
               <div className="max-w-3xl mx-auto p-6 space-y-6">
                 {allMessages.length === 0 && !isStreaming && (
-                  <div className="text-center py-16">
-                    <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 flex items-center justify-center mb-4">
-                      <Sparkles className="w-6 h-6 text-primary" />
+                  <div className="py-10 space-y-8">
+                    <div className="text-center">
+                      <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 flex items-center justify-center mb-4">
+                        <Sparkles className="w-6 h-6 text-primary" />
+                      </div>
+                      <p className="text-muted-foreground text-sm mb-1">
+                        {t("agent.startPrompt", "Send a message to start the conversation")}
+                      </p>
+                      <p className="text-muted-foreground/60 text-xs">
+                        {t("agent.tryExamples", "Or try one of these examples")}
+                      </p>
                     </div>
-                    <p className="text-muted-foreground text-sm">
-                      {t("agent.startPrompt", "Send a message to start the conversation")}
-                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto">
+                      {[
+                        { icon: Zap, text: t("agent.ex1", "Build me a Snake game with HTML/CSS/JS"), color: "text-emerald-400" },
+                        { icon: Globe, text: t("agent.ex2", "Create a portfolio website with modern design"), color: "text-blue-400" },
+                        { icon: Database, text: t("agent.ex3", "Build a to-do app with database storage"), color: "text-amber-400" },
+                        { icon: FileCode, text: t("agent.ex4", "Write a Python script that analyzes CSV data"), color: "text-purple-400" },
+                        { icon: Terminal, text: t("agent.ex5", "Create a REST API with Express.js"), color: "text-cyan-400" },
+                        { icon: Package, text: t("agent.ex6", "Build a calculator app with React"), color: "text-pink-400" },
+                      ].map(({ icon: Icon, text, color }) => (
+                        <button
+                          key={text}
+                          className="flex items-start gap-3 p-3 rounded-lg border border-border text-left text-sm hover-elevate active-elevate-2 transition-colors"
+                          onClick={() => { setInput(text); textareaRef.current?.focus(); }}
+                          data-testid={`button-example-prompt`}
+                        >
+                          <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${color}`} />
+                          <span className="text-foreground/80">{text}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
                 {allMessages.map((msg) => (

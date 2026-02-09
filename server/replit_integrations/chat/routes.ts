@@ -260,6 +260,52 @@ export function registerChatRoutes(app: Express): void {
     }
   });
 
+  app.get("/api/showcase", async (_req: Request, res: Response) => {
+    try {
+      await fs.mkdir(PROJECTS_BASE, { recursive: true });
+      const userDirs = await fs.readdir(PROJECTS_BASE, { withFileTypes: true });
+      const allProjects: any[] = [];
+
+      for (const userDir of userDirs) {
+        if (!userDir.isDirectory()) continue;
+        const userPath = path.join(PROJECTS_BASE, userDir.name);
+        const entries = await fs.readdir(userPath, { withFileTypes: true });
+
+        for (const entry of entries) {
+          if (!entry.isDirectory()) continue;
+          const projPath = path.join(userPath, entry.name);
+          let description = "";
+          let createdAt = "";
+          let template = "";
+          try {
+            const readme = await fs.readFile(path.join(projPath, "README.md"), "utf-8");
+            const lines = readme.split("\n");
+            description = lines.find(l => l.trim() && !l.startsWith("#"))?.trim() || "";
+            const createdLine = lines.find(l => l.startsWith("Created:"));
+            if (createdLine) createdAt = createdLine.replace("Created:", "").trim();
+            const templateLine = lines.find(l => l.startsWith("Template:"));
+            if (templateLine) template = templateLine.replace("Template:", "").trim();
+          } catch {}
+
+          const subEntries = await fs.readdir(projPath, { withFileTypes: true });
+          allProjects.push({
+            name: entry.name,
+            description,
+            template,
+            createdAt,
+            fileCount: subEntries.filter(e => e.isFile()).length,
+            dirCount: subEntries.filter(e => e.isDirectory()).length,
+            author: userDir.name.slice(0, 8),
+          });
+        }
+      }
+
+      res.json(allProjects);
+    } catch {
+      res.json([]);
+    }
+  });
+
   app.get("/api/projects/:name/download", isAuthenticated, async (req: Request, res: Response) => {
     try {
       const userId = (req as any).user?.claims?.sub;
