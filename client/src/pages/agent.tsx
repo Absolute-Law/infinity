@@ -386,6 +386,19 @@ export default function AgentPage() {
     setIsListening(true);
   }, [isListening, toast, t]);
 
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch (_) {}
+        recognitionRef.current = null;
+      }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(t => t.stop());
+        streamRef.current = null;
+      }
+    };
+  }, []);
+
   const { data: models } = useQuery<AgentModel[]>({
     queryKey: ["/api/agent/models"],
   });

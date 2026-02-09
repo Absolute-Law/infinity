@@ -12,22 +12,44 @@ const PROJECTS_DIR = path.join(WORKSPACE, "projects");
 const MAX_OUTPUT = 8000;
 const COMMAND_TIMEOUT = 60000;
 
-const BLOCKED_COMMANDS = [
-  "rm -rf /", "rm -rf /*", "mkfs", "dd if=", ":(){", "fork",
-  "shutdown", "reboot", "halt", "init 0", "init 6",
-  "chmod 777 /", "chown -R", "passwd", "userdel", "useradd",
-  "curl.*|.*sh", "wget.*|.*sh", "eval", "nc -l",
+const BLOCKED_PATTERNS = [
+  "rm -rf /", "rm -rf /*", "rm -rf ~", "mkfs", "dd if=", ":(){", "fork bomb",
+  "shutdown", "reboot", "halt", "init 0", "init 6", "poweroff",
+  "chmod 777 /", "chown -R /", "passwd", "userdel", "useradd",
+  "nc -l", "ncat -l", "socat", "python -m http.server",
+  "> /dev/sd", "> /dev/null", "cat /dev/urandom",
+  "/etc/shadow", "/etc/passwd",
+  "nohup", "disown",
+];
+
+const BLOCKED_REGEX = [
+  /curl\s+.*\|\s*(ba)?sh/i,
+  /wget\s+.*\|\s*(ba)?sh/i,
+  /curl\s+.*-o\s*\/(?!home|tmp)/i,
+  /\beval\s*\(/i,
+  /rm\s+-[a-z]*r[a-z]*f?\s+\//i,
+  /;\s*rm\s/i,
+  /&&\s*rm\s/i,
+  /\|\|\s*rm\s/i,
 ];
 
 function isCommandSafe(cmd: string): { safe: boolean; reason?: string } {
   const lower = cmd.toLowerCase().trim();
-  for (const blocked of BLOCKED_COMMANDS) {
-    if (lower.includes(blocked) || new RegExp(blocked).test(lower)) {
-      return { safe: false, reason: `Blocked pattern: ${blocked}` };
+  for (const blocked of BLOCKED_PATTERNS) {
+    if (lower.includes(blocked)) {
+      return { safe: false, reason: `Blocked pattern detected` };
     }
   }
-  if (lower.includes("sudo ")) {
+  for (const regex of BLOCKED_REGEX) {
+    if (regex.test(cmd)) {
+      return { safe: false, reason: `Blocked: potentially dangerous command pattern` };
+    }
+  }
+  if (/\bsudo\b/.test(lower)) {
     return { safe: false, reason: "sudo not allowed" };
+  }
+  if (/\bsu\s+-?\s*\w/.test(lower)) {
+    return { safe: false, reason: "su not allowed" };
   }
   return { safe: true };
 }
@@ -435,10 +457,20 @@ export async function httpRequest(url: string, method: string = "GET", headers?:
 }
 
 export async function runSql(query: string): Promise<ToolResult> {
-  const lower = query.trim().toLowerCase();
-  const destructive = ["drop table", "drop database", "truncate", "delete from"].some(d => lower.startsWith(d));
-  if (destructive && !lower.includes("where")) {
-    return { tool: "run_sql", success: false, output: "", error: "Destructive query without WHERE clause blocked. Be specific about what to delete." };
+  const lower = query.trim().toLowerCase().replace(/\s+/g, " ");
+  const alwaysBlocked = ["drop database", "drop schema", "drop owned", "alter system", "create role", "create user", "grant ", "revoke "];
+  for (const pat of alwaysBlocked) {
+    if (lower.includes(pat)) {
+      return { tool: "run_sql", success: false, output: "", error: `Blocked: "${pat}" operations are not allowed for safety.` };
+    }
+  }
+  const destructivePatterns = ["drop table", "truncate", "delete from", "alter table", "update "];
+  const isDestructive = destructivePatterns.some(d => lower.includes(d));
+  if (isDestructive && lower.includes("delete from") && !lower.includes("where")) {
+    return { tool: "run_sql", success: false, output: "", error: "DELETE without WHERE clause blocked. Be specific about what to delete." };
+  }
+  if (isDestructive && lower.includes("update ") && !lower.includes("where")) {
+    return { tool: "run_sql", success: false, output: "", error: "UPDATE without WHERE clause blocked. Be specific about what to update." };
   }
   try {
     const result = await db.execute(sql.raw(query));

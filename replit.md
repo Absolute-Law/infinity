@@ -109,7 +109,21 @@ client/src/components/ - StatusBadge, AppSidebar (with i18n labels + incident co
 - **Protected routes**: All /api/conversations/* routes require isAuthenticated middleware
 - **User menu**: Avatar + name + logout button in app header
 
+## Landing Page Animation
+- Neural network (3-layer: 3→4→3 nodes) morphs into `<ICE/>` code tag via 20 bezier curves
+- 16-second animation cycle: neural net idle → morph to code tag → hold → morph back
+- Neural net state: breathing + rotation; Code state: near-zero drift for readability
+- Pastel gradient background (pink→lavender→cyan), Datalands-inspired aesthetic
+- Letter curves thicker (2.0px) and more opaque (0.65α) than decorative accents (1.2px, 0.35α)
+
+## Security
+- **Shell commands**: Pattern blocklist + regex blocklist for dangerous commands (rm chaining, pipe-to-shell, sudo/su)
+- **SQL safety**: Always-blocked operations (DROP DATABASE/SCHEMA, ALTER SYSTEM, GRANT/REVOKE); DELETE/UPDATE require WHERE clause
+- **File system**: Path traversal protection via path.resolve() checks against WORKSPACE root
+- **Voice/camera cleanup**: useEffect cleanup stops recognition and camera stream on component unmount
+
 ## Recent Changes
+- 2026-02-09: Landing page redesign — neural network ↔ `<ICE/>` code tag morphing animation; strengthened shell command safety (regex patterns for chained rm, pipe-to-shell); SQL safety (blocked DROP DATABASE/SCHEMA/GRANT/REVOKE, WHERE required for DELETE/UPDATE); voice/camera cleanup on unmount
 - 2026-02-09: Omnipotent upgrade — expanded from 10 to 24 tools (added web_fetch, http_request, run_sql, edit_file, delete_path, move_rename, copy_path, download_file, install_packages, run_javascript, run_python, file_info, find_files); voice input with speech recognition; per-user project isolation; governance prompt for fully autonomous omnipotent entity; 15 max tool rounds; all-language code support
 - 2026-02-09: Free models upgrade + project builder — replaced all paid models with 15 free models (DeepSeek R1/V3, GPT-OSS 120B/20B, Qwen3 Coder 480B, NVIDIA Nemotron, Trinity, Llama, GLM, Gemma, etc.); added 3 new tools (create_project, package_project, list_projects); projects page with file browser and ZIP download; enhanced governance prompt for professional project building
 - 2026-02-09: User analytics system — tracks user count, locations (country/city via ipapi.co), locale/timezone auto-detection, login count, interests; analytics dashboard at /analytics with breakdown charts and user list
