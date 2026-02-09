@@ -11,50 +11,55 @@ const N = 18;
 function p(x: number, y: number): Pt { return { x, y }; }
 
 function getICE(cx: number, cy: number, sc: number): Curve[] {
-  const s = sc;
-  const sp = s * 0.45;
-  const h = s * 0.8;
-  const oy = cy;
+  const u = sc * 0.42;
+  const H = sc * 0.65;
+  const y = cy;
 
-  const lx = cx - sp * 3.8;
-  const ix = cx - sp * 1.8;
-  const cxL = cx;
-  const ex = cx + sp * 1.8;
-  const slx = cx + sp * 3.1;
-  const rx = cx + sp * 4.0;
+  const straight = (a: Pt, b: Pt): Curve => ({
+    s: a, e: b,
+    c1: p(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
+    c2: p(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
+  });
+
+  const bx = cx - u * 3.6;
+  const iX = cx - u * 1.7;
+  const cX = cx + u * 0.1;
+  const eX = cx + u * 2.0;
+  const sX = cx + u * 3.3;
+  const gx = cx + u * 4.1;
 
   return [
-    // < bracket (2 curves)
-    { s: p(lx + sp*0.7, oy - h*0.75), c1: p(lx + sp*0.35, oy - h*0.38), c2: p(lx + sp*0.05, oy - h*0.05), e: p(lx, oy) },
-    { s: p(lx, oy), c1: p(lx + sp*0.05, oy + h*0.05), c2: p(lx + sp*0.35, oy + h*0.38), e: p(lx + sp*0.7, oy + h*0.75) },
+    // < bracket (2 straight lines)
+    straight(p(bx + u * 0.65, y - H), p(bx, y)),
+    straight(p(bx, y), p(bx + u * 0.65, y + H)),
 
-    // I letter (2 curves)
-    { s: p(ix, oy - h*0.7), c1: p(ix, oy - h*0.23), c2: p(ix, oy + h*0.23), e: p(ix, oy + h*0.7) },
-    { s: p(ix - sp*0.3, oy - h*0.7), c1: p(ix, oy - h*0.73), c2: p(ix, oy + h*0.73), e: p(ix + sp*0.3, oy + h*0.7) },
+    // I letter (2 straight lines: vertical stem + top serif)
+    straight(p(iX, y - H), p(iX, y + H)),
+    straight(p(iX - u * 0.25, y - H), p(iX + u * 0.25, y - H)),
 
-    // C letter (2 curves)
-    { s: p(cxL + sp*0.6, oy - h*0.65), c1: p(cxL - sp*0.4, oy - h*0.85), c2: p(cxL - sp*0.4, oy + h*0.85), e: p(cxL + sp*0.6, oy + h*0.65) },
-    { s: p(cxL + sp*0.65, oy - h*0.6), c1: p(cxL - sp*0.1, oy - h*0.75), c2: p(cxL - sp*0.1, oy + h*0.75), e: p(cxL + sp*0.65, oy + h*0.6) },
+    // C letter (2 proper arcs)
+    { s: p(cX + u * 0.55, y - H), c1: p(cX - u * 0.55, y - H), c2: p(cX - u * 0.55, y), e: p(cX - u * 0.2, y) },
+    { s: p(cX - u * 0.2, y), c1: p(cX - u * 0.55, y), c2: p(cX - u * 0.55, y + H), e: p(cX + u * 0.55, y + H) },
 
-    // E letter (4 curves)
-    { s: p(ex - sp*0.3, oy - h*0.7), c1: p(ex - sp*0.3, oy - h*0.23), c2: p(ex - sp*0.3, oy + h*0.23), e: p(ex - sp*0.3, oy + h*0.7) },
-    { s: p(ex - sp*0.3, oy - h*0.7), c1: p(ex + sp*0.05, oy - h*0.71), c2: p(ex + sp*0.35, oy - h*0.71), e: p(ex + sp*0.6, oy - h*0.7) },
-    { s: p(ex - sp*0.3, oy), c1: p(ex, oy - h*0.01), c2: p(ex + sp*0.2, oy + h*0.01), e: p(ex + sp*0.45, oy) },
-    { s: p(ex - sp*0.3, oy + h*0.7), c1: p(ex + sp*0.05, oy + h*0.71), c2: p(ex + sp*0.35, oy + h*0.71), e: p(ex + sp*0.6, oy + h*0.7) },
+    // E letter (4 straight lines: stem + 3 horizontals)
+    straight(p(eX - u * 0.25, y - H), p(eX - u * 0.25, y + H)),
+    straight(p(eX - u * 0.25, y - H), p(eX + u * 0.5, y - H)),
+    straight(p(eX - u * 0.25, y), p(eX + u * 0.35, y)),
+    straight(p(eX - u * 0.25, y + H), p(eX + u * 0.5, y + H)),
 
-    // / slash (1 curve)
-    { s: p(slx + sp*0.25, oy - h*0.75), c1: p(slx + sp*0.1, oy - h*0.25), c2: p(slx - sp*0.1, oy + h*0.25), e: p(slx - sp*0.25, oy + h*0.75) },
+    // / slash (1 straight line)
+    straight(p(sX + u * 0.2, y - H), p(sX - u * 0.2, y + H)),
 
-    // > bracket (2 curves)
-    { s: p(rx - sp*0.7, oy - h*0.75), c1: p(rx - sp*0.35, oy - h*0.38), c2: p(rx - sp*0.05, oy - h*0.05), e: p(rx, oy) },
-    { s: p(rx, oy), c1: p(rx - sp*0.05, oy + h*0.05), c2: p(rx - sp*0.35, oy + h*0.38), e: p(rx - sp*0.7, oy + h*0.75) },
+    // > bracket (2 straight lines)
+    straight(p(gx - u * 0.65, y - H), p(gx, y)),
+    straight(p(gx, y), p(gx - u * 0.65, y + H)),
 
-    // decorative accents (5 curves)
-    { s: p(lx - sp*0.2, oy - h*1.0), c1: p(ix, oy - h*1.15), c2: p(ex, oy - h*1.15), e: p(rx + sp*0.2, oy - h*1.0) },
-    { s: p(lx - sp*0.2, oy + h*1.0), c1: p(ix, oy + h*1.15), c2: p(ex, oy + h*1.15), e: p(rx + sp*0.2, oy + h*1.0) },
-    { s: p(lx - sp*0.35, oy - h*0.5), c1: p(lx - sp*0.45, oy - h*0.15), c2: p(lx - sp*0.45, oy + h*0.15), e: p(lx - sp*0.35, oy + h*0.5) },
-    { s: p(rx + sp*0.35, oy - h*0.5), c1: p(rx + sp*0.45, oy - h*0.15), c2: p(rx + sp*0.45, oy + h*0.15), e: p(rx + sp*0.35, oy + h*0.5) },
-    { s: p(rx + sp*0.5, oy - h*0.55), c1: p(rx + sp*0.5, oy - h*0.18), c2: p(rx + sp*0.5, oy + h*0.18), e: p(rx + sp*0.5, oy + h*0.55) },
+    // decorative accents (5 curves - subtle framing)
+    { s: p(bx - u * 0.15, y - H * 1.2), c1: p(cx - u, y - H * 1.35), c2: p(cx + u, y - H * 1.35), e: p(gx + u * 0.15, y - H * 1.2) },
+    { s: p(bx - u * 0.15, y + H * 1.2), c1: p(cx - u, y + H * 1.35), c2: p(cx + u, y + H * 1.35), e: p(gx + u * 0.15, y + H * 1.2) },
+    straight(p(bx - u * 0.3, y - H * 0.6), p(bx - u * 0.3, y + H * 0.6)),
+    straight(p(gx + u * 0.3, y - H * 0.6), p(gx + u * 0.3, y + H * 0.6)),
+    straight(p(gx + u * 0.45, y - H * 0.5), p(gx + u * 0.45, y + H * 0.5)),
   ];
 }
 
@@ -190,9 +195,9 @@ function AnimatedLogo() {
 
         const cur: Curve = {
           s: rotatePoint({ x: base.s.x + dx, y: base.s.y + dy }),
-          c1: rotatePoint({ x: base.c1.x - dx * 0.4, y: base.c1.y + dy * 0.5 }),
-          c2: rotatePoint({ x: base.c2.x + dx * 0.3, y: base.c2.y - dy * 0.3 }),
-          e: rotatePoint({ x: base.e.x - dx * 0.5, y: base.e.y + dy * 0.4 }),
+          c1: rotatePoint({ x: base.c1.x + dx, y: base.c1.y + dy }),
+          c2: rotatePoint({ x: base.c2.x + dx, y: base.c2.y + dy }),
+          e: rotatePoint({ x: base.e.x + dx, y: base.e.y + dy }),
         };
 
         const isICELetter = i >= 2 && i < 10;
