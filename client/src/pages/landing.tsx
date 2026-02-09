@@ -145,9 +145,14 @@ export default function LandingPage() {
 
       <footer className="border-t py-8 px-6">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
-          <div className="flex flex-col">
+          <div className="flex flex-col gap-1">
             <span>ICE - Does Everything. Anything. Anytime. Anywhere.</span>
             <span className="text-xs text-muted-foreground/60">Owned by Absolute</span>
+            <span className="text-xs text-muted-foreground/60">
+              <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-muted-foreground transition-colors" data-testid="link-website">absoluteksa.com</a>
+              {" | "}
+              <a href="mailto:office@absoluteksa.com" className="hover:text-muted-foreground transition-colors" data-testid="link-email">office@absoluteksa.com</a>
+            </span>
           </div>
           <span>{t("landing.allRights", "All rights reserved")} {new Date().getFullYear()}</span>
         </div>
