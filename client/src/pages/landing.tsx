@@ -65,6 +65,7 @@ function getLogo(cx: number, cy: number, sc: number): Curve[] {
     return p(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
   };
 
+  const c = p(cx, cy);
   const outer: Pt[] = [];
   for (let i = 0; i < 6; i++) outer.push(hexPt(r1, i, 6));
 
@@ -84,7 +85,7 @@ function getLogo(cx: number, cy: number, sc: number): Curve[] {
   }
 
   for (let i = 0; i < 6; i++) {
-    curves.push(straight(mid[i], outer[i]));
+    curves.push(straight(c, mid[i]));
   }
 
   for (let i = 0; i < 6; i++) {
@@ -180,18 +181,40 @@ function AnimatedLogo() {
         };
       }
 
-      for (let i = 0; i < N; i++) {
-        const driftAmt = 1 - morphT * 0.95;
-        const dx = Math.sin(t * 0.35 + i * 2.3) * 5 * driftAmt;
-        const dy = Math.cos(t * 0.28 + i * 1.9) * 4 * driftAmt;
+      const pointDrifts: { dx: number; dy: number }[] = [];
+      const driftAmt = 1 - morphT * 0.95;
+      for (let pi = 0; pi < 13; pi++) {
+        pointDrifts.push({
+          dx: Math.sin(t * 0.35 + pi * 1.7) * 2.5 * driftAmt,
+          dy: Math.cos(t * 0.28 + pi * 1.3) * 2.0 * driftAmt,
+        });
+      }
 
+      function ptIdx(curveIdx: number, isEnd: boolean): number {
+        if (curveIdx < 6) {
+          return isEnd ? (curveIdx + 1) % 6 : curveIdx;
+        } else if (curveIdx < 12) {
+          const mi = curveIdx - 6;
+          return isEnd ? 7 + mi : 12;
+        } else {
+          const mi = curveIdx - 12;
+          return isEnd ? (mi + 1) % 6 : 7 + mi;
+        }
+      }
+
+      for (let i = 0; i < N; i++) {
         const base = lCv(logo[i], ice[i], morphT);
 
+        const sD = pointDrifts[ptIdx(i, false)];
+        const eD = pointDrifts[ptIdx(i, true)];
+        const c1D = { dx: lerp(sD.dx, eD.dx, 0.333), dy: lerp(sD.dy, eD.dy, 0.333) };
+        const c2D = { dx: lerp(sD.dx, eD.dx, 0.667), dy: lerp(sD.dy, eD.dy, 0.667) };
+
         const cur: Curve = {
-          s: rotatePoint({ x: base.s.x + dx, y: base.s.y + dy }),
-          c1: rotatePoint({ x: base.c1.x + dx, y: base.c1.y + dy }),
-          c2: rotatePoint({ x: base.c2.x + dx, y: base.c2.y + dy }),
-          e: rotatePoint({ x: base.e.x + dx, y: base.e.y + dy }),
+          s: rotatePoint({ x: base.s.x + sD.dx, y: base.s.y + sD.dy }),
+          c1: rotatePoint({ x: base.c1.x + c1D.dx, y: base.c1.y + c1D.dy }),
+          c2: rotatePoint({ x: base.c2.x + c2D.dx, y: base.c2.y + c2D.dy }),
+          e: rotatePoint({ x: base.e.x + eD.dx, y: base.e.y + eD.dy }),
         };
 
         const isICELetter = i >= 2 && i < 10;
