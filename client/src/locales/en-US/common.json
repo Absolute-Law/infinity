@@ -19,7 +19,8 @@
     "analytics": "Analytics",
     "projects": "Projects",
     "settings": "Settings",
-    "agent": "ICE Agent"
+    "agent": "ICE Agent",
+    "changelog": "Changelog"
   },
   "projects": {
     "title": "Projects",
@@ -394,5 +395,9 @@
     "feature3Title": "Auto Model Selection",
     "feature3Desc": "ICE automatically picks the best AI model for each task — coding, vision, or general intelligence.",
     "allRights": "All rights reserved"
+  },
+  "changelog": {
+    "title": "Changelog",
+    "subtitle": "History of updates and improvements"
   }
 }

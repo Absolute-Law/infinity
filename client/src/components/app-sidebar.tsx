@@ -15,6 +15,7 @@ import {
   Sparkles,
   Users,
   FolderOpen,
+  History,
 } from "lucide-react";
 import {
   Sidebar,
@@ -48,6 +49,7 @@ const navItems = [
   { titleKey: "nav.upgrades", url: "/upgrades", icon: ArrowUpCircle },
   { titleKey: "nav.memory", url: "/memory", icon: Brain },
   { titleKey: "nav.analytics", url: "/analytics", icon: Users },
+  { titleKey: "nav.changelog", url: "/changelog", icon: History },
   { titleKey: "nav.settings", url: "/settings", icon: Settings },
 ];
 
