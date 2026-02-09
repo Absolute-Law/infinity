@@ -13,6 +13,7 @@ import {
   ArrowUpCircle,
   Brain,
   Sparkles,
+  Users,
 } from "lucide-react";
 import {
   Sidebar,
@@ -44,6 +45,7 @@ const navItems = [
   { titleKey: "nav.authority", url: "/authority", icon: Shield },
   { titleKey: "nav.upgrades", url: "/upgrades", icon: ArrowUpCircle },
   { titleKey: "nav.memory", url: "/memory", icon: Brain },
+  { titleKey: "nav.analytics", url: "/analytics", icon: Users },
   { titleKey: "nav.settings", url: "/settings", icon: Settings },
 ];
 

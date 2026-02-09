@@ -16,6 +16,7 @@
     "authority": "Authority",
     "upgrades": "Upgrades",
     "memory": "Memory",
+    "analytics": "Analytics",
     "settings": "Settings",
     "agent": "ICE Agent"
   },
@@ -244,6 +245,28 @@
       "rollback": "Rollback",
       "viewReport": "View Report"
     }
+  },
+  "analytics": {
+    "title": "User Analytics",
+    "subtitle": "Track users, locations, and interests for development insights",
+    "totalUsers": "Total Users",
+    "activeToday": "Active Today",
+    "locations": "User Locations",
+    "interests": "User Interests",
+    "locales": "Languages Used",
+    "userList": "All Users",
+    "noUsers": "No users registered yet",
+    "noLocations": "No location data yet",
+    "noInterests": "No interest data yet",
+    "noLocales": "No language data yet",
+    "loginCount": "Logins",
+    "lastLogin": "Last Login",
+    "joined": "Joined",
+    "country": "Country",
+    "city": "City",
+    "locale": "Locale",
+    "timezone": "Timezone",
+    "never": "Never"
   },
   "memory": {
     "title": "Memory Console",

@@ -28,6 +28,7 @@ import VoiceConsole from "@/pages/voice-console";
 import Authority from "@/pages/authority";
 import Upgrades from "@/pages/upgrades";
 import Memory from "@/pages/memory";
+import Analytics from "@/pages/analytics";
 import AgentPage from "@/pages/agent";
 
 function Router() {
@@ -44,6 +45,7 @@ function Router() {
       <Route path="/authority" component={Authority} />
       <Route path="/upgrades" component={Upgrades} />
       <Route path="/memory" component={Memory} />
+      <Route path="/analytics" component={Analytics} />
       <Route component={NotFound} />
     </Switch>
   );
