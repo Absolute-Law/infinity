@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import DOMPurify from "dompurify";
@@ -38,6 +38,19 @@ import {
   Eye,
   X,
   Sparkles,
+  Terminal,
+  FileCode,
+  FolderOpen,
+  Search,
+  BarChart3,
+  Monitor,
+  CheckCircle2,
+  XCircle,
+  ChevronDown,
+  ChevronRight,
+  Wrench,
+  Zap,
+  PenLine,
 } from "lucide-react";
 import type { Conversation, Message } from "@shared/schema";
 
@@ -46,10 +59,142 @@ interface AgentModel {
   name: string;
   provider: string;
   vision: boolean;
+  tools: boolean;
 }
 
 interface ConversationWithMessages extends Conversation {
   messages: Message[];
+}
+
+interface ToolCallEvent {
+  type: "tool_call";
+  tool: string;
+  args: Record<string, any>;
+  id: string;
+}
+
+interface ToolResultEvent {
+  type: "tool_result";
+  tool: string;
+  result: {
+    tool: string;
+    success: boolean;
+    output: string;
+    error?: string;
+    metadata?: Record<string, any>;
+  };
+  id: string;
+}
+
+interface StreamEvent {
+  type: "token" | "tool_call" | "tool_result" | "done" | "error";
+  content?: string;
+  tool?: string;
+  args?: Record<string, any>;
+  result?: any;
+  id?: string;
+  error?: string;
+  toolCalls?: number;
+}
+
+const TOOL_ICONS: Record<string, any> = {
+  execute_shell: Terminal,
+  read_file: FileCode,
+  write_file: PenLine,
+  list_directory: FolderOpen,
+  search_files: Search,
+  analyze_code: BarChart3,
+  system_info: Monitor,
+};
+
+const TOOL_LABELS: Record<string, string> = {
+  execute_shell: "Shell",
+  read_file: "Read",
+  write_file: "Write",
+  list_directory: "Browse",
+  search_files: "Search",
+  analyze_code: "Analyze",
+  system_info: "System",
+};
+
+function ToolCallBlock({ toolCall, toolResult, isLive }: {
+  toolCall: ToolCallEvent;
+  toolResult?: ToolResultEvent;
+  isLive?: boolean;
+}) {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  const Icon = TOOL_ICONS[toolCall.tool] || Wrench;
+  const label = TOOL_LABELS[toolCall.tool] || toolCall.tool;
+  const result = toolResult?.result;
+  const isSuccess = result?.success;
+
+  let argsPreview = "";
+  if (toolCall.args.command) argsPreview = toolCall.args.command;
+  else if (toolCall.args.path) argsPreview = toolCall.args.path;
+  else if (toolCall.args.pattern) argsPreview = `"${toolCall.args.pattern}"`;
+
+  return (
+    <div className="border border-border rounded-md overflow-hidden my-2" data-testid={`tool-block-${toolCall.id}`}>
+      <button
+        className="flex items-center gap-2 w-full px-3 py-2 text-xs hover-elevate"
+        onClick={() => setExpanded(!expanded)}
+        data-testid={`button-toggle-tool-${toolCall.id}`}
+      >
+        <Icon className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+        <Badge variant="outline" className="text-[10px] shrink-0">{label}</Badge>
+        {argsPreview && (
+          <code className="text-muted-foreground truncate text-[11px] font-mono flex-1 text-left" data-testid={`text-tool-args-${toolCall.id}`}>
+            {argsPreview}
+          </code>
+        )}
+        <span className="ml-auto flex items-center gap-1 shrink-0">
+          {isLive && !result && (
+            <Loader2 className="w-3 h-3 animate-spin text-primary" />
+          )}
+          {result && isSuccess && <CheckCircle2 className="w-3.5 h-3.5 text-green-500" data-testid={`status-tool-success-${toolCall.id}`} />}
+          {result && !isSuccess && <XCircle className="w-3.5 h-3.5 text-red-500" data-testid={`status-tool-error-${toolCall.id}`} />}
+          {expanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+        </span>
+      </button>
+      {expanded && (
+        <div className="border-t border-border">
+          {toolCall.args && Object.keys(toolCall.args).length > 0 && (
+            <div className="px-3 py-2 bg-muted/30">
+              <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">{t("agent.toolInput", "Input")}</div>
+              <pre className="text-[11px] font-mono whitespace-pre-wrap break-all text-foreground" data-testid={`text-tool-input-${toolCall.id}`}>
+                {toolCall.args.command || toolCall.args.content?.slice(0, 500) || JSON.stringify(toolCall.args, null, 2)}
+              </pre>
+            </div>
+          )}
+          {result && (
+            <div className={`px-3 py-2 ${isSuccess ? "bg-green-500/5" : "bg-red-500/5"}`}>
+              <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
+                {isSuccess ? t("agent.toolOutput", "Output") : t("agent.toolError", "Error")}
+              </div>
+              <pre className="text-[11px] font-mono whitespace-pre-wrap break-all max-h-64 overflow-y-auto text-foreground" data-testid={`text-tool-output-${toolCall.id}`}>
+                {result.output || result.error || t("agent.noOutput", "(no output)")}
+              </pre>
+              {result.error && result.output && (
+                <>
+                  <div className="text-[10px] text-red-400 uppercase tracking-wider mt-2 mb-1">{t("agent.stderr", "Stderr")}</div>
+                  <pre className="text-[11px] font-mono whitespace-pre-wrap break-all text-red-400">
+                    {result.error}
+                  </pre>
+                </>
+              )}
+            </div>
+          )}
+          {isLive && !result && (
+            <div className="px-3 py-3 flex items-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              {t("agent.executing", "Executing...")}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function MarkdownContent({ content }: { content: string }) {
@@ -97,14 +242,36 @@ function MarkdownContent({ content }: { content: string }) {
   );
 }
 
+function SavedToolBlocks({ toolCalls, toolResults }: { toolCalls: any[]; toolResults: any[] }) {
+  if (!toolCalls || toolCalls.length === 0) return null;
+  return (
+    <div className="space-y-1">
+      {toolCalls.map((tc: any, i: number) => {
+        const stableId = tc.id || `saved-${i}`;
+        const tr = toolResults?.find((r: any) => r.id === tc.id) || toolResults?.[i];
+        return (
+          <ToolCallBlock
+            key={stableId}
+            toolCall={{ type: "tool_call", tool: tc.tool, args: tc.args || {}, id: stableId }}
+            toolResult={tr ? { type: "tool_result", tool: tr.tool, result: tr.result, id: tr.id || stableId } : undefined}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 export default function AgentPage() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const [selectedConversation, setSelectedConversation] = useState<number | null>(null);
-  const [selectedModel, setSelectedModel] = useState("deepseek/deepseek-v3.2");
+  const [selectedModel, setSelectedModel] = useState("deepseek/deepseek-chat-v3-0324");
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState("");
+  const [liveToolCalls, setLiveToolCalls] = useState<ToolCallEvent[]>([]);
+  const [liveToolResults, setLiveToolResults] = useState<ToolResultEvent[]>([]);
+  const [agentStatus, setAgentStatus] = useState<string>("");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showWebcam, setShowWebcam] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -150,7 +317,7 @@ export default function AgentPage() {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [activeConversation?.messages, streamingContent]);
+  }, [activeConversation?.messages, streamingContent, liveToolCalls, liveToolResults]);
 
   const currentModel = models?.find(m => m.id === selectedModel);
 
@@ -205,6 +372,9 @@ export default function AgentPage() {
     setInput("");
     setIsStreaming(true);
     setStreamingContent("");
+    setLiveToolCalls([]);
+    setLiveToolResults([]);
+    setAgentStatus(t("agent.thinking", "Thinking..."));
 
     try {
       const body: any = { content, model: selectedModel };
@@ -236,16 +406,32 @@ export default function AgentPage() {
           for (const line of lines) {
             if (line.startsWith("data: ")) {
               try {
-                const data = JSON.parse(line.slice(6));
-                if (data.content) {
-                  accumulated += data.content;
+                const event: StreamEvent = JSON.parse(line.slice(6));
+
+                if (event.type === "token" && event.content) {
+                  accumulated += event.content;
                   setStreamingContent(accumulated);
+                  setAgentStatus("");
                 }
-                if (data.done) {
+
+                if (event.type === "tool_call") {
+                  setAgentStatus(t("agent.usingTool", "Using tool: {{tool}}", { tool: TOOL_LABELS[event.tool!] || event.tool }));
+                  setLiveToolCalls(prev => [...prev, event as ToolCallEvent]);
+                }
+
+                if (event.type === "tool_result") {
+                  setAgentStatus(t("agent.processing", "Processing results..."));
+                  setLiveToolResults(prev => [...prev, event as ToolResultEvent]);
+                }
+
+                if (event.type === "done") {
+                  setAgentStatus("");
                   break;
                 }
-                if (data.error) {
-                  toast({ title: data.error, variant: "destructive" });
+
+                if (event.type === "error") {
+                  toast({ title: event.error || "Error", variant: "destructive" });
+                  setAgentStatus("");
                 }
               } catch {}
             }
@@ -257,6 +443,9 @@ export default function AgentPage() {
     } finally {
       setIsStreaming(false);
       setStreamingContent("");
+      setLiveToolCalls([]);
+      setLiveToolResults([]);
+      setAgentStatus("");
       queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedConversation] });
     }
   };
@@ -274,9 +463,12 @@ export default function AgentPage() {
     <div className="flex h-full" data-testid="agent-page">
       <div className="w-64 border-r border-border flex flex-col bg-sidebar">
         <div className="p-3 border-b border-border flex items-center justify-between gap-2">
-          <h3 className="text-sm font-medium text-sidebar-foreground truncate">
-            {t("agent.conversations", "Conversations")}
-          </h3>
+          <div className="flex items-center gap-2">
+            <Zap className="w-4 h-4 text-primary shrink-0" />
+            <h3 className="text-sm font-medium text-sidebar-foreground truncate">
+              {t("agent.conversations", "Conversations")}
+            </h3>
+          </div>
           <Button
             size="icon"
             variant="ghost"
@@ -346,9 +538,10 @@ export default function AgentPage() {
             </Select>
           </div>
           {currentModel && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <Badge variant="outline" className="text-[10px]">{currentModel.provider}</Badge>
               {currentModel.vision && <Badge variant="secondary" className="text-[10px]">{t("agent.vision", "Vision")}</Badge>}
+              {currentModel.tools && <Badge variant="secondary" className="text-[10px]">{t("agent.tools", "Tools")}</Badge>}
             </div>
           )}
         </div>
@@ -357,16 +550,30 @@ export default function AgentPage() {
       <div className="flex-1 flex flex-col">
         {!selectedConversation ? (
           <div className="flex-1 flex items-center justify-center">
-            <div className="text-center space-y-4 max-w-md px-4">
-              <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
-                <Sparkles className="w-8 h-8 text-primary" />
+            <div className="text-center space-y-6 max-w-lg px-4">
+              <div className="w-20 h-20 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
+                <Zap className="w-10 h-10 text-primary" />
               </div>
-              <h2 className="text-2xl font-bold" data-testid="text-agent-welcome">
+              <h2 className="text-3xl font-bold" data-testid="text-agent-welcome">
                 {t("agent.title", "ICE Agent")}
               </h2>
-              <p className="text-muted-foreground text-sm">
-                {t("agent.description", "Your autonomous AI engineering partner. Start a new conversation to begin.")}
+              <p className="text-muted-foreground text-sm leading-relaxed">
+                {t("agent.descriptionAdvanced", "Autonomous AI entity with full system access. Execute commands, analyze code, manage files, and build projects — all through natural conversation.")}
               </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {[
+                  { icon: Terminal, label: t("agent.capShell", "Shell") },
+                  { icon: FileCode, label: t("agent.capCode", "Code") },
+                  { icon: FolderOpen, label: t("agent.capFiles", "Files") },
+                  { icon: Search, label: t("agent.capSearch", "Search") },
+                  { icon: BarChart3, label: t("agent.capAnalysis", "Analysis") },
+                  { icon: Eye, label: t("agent.capVision", "Vision") },
+                ].map(({ icon: I, label }) => (
+                  <Badge key={label} variant="outline" className="text-xs gap-1.5 py-1">
+                    <I className="w-3 h-3" /> {label}
+                  </Badge>
+                ))}
+              </div>
               <Button
                 onClick={() => createConversation.mutate()}
                 disabled={createConversation.isPending}
@@ -398,15 +605,22 @@ export default function AgentPage() {
                       </div>
                     )}
                     <div
-                      className={`max-w-[80%] rounded-lg px-4 py-3 ${
+                      className={`max-w-[85%] rounded-lg px-4 py-3 ${
                         msg.role === "user"
                           ? "bg-primary text-primary-foreground"
                           : "bg-muted"
                       }`}
                     >
-                      {msg.role === "assistant" ? (
-                        <MarkdownContent content={msg.content} />
-                      ) : (
+                      {msg.role === "assistant" && (
+                        <>
+                          <SavedToolBlocks
+                            toolCalls={(msg as any).toolCalls || []}
+                            toolResults={(msg as any).toolResults || []}
+                          />
+                          <MarkdownContent content={msg.content} />
+                        </>
+                      )}
+                      {msg.role === "user" && (
                         <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                       )}
                     </div>
@@ -417,24 +631,41 @@ export default function AgentPage() {
                     )}
                   </div>
                 ))}
-                {isStreaming && streamingContent && (
+
+                {isStreaming && (
                   <div className="flex gap-3 justify-start" data-testid="message-streaming">
                     <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-1">
                       <Bot className="w-4 h-4 text-primary" />
                     </div>
-                    <div className="max-w-[80%] rounded-lg px-4 py-3 bg-muted">
-                      <MarkdownContent content={streamingContent} />
-                    </div>
-                  </div>
-                )}
-                {isStreaming && !streamingContent && (
-                  <div className="flex gap-3 justify-start">
-                    <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                      <Bot className="w-4 h-4 text-primary" />
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      {t("agent.thinking", "Thinking...")}
+                    <div className="max-w-[85%] rounded-lg px-4 py-3 bg-muted space-y-2">
+                      {liveToolCalls.length > 0 && (
+                        <div className="space-y-1">
+                          {liveToolCalls.map((tc, i) => {
+                            const tr = liveToolResults.find(r => r.id === tc.id);
+                            return (
+                              <ToolCallBlock
+                                key={tc.id || i}
+                                toolCall={tc}
+                                toolResult={tr}
+                                isLive
+                              />
+                            );
+                          })}
+                        </div>
+                      )}
+                      {streamingContent ? (
+                        <MarkdownContent content={streamingContent} />
+                      ) : agentStatus ? (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          {agentStatus}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          {t("agent.thinking", "Thinking...")}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -539,9 +770,10 @@ export default function AgentPage() {
                     {isStreaming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   </Button>
                 </div>
-                <p className="text-[10px] text-muted-foreground text-center">
-                  {t("agent.governanceNote", "ICE Agent operates under strict governance — no lies, no fake tasks, no unauthorized actions")}
-                </p>
+                <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
+                  <Wrench className="w-3 h-3" />
+                  {t("agent.toolsNote", "ICE has full system access — shell, files, code analysis, and more")}
+                </div>
               </div>
             </div>
           </>

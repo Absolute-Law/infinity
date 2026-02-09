@@ -12,36 +12,33 @@ ICE is a production-grade, bilingual (Arabic/English) command-driven execution s
 - **Theme**: Dark mode default with light mode toggle
 
 ## Key Features
+- **ICE Agent**: Autonomous AI entity with tool execution (shell, file ops, code analysis, search) via OpenRouter LLMs
+- **Tool Calling**: Multi-turn tool-calling loop with 7 tools (execute_shell, read_file, write_file, list_directory, search_files, analyze_code, system_info)
+- **Safety**: Blocked commands list, path traversal protection, command timeouts, governance rules
+- **Streaming**: SSE with typed events (token, tool_call, tool_result, done, error) for real-time tool execution rendering
 - Task lifecycle: pending -> planning -> planned -> confirming -> executing -> completed/failed/stopped/rejected/halted
 - Two-phase approval: Phase A (approve plan) -> Phase B (approve execution) -> Execute with signed token
 - Risk scoring: 0-100 scale (LOW <40, MEDIUM 40-69, HIGH 70+)
-- HIGH risk tasks require detailed approval reasons and 5-second cooldown
-- Append-only audit log with hash-chained integrity
-- Policy engine with allowlist, denylist, and classifier types
-- Emergency STOP to halt all active tasks
-- Drift detection with automatic task halting
-- Incident tracking (drift, tamper, policy violation, runtime errors)
-- Evidence pack export (JSON with integrity verification)
-- Scope checksum validation prevents tampering
 - Bilingual UI (Arabic/English) with automatic RTL support
-- Voice Console: voice command interface with governance gating (HIGH risk blocked from voice confirmation)
-- Authority Console: supreme owner governance with tamper alarms and integrity verification
-- Upgrade Console: request/plan/approve/apply workflow for system upgrades
-- Memory Console: episodic memory with search, pin, archive, and timeline view
+- Voice Console, Authority Console, Upgrade Console, Memory Console
 - Settings: language selector, voice configuration, governance settings
 
 ## Project Structure
 ```
 shared/schema.ts       - Data models (12 tables total)
+shared/models/chat.ts  - Chat schema (conversations, messages with tool_calls/tool_results)
 server/db.ts          - Database connection
 server/storage.ts     - Storage interface with CRUD operations for all entities
 server/routes.ts      - API routes with two-phase approval, signed tokens, drift detection, voice, authority, upgrades, memory
 server/seed.ts        - Seed data with comprehensive demo scenarios
+server/replit_integrations/chat/routes.ts  - Agent chat routes with tool-calling loop
+server/replit_integrations/chat/tools.ts   - Tool execution framework (7 tools with safety)
+server/replit_integrations/chat/storage.ts - Chat storage interface
 client/src/App.tsx    - Root component with sidebar layout and i18n provider
 client/src/main.tsx   - Entry point with i18n initialization
 client/src/lib/i18n.ts - i18n configuration with locale detection and RTL support
 client/src/locales/   - Translation files (en-US/common.json, ar-SA/common.json)
-client/src/pages/     - Dashboard, TaskDetail, AuditLogs, Policies, Incidents, Settings, VoiceConsole, Authority, Upgrades, Memory
+client/src/pages/     - Agent (primary), Dashboard, TaskDetail, AuditLogs, Policies, Incidents, Settings, VoiceConsole, Authority, Upgrades, Memory
 client/src/components/ - StatusBadge, AppSidebar (with i18n labels + incident counter), ThemeProvider
 ```
 
@@ -81,6 +78,7 @@ client/src/components/ - StatusBadge, AppSidebar (with i18n labels + incident co
 - Translation files: client/src/locales/{locale}/common.json
 
 ## Recent Changes
+- 2026-02-09: Autonomous AI entity upgrade — 7-tool execution framework (shell, file ops, code analysis, search, system info), multi-turn tool-calling loop via OpenRouter, SSE streaming with typed events, inline tool execution rendering, enhanced governance prompt, safety constraints (blocked commands, path traversal, timeouts)
 - 2026-02-09: Bilingual upgrade with Arabic/English i18n, RTL support, Voice Console, Authority Console, Upgrade Console, Memory Console, Settings page, 4 new database tables, comprehensive API routes with audit logging
 - 2026-02-09: Production-grade upgrade with two-phase approval, HMAC-SHA256 signed tokens, drift detection, incident tracking, evidence export, 0-100 risk scale, and comprehensive seed data
 - 2026-02-09: Initial MVP implementation with full task lifecycle, audit logging, policy engine

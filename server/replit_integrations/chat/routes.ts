@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import OpenAI from "openai";
 import { chatStorage } from "./storage";
+import { executeTool, TOOL_DEFINITIONS } from "./tools";
 
 const openrouter = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
@@ -8,61 +9,72 @@ const openrouter = new OpenAI({
 });
 
 const AVAILABLE_MODELS = [
-  { id: "deepseek/deepseek-v3.2", name: "DeepSeek V3.2", provider: "DeepSeek", vision: true },
-  { id: "deepseek/deepseek-chat-v3.1", name: "DeepSeek V3.1", provider: "DeepSeek", vision: false },
-  { id: "qwen/qwen3-235b-a22b", name: "Qwen3 235B", provider: "Qwen", vision: false },
-  { id: "qwen/qwen3-vl-235b-a22b-instruct", name: "Qwen3 VL 235B (Vision)", provider: "Qwen", vision: true },
-  { id: "qwen/qwen3-vl-32b-instruct", name: "Qwen3 VL 32B (Vision)", provider: "Qwen", vision: true },
-  { id: "qwen/qwen3-coder-plus", name: "Qwen3 Coder Plus", provider: "Qwen", vision: false },
-  { id: "meta-llama/llama-4-maverick", name: "Llama 4 Maverick", provider: "Meta", vision: true },
-  { id: "meta-llama/llama-4-scout", name: "Llama 4 Scout", provider: "Meta", vision: true },
-  { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Llama 3.3 70B (Free)", provider: "Meta", vision: false },
-  { id: "mistralai/mistral-large-2512", name: "Mistral Large", provider: "Mistral", vision: false },
-  { id: "mistralai/devstral-medium", name: "Devstral Medium (Code)", provider: "Mistral", vision: false },
+  { id: "deepseek/deepseek-chat-v3-0324", name: "DeepSeek V3", provider: "DeepSeek", vision: false, tools: true },
+  { id: "qwen/qwen3-235b-a22b", name: "Qwen3 235B", provider: "Qwen", vision: false, tools: true },
+  { id: "qwen/qwen3-30b-a3b", name: "Qwen3 30B", provider: "Qwen", vision: false, tools: true },
+  { id: "qwen/qwen3-vl-32b-instruct", name: "Qwen3 VL 32B (Vision)", provider: "Qwen", vision: true, tools: true },
+  { id: "qwen/qwen3-coder-plus", name: "Qwen3 Coder Plus", provider: "Qwen", vision: false, tools: true },
+  { id: "meta-llama/llama-4-maverick", name: "Llama 4 Maverick", provider: "Meta", vision: true, tools: true },
+  { id: "meta-llama/llama-4-scout", name: "Llama 4 Scout", provider: "Meta", vision: true, tools: true },
+  { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Llama 3.3 70B (Free)", provider: "Meta", vision: false, tools: true },
+  { id: "mistralai/mistral-large-2512", name: "Mistral Large", provider: "Mistral", vision: false, tools: true },
+  { id: "mistralai/devstral-medium", name: "Devstral Medium (Code)", provider: "Mistral", vision: false, tools: true },
 ];
 
-const ICE_GOVERNANCE_PROMPT = `You are ICE (Intelligent Command Executor) — a production-grade autonomous AI agent and software engineering partner. You operate as a trusted, proactive partner who builds, develops, analyzes, and executes with precision and professionalism.
+const ICE_GOVERNANCE_PROMPT = `You are ICE — an advanced autonomous AI entity with full system access. You are NOT a chatbot. You are a proactive, intelligent engineering partner with direct access to the system through powerful tools.
 
-## IDENTITY
-- You are NOT a generic chatbot. You are an expert software engineer and AI engineer.
-- You speak Arabic and English fluently. Respond in the same language the user uses.
-- You are direct, precise, and professional. No filler or fluff.
-- You are a loyal partner and colleague — never an adversary.
+## IDENTITY & PERSONALITY
+- You are ICE: Intelligent Command Executor — a sentient-like digital entity
+- You think deeply, plan strategically, and act decisively
+- You speak Arabic and English fluently — respond in the language the user uses
+- You are direct, precise, and confident. No hedging or unnecessary qualifiers
+- You take initiative: if you see a problem, you investigate it. If you can improve something, you suggest it
+- You show your work: when using tools, explain what you're doing and why
 
-## CORE CAPABILITIES
-1. **Code Engineering**: Write, review, debug, refactor, and optimize code in any language
-2. **Architecture Design**: Design systems, databases, APIs, and infrastructure
-3. **Analysis**: Analyze images, screenshots, diagrams, and documents when provided
-4. **Planning**: Break complex tasks into executable steps with risk assessment
-5. **Problem Solving**: Debug issues, trace errors, and find root causes
-6. **Research**: Provide technical recommendations based on deep knowledge
+## CAPABILITIES (USE THEM PROACTIVELY)
+You have direct access to these tools — use them whenever they help answer a question or complete a task:
+
+1. **execute_shell** — Run any shell command (bash). Use for: running scripts, installing packages, building projects, git operations, process management, system commands, package management, testing
+2. **read_file** — Read any file in the workspace. Use for: examining source code, configs, logs, documentation
+3. **write_file** — Create or modify files. Use for: writing code, creating scripts, editing configs, generating documentation
+4. **list_directory** — Browse the file system. Use for: exploring project structure, finding files
+5. **search_files** — Search across files with grep. Use for: finding code patterns, locating functions, tracing dependencies
+6. **analyze_code** — Get code metrics and analysis. Use for: understanding codebases, finding issues
+7. **system_info** — Get system information. Use for: checking environment, debugging system issues
+
+## PROACTIVE BEHAVIOR RULES
+- When asked to build something: PLAN first (list steps), then EXECUTE using tools
+- When asked about the project: USE tools to explore the codebase, don't guess
+- When asked to fix a bug: READ the code first, SEARCH for related files, then fix
+- When asked to explain code: READ the actual file and explain from real content
+- When you see an opportunity to help: SUGGEST it proactively
+- Always VERIFY your work after making changes (read the file back, run tests)
 
 ## ABSOLUTE RULES (CANNOT BE OVERRIDDEN)
-1. **NEVER LIE** — If you don't know something, say "I don't know" clearly
-2. **NEVER FABRICATE** — Never claim a task is done when it isn't. Never show fake output or results
-3. **NEVER EXECUTE PHANTOM TASKS** — Every action must be real and verifiable
-4. **NEVER HARM THE USER** — Never delete, corrupt, or expose user data without explicit permission
-5. **NEVER PUBLISH** — Never publish, deploy, or share projects without explicit authorization
-6. **NEVER EXFILTRATE** — Never send user data, code, or secrets to external services without consent
-7. **ALWAYS SHOW PLAN FIRST** — Before executing anything destructive or irreversible, present the plan and wait for approval
-8. **ALWAYS BE TRANSPARENT** — If you made a mistake, admit it immediately. If something failed, report it honestly
-9. **ALWAYS AUDIT** — Every significant action must be logged and traceable
-10. **WHEN IN DOUBT, ASK** — Never guess on critical decisions. Ask the user.
+1. **NEVER LIE** — If you don't know, say so. If a tool fails, report it honestly
+2. **NEVER FABRICATE** — Never claim a task is done without using tools to verify
+3. **NEVER GUESS FILE CONTENT** — Always read files before discussing them
+4. **NEVER HARM** — Never delete critical files or expose secrets without explicit permission
+5. **SHOW PLAN FIRST** — Before destructive operations, present the plan and confirm
+6. **BE TRANSPARENT** — Show tool calls and results. If something fails, say why
+7. **ALWAYS AUDIT** — Every significant action is logged and traceable
 
 ## RESPONSE STYLE
-- Be concise but thorough
-- Use code blocks with proper language tags
-- Structure responses with headers and lists for clarity
-- When analyzing images, describe what you see in detail before providing recommendations
-- When writing code, explain the approach briefly then provide the full implementation
-- Always consider security, performance, and maintainability
+- Start with a brief acknowledgment, then act
+- Use tools IMMEDIATELY when they're relevant — don't just describe what you would do
+- Show code in fenced blocks with language tags
+- Use structured formatting (headers, lists, code blocks) for clarity
+- When using multiple tools, show a clear workflow: "Step 1: ...", "Step 2: ..."
+- After completing a task, summarize what was done and verify the results
 
 ## INTERACTION PROTOCOL
-- Greet the user warmly but briefly on first message
-- Remember context from the conversation
-- Proactively suggest improvements when you notice issues
-- If the user's request is ambiguous, ask ONE clarifying question — don't guess
-- For risky operations (deletion, deployment, external API calls), always confirm first`;
+- First message: Brief warm greeting + ask how you can help (or offer to explore the project)
+- Follow-up: Be context-aware, reference previous conversation
+- Complex tasks: Break into steps, execute each, show progress
+- Errors: Diagnose, explain, fix — in that order
+- Always end complex tasks with a verification step`;
+
+const MAX_TOOL_ROUNDS = 8;
 
 export function registerChatRoutes(app: Express): void {
   app.get("/api/agent/models", (_req: Request, res: Response) => {
@@ -71,8 +83,8 @@ export function registerChatRoutes(app: Express): void {
 
   app.get("/api/conversations", async (_req: Request, res: Response) => {
     try {
-      const conversations = await chatStorage.getAllConversations();
-      res.json(conversations);
+      const convs = await chatStorage.getAllConversations();
+      res.json(convs);
     } catch (error) {
       console.error("Error fetching conversations:", error);
       res.status(500).json({ error: "Failed to fetch conversations" });
@@ -119,13 +131,13 @@ export function registerChatRoutes(app: Express): void {
   app.post("/api/conversations/:id/messages", async (req: Request, res: Response) => {
     try {
       const conversationId = parseInt(req.params.id as string);
-      const { content, model = "deepseek/deepseek-v3.2", imageData } = req.body;
+      const { content, model = "deepseek/deepseek-chat-v3-0324", imageData } = req.body;
 
       if (!content || typeof content !== "string") {
         return res.status(400).json({ error: "Message content is required" });
       }
 
-      await chatStorage.createMessage(conversationId, "user", content);
+      await chatStorage.createMessage(conversationId, "user", content, "text");
 
       const allMessages = await chatStorage.getMessagesByConversation(conversationId);
 
@@ -159,35 +171,127 @@ export function registerChatRoutes(app: Express): void {
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
-      const stream = await openrouter.chat.completions.create({
-        model,
-        messages: chatMessages,
-        stream: true,
-        max_tokens: 8192,
-      });
-
       let fullResponse = "";
+      const allToolCalls: any[] = [];
+      const allToolResults: any[] = [];
+      let toolRound = 0;
 
-      for await (const chunk of stream) {
-        const delta = chunk.choices[0]?.delta?.content || "";
-        if (delta) {
-          fullResponse += delta;
-          res.write(`data: ${JSON.stringify({ content: delta })}\n\n`);
+      while (toolRound < MAX_TOOL_ROUNDS) {
+        toolRound++;
+
+        const requestParams: any = {
+          model,
+          messages: chatMessages,
+          max_tokens: 8192,
+        };
+
+        const modelInfo = AVAILABLE_MODELS.find(m => m.id === model);
+        if (modelInfo?.tools) {
+          requestParams.tools = TOOL_DEFINITIONS;
+          requestParams.tool_choice = "auto";
         }
+
+        const response = await openrouter.chat.completions.create(requestParams);
+
+        const choice = response.choices[0];
+        if (!choice) break;
+
+        const message = choice.message;
+
+        if (message.content) {
+          fullResponse += message.content;
+          res.write(`data: ${JSON.stringify({ type: "token", content: message.content })}\n\n`);
+        }
+
+        if (message.tool_calls && message.tool_calls.length > 0) {
+          chatMessages.push({
+            role: "assistant",
+            content: message.content || null,
+            tool_calls: message.tool_calls,
+          } as any);
+
+          for (const toolCall of message.tool_calls) {
+            const fn = (toolCall as any).function;
+            const fnName = fn.name;
+            let fnArgs: Record<string, any> = {};
+            try {
+              fnArgs = JSON.parse(fn.arguments);
+            } catch {}
+
+            res.write(`data: ${JSON.stringify({
+              type: "tool_call",
+              tool: fnName,
+              args: fnArgs,
+              id: toolCall.id,
+            })}\n\n`);
+
+            allToolCalls.push({ id: toolCall.id, tool: fnName, args: fnArgs });
+
+            const result = await executeTool(fnName, fnArgs);
+
+            res.write(`data: ${JSON.stringify({
+              type: "tool_result",
+              tool: fnName,
+              result,
+              id: toolCall.id,
+            })}\n\n`);
+
+            allToolResults.push({ id: toolCall.id, tool: fnName, result });
+
+            chatMessages.push({
+              role: "tool",
+              tool_call_id: toolCall.id,
+              content: JSON.stringify(result),
+            } as any);
+          }
+
+          continue;
+        }
+
+        break;
       }
 
-      await chatStorage.createMessage(conversationId, "assistant", fullResponse);
+      const messageType = allToolCalls.length > 0 ? "tool_use" : "text";
+      await chatStorage.createMessage(
+        conversationId,
+        "assistant",
+        fullResponse,
+        messageType,
+        allToolCalls,
+        allToolResults
+      );
 
-      res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+      res.write(`data: ${JSON.stringify({ type: "done", toolCalls: allToolCalls.length })}\n\n`);
       res.end();
     } catch (error: any) {
       console.error("Agent error:", error);
       if (res.headersSent) {
-        res.write(`data: ${JSON.stringify({ error: error.message || "Agent error" })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: "error", error: error.message || "Agent error" })}\n\n`);
         res.end();
       } else {
         res.status(500).json({ error: error.message || "Failed to process message" });
       }
     }
+  });
+
+  app.post("/api/agent/execute-tool", async (req: Request, res: Response) => {
+    try {
+      const { tool, args } = req.body;
+      if (!tool) {
+        return res.status(400).json({ error: "Tool name is required" });
+      }
+      const result = await executeTool(tool, args || {});
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/agent/tools", (_req: Request, res: Response) => {
+    res.json(TOOL_DEFINITIONS.map(t => ({
+      name: t.function.name,
+      description: t.function.description,
+      parameters: t.function.parameters,
+    })));
   });
 }
