@@ -5,6 +5,32 @@ import { executeTool, TOOL_DEFINITIONS } from "./tools";
 import { isAuthenticated } from "../auth";
 import * as fs from "fs/promises";
 import * as path from "path";
+const TTS_VOICES: Record<string, { voices: { id: string; name: string; gender: string }[] }> = {
+  "ar-SA": {
+    voices: [
+      { id: "ar-female-1", name: "ليلى", gender: "female" },
+      { id: "ar-male-1", name: "أحمد", gender: "male" },
+    ],
+  },
+  "ar": {
+    voices: [
+      { id: "ar-female-1", name: "ليلى", gender: "female" },
+      { id: "ar-male-1", name: "أحمد", gender: "male" },
+    ],
+  },
+  "en-US": {
+    voices: [
+      { id: "en-female-1", name: "Sarah", gender: "female" },
+      { id: "en-male-1", name: "James", gender: "male" },
+    ],
+  },
+  "en": {
+    voices: [
+      { id: "en-female-1", name: "Sarah", gender: "female" },
+      { id: "en-male-1", name: "James", gender: "male" },
+    ],
+  },
+};
 
 const openrouter = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
@@ -835,56 +861,50 @@ export function registerChatRoutes(app: Express): void {
     }
   });
 
+  app.get("/api/tts/voices", (_req: Request, res: Response) => {
+    const allVoices: Record<string, { id: string; name: string; gender: string }[]> = {};
+    for (const [locale, data] of Object.entries(TTS_VOICES)) {
+      allVoices[locale] = data.voices;
+    }
+    res.json(allVoices);
+  });
+
   app.get("/api/tts", async (req: Request, res: Response) => {
     try {
       const text = req.query.text as string;
-      const lang = (req.query.lang as string) || "en";
+      const lang = (req.query.lang as string) || "en-US";
       const gender = (req.query.gender as string) || "female";
+      const voiceId = req.query.voice as string;
 
       if (!text) return res.status(400).json({ error: "Text is required" });
 
+      const ttsLang = lang.startsWith("ar") ? "ar" : "en";
+
+      const maxChunkLen = 200;
       const chunks: string[] = [];
       let remaining = text;
       while (remaining.length > 0) {
-        if (remaining.length <= 200) {
+        if (remaining.length <= maxChunkLen) {
           chunks.push(remaining);
           break;
         }
-        let splitAt = remaining.lastIndexOf(".", 200);
-        if (splitAt < 50) splitAt = remaining.lastIndexOf(" ", 200);
-        if (splitAt < 50) splitAt = 200;
-        chunks.push(remaining.slice(0, splitAt + 1));
-        remaining = remaining.slice(splitAt + 1).trim();
+        let splitIdx = remaining.lastIndexOf(".", maxChunkLen);
+        if (splitIdx < 20) splitIdx = remaining.lastIndexOf(" ", maxChunkLen);
+        if (splitIdx < 20) splitIdx = maxChunkLen;
+        chunks.push(remaining.substring(0, splitIdx + 1).trim());
+        remaining = remaining.substring(splitIdx + 1).trim();
       }
 
       const audioBuffers: Buffer[] = [];
-
-      for (let i = 0; i < chunks.length; i++) {
-        const chunk = chunks[i].trim();
+      for (const chunk of chunks) {
         if (!chunk) continue;
-
-        const params = new URLSearchParams({
-          ie: "UTF-8",
-          tl: lang === "ar-SA" ? "ar" : lang === "en-US" ? "en" : lang,
-          q: chunk,
-          client: "tw-ob",
-          total: String(chunks.length),
-          idx: String(i),
-          textlen: String(chunk.length),
-        });
-
-        const url = `https://translate.google.com/translate_tts?${params.toString()}`;
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${encodeURIComponent(ttsLang)}&client=tw-ob&q=${encodeURIComponent(chunk)}`;
         const response = await fetch(url, {
-          headers: {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-            "Referer": "https://translate.google.com/",
-          },
+          headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" },
         });
-
-        if (response.ok) {
-          const buffer = Buffer.from(await response.arrayBuffer());
-          audioBuffers.push(buffer);
-        }
+        if (!response.ok) continue;
+        const arrayBuf = await response.arrayBuffer();
+        audioBuffers.push(Buffer.from(arrayBuf));
       }
 
       if (audioBuffers.length === 0) {

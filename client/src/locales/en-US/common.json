@@ -339,7 +339,10 @@
       "female": "Female",
       "voiceLang": "Voice Language",
       "auto": "Auto-detect",
-      "testVoice": "Test Voice"
+      "testVoice": "Test Voice",
+      "neuralVoice": "Voice",
+      "autoSelect": "Auto-select",
+      "engineInfo": "Powered by Google TTS - free, natural voice synthesis"
     },
     "governance": {
       "title": "Governance Settings",

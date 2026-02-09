@@ -52,7 +52,7 @@ function cleanTextForSpeech(text: string): string {
   return cleaned;
 }
 
-function getVoiceSettings(): { gender: "male" | "female"; ttsEnabled: boolean; voiceLang: string } {
+function getVoiceSettings(): { gender: "male" | "female"; ttsEnabled: boolean; voiceLang: string; voiceId: string } {
   try {
     const stored = localStorage.getItem("ice-settings");
     if (stored) {
@@ -61,10 +61,11 @@ function getVoiceSettings(): { gender: "male" | "female"; ttsEnabled: boolean; v
         gender: parsed.voiceGender || "female",
         ttsEnabled: parsed.ttsEnabled !== false,
         voiceLang: parsed.voiceLang || "auto",
+        voiceId: parsed.voiceId || "",
       };
     }
   } catch {}
-  return { gender: "female", ttsEnabled: true, voiceLang: "auto" };
+  return { gender: "female", ttsEnabled: true, voiceLang: "auto", voiceId: "" };
 }
 
 export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityReturn {
@@ -256,13 +257,17 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       gender,
     });
 
+    if (settings.voiceId) {
+      params.set("voice", settings.voiceId);
+    }
+
     speakingRef.current = true;
     setIsSpeaking(true);
 
     const audio = new Audio(`/api/tts?${params.toString()}`);
     audioRef.current = audio;
 
-    audio.playbackRate = gender === "male" ? 0.92 : 1.0;
+    audio.playbackRate = 1.0;
 
     audio.onended = () => {
       speakingRef.current = false;

@@ -339,7 +339,10 @@
       "female": "أنثى",
       "voiceLang": "لغة الصوت",
       "auto": "اكتشاف تلقائي",
-      "testVoice": "اختبار الصوت"
+      "testVoice": "اختبار الصوت",
+      "neuralVoice": "الصوت",
+      "autoSelect": "اختيار تلقائي",
+      "engineInfo": "مدعوم بتقنية Google TTS - تركيب صوتي طبيعي ومجاني"
     },
     "governance": {
       "title": "إعدادات الحوكمة",

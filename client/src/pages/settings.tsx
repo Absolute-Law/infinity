@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { setLocale } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Settings as SettingsIcon, Globe, Mic, Shield, Volume2 } from "lucide-react";
+
+interface VoiceOption {
+  id: string;
+  name: string;
+  gender: string;
+}
 
 interface IceSettings {
   voiceEnabled: boolean;
@@ -21,6 +27,7 @@ interface IceSettings {
   voiceGender: "male" | "female";
   voiceLang: string;
   ttsEnabled: boolean;
+  voiceId: string;
 }
 
 const defaultSettings: IceSettings = {
@@ -34,6 +41,7 @@ const defaultSettings: IceSettings = {
   voiceGender: "female",
   voiceLang: "auto",
   ttsEnabled: true,
+  voiceId: "",
 };
 
 function loadSettings(): IceSettings {
@@ -50,8 +58,16 @@ export default function Settings() {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const [settings, setSettings] = useState<IceSettings>(loadSettings);
+  const [voices, setVoices] = useState<Record<string, VoiceOption[]>>({});
 
   const currentLocale = i18n.language || "en-US";
+
+  useEffect(() => {
+    fetch("/api/tts/voices")
+      .then((r) => r.json())
+      .then((data) => setVoices(data))
+      .catch(() => {});
+  }, []);
 
   function handleLocaleChange(value: string) {
     setLocale(value);
@@ -69,6 +85,16 @@ export default function Settings() {
     });
   }
 
+  function getAvailableVoices(): VoiceOption[] {
+    const lang = settings.voiceLang === "auto" ? currentLocale : settings.voiceLang;
+    const langVoices = voices[lang] || voices[lang.split("-")[0]] || [];
+    if (settings.voiceGender) {
+      const filtered = langVoices.filter((v) => v.gender === settings.voiceGender);
+      return filtered.length > 0 ? filtered : langVoices;
+    }
+    return langVoices;
+  }
+
   function handleTestVoice() {
     const lang = settings.voiceLang === "auto" ? currentLocale : settings.voiceLang;
     const isArabic = lang.startsWith("ar");
@@ -83,12 +109,17 @@ export default function Settings() {
       gender,
     });
 
+    if (settings.voiceId) {
+      params.set("voice", settings.voiceId);
+    }
+
     const audio = new Audio(`/api/tts?${params.toString()}`);
-    audio.playbackRate = gender === "male" ? 0.92 : 1.0;
     audio.play().catch(() => {
       toast({ title: t("common.error"), description: "TTS failed", variant: "destructive" });
     });
   }
+
+  const availableVoices = getAvailableVoices();
 
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-6">
@@ -148,10 +179,38 @@ export default function Settings() {
           </div>
 
           <div className="flex items-center justify-between gap-4 flex-wrap">
+            <Label data-testid="label-voice-lang">
+              {t("settings.voice.voiceLang", "Voice Language")}
+            </Label>
+            <Select value={settings.voiceLang} onValueChange={(v) => {
+              updateSetting("voiceLang", v);
+              updateSetting("voiceId", "");
+            }}>
+              <SelectTrigger className="w-48" data-testid="select-voice-lang-trigger">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto" data-testid="select-voice-lang-auto">
+                  {t("settings.voice.auto", "Auto-detect")}
+                </SelectItem>
+                <SelectItem value="ar-SA" data-testid="select-voice-lang-ar">
+                  العربية (ar-SA)
+                </SelectItem>
+                <SelectItem value="en-US" data-testid="select-voice-lang-en">
+                  English (en-US)
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 flex-wrap">
             <Label data-testid="label-voice-gender">
               {t("settings.voice.gender", "Voice Gender")}
             </Label>
-            <Select value={settings.voiceGender} onValueChange={(v) => updateSetting("voiceGender", v as "male" | "female")}>
+            <Select value={settings.voiceGender} onValueChange={(v) => {
+              updateSetting("voiceGender", v as "male" | "female");
+              updateSetting("voiceId", "");
+            }}>
               <SelectTrigger className="w-48" data-testid="select-voice-gender-trigger">
                 <SelectValue />
               </SelectTrigger>
@@ -166,26 +225,34 @@ export default function Settings() {
             </Select>
           </div>
 
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <Label data-testid="label-voice-lang">
-              {t("settings.voice.voiceLang", "Voice Language")}
-            </Label>
-            <Select value={settings.voiceLang} onValueChange={(v) => updateSetting("voiceLang", v)}>
-              <SelectTrigger className="w-48" data-testid="select-voice-lang-trigger">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="auto" data-testid="select-voice-lang-auto">
-                  {t("settings.voice.auto", "Auto-detect")}
-                </SelectItem>
-                <SelectItem value="ar-SA" data-testid="select-voice-lang-ar">
-                  العربية
-                </SelectItem>
-                <SelectItem value="en-US" data-testid="select-voice-lang-en">
-                  English
-                </SelectItem>
-              </SelectContent>
-            </Select>
+          {availableVoices.length > 0 && (
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <Label data-testid="label-voice-id">
+                {t("settings.voice.neuralVoice", "Neural Voice")}
+              </Label>
+              <Select
+                value={settings.voiceId || "auto-select"}
+                onValueChange={(v) => updateSetting("voiceId", v === "auto-select" ? "" : v)}
+              >
+                <SelectTrigger className="w-48" data-testid="select-voice-id-trigger">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto-select" data-testid="select-voice-auto">
+                    {t("settings.voice.autoSelect", "Auto-select")}
+                  </SelectItem>
+                  {availableVoices.map((v) => (
+                    <SelectItem key={v.id} value={v.id} data-testid={`select-voice-${v.id}`}>
+                      {v.name} ({v.gender === "male" ? t("settings.voice.male", "Male") : t("settings.voice.female", "Female")})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          <div className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground" data-testid="text-voice-engine">
+            {t("settings.voice.engineInfo", "Powered by Google TTS - free, natural voice synthesis")}
           </div>
 
           <Button variant="outline" onClick={handleTestVoice} className="w-full gap-2" data-testid="button-test-voice">
