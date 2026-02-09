@@ -5,31 +5,57 @@ import { executeTool, TOOL_DEFINITIONS } from "./tools";
 import { isAuthenticated } from "../auth";
 import * as fs from "fs/promises";
 import * as path from "path";
+const ARABIC_VOICES = [
+  { id: "ar-female-1", name: "ليلى", gender: "female" },
+  { id: "ar-female-2", name: "فاطمة", gender: "female" },
+  { id: "ar-female-3", name: "نورة", gender: "female" },
+  { id: "ar-female-4", name: "سارة", gender: "female" },
+  { id: "ar-female-5", name: "مريم", gender: "female" },
+  { id: "ar-female-6", name: "هند", gender: "female" },
+  { id: "ar-female-7", name: "أمل", gender: "female" },
+  { id: "ar-female-8", name: "دانة", gender: "female" },
+  { id: "ar-female-9", name: "ريم", gender: "female" },
+  { id: "ar-female-10", name: "جوري", gender: "female" },
+  { id: "ar-female-11", name: "لمى", gender: "female" },
+  { id: "ar-female-12", name: "عائشة", gender: "female" },
+  { id: "ar-male-1", name: "أحمد", gender: "male" },
+  { id: "ar-male-2", name: "محمد", gender: "male" },
+  { id: "ar-male-3", name: "خالد", gender: "male" },
+  { id: "ar-male-4", name: "عبدالله", gender: "male" },
+  { id: "ar-male-5", name: "سلطان", gender: "male" },
+  { id: "ar-male-6", name: "فهد", gender: "male" },
+  { id: "ar-male-7", name: "سعود", gender: "male" },
+  { id: "ar-male-8", name: "تركي", gender: "male" },
+  { id: "ar-male-9", name: "عمر", gender: "male" },
+  { id: "ar-male-10", name: "ياسر", gender: "male" },
+  { id: "ar-male-11", name: "ناصر", gender: "male" },
+  { id: "ar-male-12", name: "بندر", gender: "male" },
+];
+
+const ENGLISH_VOICES = [
+  { id: "en-female-1", name: "Sarah", gender: "female" },
+  { id: "en-female-2", name: "Emily", gender: "female" },
+  { id: "en-female-3", name: "Jessica", gender: "female" },
+  { id: "en-female-4", name: "Olivia", gender: "female" },
+  { id: "en-female-5", name: "Sophia", gender: "female" },
+  { id: "en-female-6", name: "Emma", gender: "female" },
+  { id: "en-female-7", name: "Isabella", gender: "female" },
+  { id: "en-female-8", name: "Ava", gender: "female" },
+  { id: "en-male-1", name: "James", gender: "male" },
+  { id: "en-male-2", name: "David", gender: "male" },
+  { id: "en-male-3", name: "Michael", gender: "male" },
+  { id: "en-male-4", name: "William", gender: "male" },
+  { id: "en-male-5", name: "Alexander", gender: "male" },
+  { id: "en-male-6", name: "Daniel", gender: "male" },
+  { id: "en-male-7", name: "Benjamin", gender: "male" },
+  { id: "en-male-8", name: "Lucas", gender: "male" },
+];
+
 const TTS_VOICES: Record<string, { voices: { id: string; name: string; gender: string }[] }> = {
-  "ar-SA": {
-    voices: [
-      { id: "ar-female-1", name: "ليلى", gender: "female" },
-      { id: "ar-male-1", name: "أحمد", gender: "male" },
-    ],
-  },
-  "ar": {
-    voices: [
-      { id: "ar-female-1", name: "ليلى", gender: "female" },
-      { id: "ar-male-1", name: "أحمد", gender: "male" },
-    ],
-  },
-  "en-US": {
-    voices: [
-      { id: "en-female-1", name: "Sarah", gender: "female" },
-      { id: "en-male-1", name: "James", gender: "male" },
-    ],
-  },
-  "en": {
-    voices: [
-      { id: "en-female-1", name: "Sarah", gender: "female" },
-      { id: "en-male-1", name: "James", gender: "male" },
-    ],
-  },
+  "ar-SA": { voices: ARABIC_VOICES },
+  "ar": { voices: ARABIC_VOICES },
+  "en-US": { voices: ENGLISH_VOICES },
+  "en": { voices: ENGLISH_VOICES },
 };
 
 const openrouter = new OpenAI({
