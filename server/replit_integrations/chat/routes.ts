@@ -411,7 +411,7 @@ export function registerChatRoutes(app: Express): void {
     try {
       const userId = (req as any).user?.claims?.sub;
       if (!userId) return res.status(401).json({ error: "Unauthorized" });
-      const name = sanitizeProjectName(req.params.name);
+      const name = sanitizeProjectName(req.params.name as string);
       if (!name) return res.status(400).json({ error: "Invalid project name" });
       const userDir = getUserProjectsDir(userId);
       const zipPath = validateProjectPath(userDir, `${name}.zip`);
@@ -431,7 +431,7 @@ export function registerChatRoutes(app: Express): void {
     try {
       const userId = (req as any).user?.claims?.sub;
       if (!userId) return res.status(401).json({ error: "Unauthorized" });
-      const name = sanitizeProjectName(req.params.name);
+      const name = sanitizeProjectName(req.params.name as string);
       if (!name) return res.status(400).json({ error: "Invalid project name" });
       const userDir = getUserProjectsDir(userId);
       const projPath = validateProjectPath(userDir, name);
@@ -449,13 +449,13 @@ export function registerChatRoutes(app: Express): void {
     try {
       const userId = (req as any).user?.claims?.sub;
       if (!userId) return res.status(401).json({ error: "Unauthorized" });
-      const name = sanitizeProjectName(req.params.name);
+      const name = sanitizeProjectName(req.params.name as string);
       if (!name) return res.status(400).json({ error: "Invalid project name" });
       const userDir = getUserProjectsDir(userId);
       const projPath = validateProjectPath(userDir, name);
       if (!projPath) return res.status(403).json({ error: "Access denied" });
 
-      async function getTree(dir: string, prefix: string = ""): Promise<any[]> {
+      const getTree = async (dir: string, prefix: string = ""): Promise<any[]> => {
         const entries = await fs.readdir(dir, { withFileTypes: true });
         const result: any[] = [];
         for (const entry of entries) {
@@ -483,7 +483,7 @@ export function registerChatRoutes(app: Express): void {
     try {
       const userId = (req as any).user?.claims?.sub;
       if (!userId) return res.status(401).json({ error: "Unauthorized" });
-      const name = sanitizeProjectName(req.params.name);
+      const name = sanitizeProjectName(req.params.name as string);
       if (!name) return res.status(400).json({ error: "Invalid project name" });
       const userDir = getUserProjectsDir(userId);
       const filePath = (req.query.path as string) || "";
@@ -493,6 +493,115 @@ export function registerChatRoutes(app: Express): void {
       res.json({ path: filePath, content });
     } catch {
       res.status(404).json({ error: "File not found" });
+    }
+  });
+
+  app.post("/api/projects/:name/deploy-files", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const name = sanitizeProjectName(req.params.name as string);
+      if (!name) return res.status(400).json({ error: "Invalid project name" });
+      const userDir = getUserProjectsDir(userId);
+      const projPath = validateProjectPath(userDir, name);
+      if (!projPath) return res.status(403).json({ error: "Access denied" });
+
+      const { generateDeployFiles } = await import("./tools");
+      const result = await generateDeployFiles(name, userDir);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to generate deploy files" });
+    }
+  });
+
+  app.get("/api/projects/:name/asset", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const name = sanitizeProjectName(req.params.name as string);
+      if (!name) return res.status(400).json({ error: "Invalid project name" });
+      const userDir = getUserProjectsDir(userId);
+
+      const reqPath = (req.query.path as string) || "index.html";
+      const fullPath = validateProjectPath(userDir, name, reqPath);
+      if (!fullPath) return res.status(403).json({ error: "Access denied" });
+
+      try {
+        await fs.access(fullPath);
+      } catch {
+        return res.status(404).json({ error: "File not found" });
+      }
+
+      const ext = path.extname(fullPath).toLowerCase();
+      const mimeTypes: Record<string, string> = {
+        ".html": "text/html", ".css": "text/css", ".js": "application/javascript",
+        ".jsx": "application/javascript", ".json": "application/json",
+        ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+        ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/x-icon",
+        ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf",
+        ".mp3": "audio/mpeg", ".mp4": "video/mp4", ".webp": "image/webp",
+      };
+
+      const contentType = mimeTypes[ext] || "application/octet-stream";
+      res.setHeader("Content-Type", contentType);
+      const { createReadStream } = await import("fs");
+      const stream = createReadStream(fullPath);
+      stream.on("error", () => {
+        if (!res.headersSent) res.status(500).json({ error: "Read error" });
+      });
+      stream.pipe(res);
+    } catch {
+      res.status(404).json({ error: "File not found" });
+    }
+  });
+
+  app.get("/api/projects/:name/preview", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const name = sanitizeProjectName(req.params.name as string);
+      if (!name) return res.status(400).json({ error: "Invalid project name" });
+      const userDir = getUserProjectsDir(userId);
+      const projPath = validateProjectPath(userDir, name);
+      if (!projPath) return res.status(403).json({ error: "Access denied" });
+
+      const assetBase = `/api/projects/${name}/asset?path=`;
+
+      const rewriteHtml = (html: string, subdir: string = "") => {
+        const prefix = subdir ? `${subdir}/` : "";
+        return html.replace(/(href|src)="(?!http|\/\/|data:|#)([^"]+)"/g, (_match, attr, val) => {
+          const assetPath = val.startsWith("/") ? val.slice(1) : `${prefix}${val}`;
+          return `${attr}="${assetBase}${encodeURIComponent(assetPath)}"`;
+        });
+      };
+
+      const indexPath = path.join(projPath, "index.html");
+      try {
+        await fs.access(indexPath);
+        let html = await fs.readFile(indexPath, "utf-8");
+        html = rewriteHtml(html);
+        res.setHeader("Content-Type", "text/html");
+        res.send(html);
+      } catch {
+        const entries = await fs.readdir(projPath, { withFileTypes: true });
+        const clientDir = entries.find(e => e.isDirectory() && e.name === "client");
+        if (clientDir) {
+          const clientIndex = path.join(projPath, "client", "index.html");
+          try {
+            await fs.access(clientIndex);
+            let html = await fs.readFile(clientIndex, "utf-8");
+            html = rewriteHtml(html, "client");
+            res.setHeader("Content-Type", "text/html");
+            res.send(html);
+          } catch {
+            res.status(404).json({ error: "No index.html found" });
+          }
+        } else {
+          res.status(404).json({ error: "No index.html found. This project may need to be built first." });
+        }
+      }
+    } catch {
+      res.status(404).json({ error: "Project not found" });
     }
   });
 
@@ -655,7 +764,7 @@ export function registerChatRoutes(app: Express): void {
                 messageRange: `${unsummarizedStart}-${allMsgs.length - RECENT_MESSAGES_LIMIT}`,
                 messageCount: toSummarize.length,
                 keyTopics: topics,
-                toolsUsed: [...new Set(toolsUsed)],
+                toolsUsed: Array.from(new Set(toolsUsed)),
               });
             } catch (sumErr) {
               console.warn("Failed to create summary:", sumErr);

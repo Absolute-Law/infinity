@@ -38,7 +38,12 @@
     "deleted": "Project deleted",
     "empty": "No projects yet",
     "emptyHint": "Go to the Agent page and ask ICE to build something. For example: \"Build me a snake game\" or \"Create a portfolio website\"",
-    "noFiles": "No files found"
+    "noFiles": "No files found",
+    "preview": "Preview",
+    "livePreview": "Live Preview",
+    "deployFiles": "Deploy Files",
+    "deployFilesGenerated": "Deploy files generated",
+    "deployFilesFailed": "Failed to generate deploy files"
   },
   "agent": {
     "title": "ICE Agent",

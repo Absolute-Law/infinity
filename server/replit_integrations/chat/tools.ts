@@ -310,6 +310,81 @@ export async function createProject(name: string, template: string = "empty", de
     } else if (template === "game-html") {
       await fs.writeFile(path.join(projectPath, "index.html"), `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>${name}</title>\n  <style>* { margin: 0; padding: 0; } canvas { display: block; background: #111; } body { overflow: hidden; }</style>\n</head>\n<body>\n  <canvas id="game"></canvas>\n  <script src="game.js"></script>\n</body>\n</html>`);
       await fs.writeFile(path.join(projectPath, "game.js"), `const canvas = document.getElementById("game");\nconst ctx = canvas.getContext("2d");\ncanvas.width = window.innerWidth;\ncanvas.height = window.innerHeight;\n\nfunction gameLoop() {\n  ctx.clearRect(0, 0, canvas.width, canvas.height);\n  // Game logic here\n  requestAnimationFrame(gameLoop);\n}\ngameLoop();\n`);
+    } else if (template === "api") {
+      const pkg = { name, version: "1.0.0", description: description || `${name} REST API`, main: "server.js", scripts: { start: "node server.js", dev: "node --watch server.js" }, dependencies: { express: "^4", cors: "^2" } };
+      await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
+      await fs.writeFile(path.join(projectPath, "server.js"), `const express = require("express");\nconst cors = require("cors");\nconst app = express();\napp.use(cors());\napp.use(express.json());\n\nlet items = [];\nlet nextId = 1;\n\napp.get("/api/items", (req, res) => res.json(items));\napp.get("/api/items/:id", (req, res) => {\n  const item = items.find(i => i.id === +req.params.id);\n  item ? res.json(item) : res.status(404).json({ error: "Not found" });\n});\napp.post("/api/items", (req, res) => {\n  const item = { id: nextId++, ...req.body, createdAt: new Date().toISOString() };\n  items.push(item);\n  res.status(201).json(item);\n});\napp.put("/api/items/:id", (req, res) => {\n  const idx = items.findIndex(i => i.id === +req.params.id);\n  if (idx === -1) return res.status(404).json({ error: "Not found" });\n  items[idx] = { ...items[idx], ...req.body };\n  res.json(items[idx]);\n});\napp.delete("/api/items/:id", (req, res) => {\n  items = items.filter(i => i.id !== +req.params.id);\n  res.json({ success: true });\n});\n\nconst PORT = process.env.PORT || 3000;\napp.listen(PORT, () => console.log(\`\${name} API running on port \${PORT}\`));\n`);
+    } else if (template === "fullstack") {
+      await fs.mkdir(path.join(projectPath, "server"), { recursive: true });
+      await fs.mkdir(path.join(projectPath, "client"), { recursive: true });
+      const pkg = { name, version: "1.0.0", description: description || `${name} fullstack app`, scripts: { start: "node server/index.js", dev: "node --watch server/index.js" }, dependencies: { express: "^4", cors: "^2" } };
+      await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
+      await fs.writeFile(path.join(projectPath, "server/index.js"), `const express = require("express");\nconst path = require("path");\nconst app = express();\napp.use(express.json());\napp.use(express.static(path.join(__dirname, "../client")));\n\napp.get("/api/health", (req, res) => res.json({ status: "ok" }));\n\napp.get("*", (req, res) => res.sendFile(path.join(__dirname, "../client/index.html")));\n\nconst PORT = process.env.PORT || 3000;\napp.listen(PORT, () => console.log(\`Server running on port \${PORT}\`));\n`);
+      await fs.writeFile(path.join(projectPath, "client/index.html"), `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>${name}</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <div id="app"><h1>${name}</h1></div>\n  <script src="app.js"></script>\n</body>\n</html>`);
+      await fs.writeFile(path.join(projectPath, "client/style.css"), `* { margin: 0; padding: 0; box-sizing: border-box; }\nbody { font-family: system-ui, sans-serif; background: #f5f5f5; }\n#app { max-width: 800px; margin: 0 auto; padding: 2rem; }\n`);
+      await fs.writeFile(path.join(projectPath, "client/app.js"), `fetch("/api/health").then(r => r.json()).then(d => console.log("API:", d));\n`);
+    } else if (template === "dashboard") {
+      const pkg = { name, version: "1.0.0", description: description || `${name} admin dashboard`, scripts: { dev: "npx vite", build: "npx vite build" }, dependencies: { react: "^19", "react-dom": "^19" }, devDependencies: { vite: "^6", "@vitejs/plugin-react": "^4" } };
+      await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
+      await fs.mkdir(path.join(projectPath, "src"), { recursive: true });
+      await fs.writeFile(path.join(projectPath, "src/App.jsx"), `import { useState, useEffect } from "react";\n\nconst stats = [\n  { label: "Users", value: 0, color: "#3b82f6" },\n  { label: "Revenue", value: "$0", color: "#10b981" },\n  { label: "Orders", value: 0, color: "#f59e0b" },\n  { label: "Growth", value: "0%", color: "#8b5cf6" },\n];\n\nexport default function App() {\n  return (\n    <div style={{ fontFamily: "system-ui", background: "#0f172a", minHeight: "100vh", color: "#e2e8f0", padding: "2rem" }}>\n      <h1 style={{ fontSize: "1.5rem", marginBottom: "2rem" }}>${name}</h1>\n      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem" }}>\n        {stats.map(s => (\n          <div key={s.label} style={{ background: "#1e293b", borderRadius: "0.5rem", padding: "1.5rem", borderLeft: \`4px solid \${s.color}\` }}>\n            <div style={{ color: "#94a3b8", fontSize: "0.875rem" }}>{s.label}</div>\n            <div style={{ fontSize: "1.5rem", fontWeight: "bold", marginTop: "0.5rem" }}>{s.value}</div>\n          </div>\n        ))}\n      </div>\n    </div>\n  );\n}\n`);
+      await fs.writeFile(path.join(projectPath, "src/main.jsx"), `import { createRoot } from "react-dom/client";\nimport App from "./App";\ncreateRoot(document.getElementById("root")).render(<App />);\n`);
+      await fs.writeFile(path.join(projectPath, "index.html"), `<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${name}</title></head>\n<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>\n</html>`);
+      await fs.writeFile(path.join(projectPath, "vite.config.js"), `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\nexport default defineConfig({ plugins: [react()] });\n`);
+    } else if (template === "ecommerce") {
+      const pkg = { name, version: "1.0.0", description: description || `${name} e-commerce store`, scripts: { dev: "npx vite", build: "npx vite build" }, dependencies: { react: "^19", "react-dom": "^19" }, devDependencies: { vite: "^6", "@vitejs/plugin-react": "^4" } };
+      await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
+      await fs.mkdir(path.join(projectPath, "src"), { recursive: true });
+      const ecommerceApp = [
+        'import { useState } from "react";',
+        '',
+        'const initialProducts = [',
+        '  { id: 1, name: "Product 1", price: 29.99, image: "" },',
+        '  { id: 2, name: "Product 2", price: 49.99, image: "" },',
+        '  { id: 3, name: "Product 3", price: 19.99, image: "" },',
+        '];',
+        '',
+        'export default function App() {',
+        '  const [cart, setCart] = useState([]);',
+        '  const [products] = useState(initialProducts);',
+        '  const addToCart = (p) => setCart([...cart, p]);',
+        '  const total = cart.reduce((s, p) => s + p.price, 0);',
+        '',
+        '  return (',
+        '    <div style={{ fontFamily: "system-ui", maxWidth: "1200px", margin: "0 auto", padding: "2rem" }}>',
+        '      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>',
+        `        <h1>${name}</h1>`,
+        '        <div>Cart: {cart.length} items (${total.toFixed(2)})</div>',
+        '      </header>',
+        '      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "1rem" }}>',
+        '        {products.map(p => (',
+        '          <div key={p.id} style={{ border: "1px solid #ddd", borderRadius: "0.5rem", padding: "1rem" }}>',
+        '            <div style={{ background: "#f0f0f0", height: "200px", borderRadius: "0.25rem", marginBottom: "1rem" }}></div>',
+        '            <h3>{p.name}</h3>',
+        '            <p>${p.price}</p>',
+        '            <button onClick={() => addToCart(p)} style={{ width: "100%", padding: "0.5rem", background: "#3b82f6", color: "#fff", border: "none", borderRadius: "0.25rem", cursor: "pointer" }}>Add to Cart</button>',
+        '          </div>',
+        '        ))}',
+        '      </div>',
+        '    </div>',
+        '  );',
+        '}',
+      ].join('\n');
+      await fs.writeFile(path.join(projectPath, "src/App.jsx"), ecommerceApp);
+      await fs.writeFile(path.join(projectPath, "src/main.jsx"), `import { createRoot } from "react-dom/client";\nimport App from "./App";\ncreateRoot(document.getElementById("root")).render(<App />);\n`);
+      await fs.writeFile(path.join(projectPath, "index.html"), `<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${name}</title></head>\n<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>\n</html>`);
+      await fs.writeFile(path.join(projectPath, "vite.config.js"), `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\nexport default defineConfig({ plugins: [react()] });\n`);
+    } else if (template === "mobile-pwa") {
+      const pkg = { name, version: "1.0.0", description: description || `${name} mobile PWA`, scripts: { dev: "npx vite", build: "npx vite build" }, dependencies: { react: "^19", "react-dom": "^19" }, devDependencies: { vite: "^6", "@vitejs/plugin-react": "^4" } };
+      await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
+      await fs.mkdir(path.join(projectPath, "src"), { recursive: true });
+      await fs.mkdir(path.join(projectPath, "public"), { recursive: true });
+      await fs.writeFile(path.join(projectPath, "public/manifest.json"), JSON.stringify({ name, short_name: name, start_url: "/", display: "standalone", background_color: "#0f172a", theme_color: "#3b82f6", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png" }] }, null, 2));
+      await fs.writeFile(path.join(projectPath, "public/sw.js"), `const CACHE = "${name}-v1";\nself.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(["/"]))));\nself.addEventListener("fetch", e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));\n`);
+      await fs.writeFile(path.join(projectPath, "src/App.jsx"), `import { useState } from "react";\n\nexport default function App() {\n  const [page, setPage] = useState("home");\n  const tabs = ["home", "search", "profile"];\n  return (\n    <div style={{ fontFamily: "system-ui", maxWidth: "430px", margin: "0 auto", minHeight: "100vh", display: "flex", flexDirection: "column", background: "#0f172a", color: "#e2e8f0" }}>\n      <header style={{ padding: "1rem", borderBottom: "1px solid #1e293b" }}>\n        <h1 style={{ fontSize: "1.25rem" }}>${name}</h1>\n      </header>\n      <main style={{ flex: 1, padding: "1rem" }}>\n        <p>Current: {page}</p>\n      </main>\n      <nav style={{ display: "flex", borderTop: "1px solid #1e293b" }}>\n        {tabs.map(t => (\n          <button key={t} onClick={() => setPage(t)} style={{ flex: 1, padding: "0.75rem", background: page === t ? "#1e293b" : "transparent", color: "#e2e8f0", border: "none", cursor: "pointer", textTransform: "capitalize" }}>{t}</button>\n        ))}\n      </nav>\n    </div>\n  );\n}\n`);
+      await fs.writeFile(path.join(projectPath, "src/main.jsx"), `import { createRoot } from "react-dom/client";\nimport App from "./App";\ncreateRoot(document.getElementById("root")).render(<App />);\nif ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");\n`);
+      await fs.writeFile(path.join(projectPath, "index.html"), `<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><meta name="theme-color" content="#0f172a"><link rel="manifest" href="/manifest.json"><title>${name}</title></head>\n<body style="margin:0"><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>\n</html>`);
+      await fs.writeFile(path.join(projectPath, "vite.config.js"), `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\nexport default defineConfig({ plugins: [react()] });\n`);
     }
 
     return {
@@ -392,6 +467,133 @@ export async function listProjects(baseDir: string = PROJECTS_DIR): Promise<Tool
     };
   } catch (err: any) {
     return { tool: "list_projects", success: false, output: "", error: err.message };
+  }
+}
+
+export async function generateDeployFiles(projectName: string, baseDir: string = PROJECTS_DIR): Promise<ToolResult> {
+  try {
+    const projectPath = path.join(baseDir, projectName);
+    const resolved = path.resolve(projectPath);
+    if (!resolved.startsWith(WORKSPACE)) {
+      return { tool: "generate_deploy_files", success: false, output: "", error: "Path traversal blocked" };
+    }
+    try { await fs.access(projectPath); } catch {
+      return { tool: "generate_deploy_files", success: false, output: "", error: `Project '${projectName}' not found` };
+    }
+
+    const entries = await fs.readdir(projectPath);
+    const hasPackageJson = entries.includes("package.json");
+    const hasRequirements = entries.includes("requirements.txt");
+    const hasPython = entries.includes("main.py");
+    const hasIndexHtml = entries.includes("index.html");
+    const hasSrcDir = entries.includes("src");
+    const hasServerDir = entries.includes("server");
+
+    let projectType = "static";
+    let startCmd = "";
+    let buildCmd = "";
+    let port = "3000";
+
+    if (hasPackageJson) {
+      try {
+        const pkg = JSON.parse(await fs.readFile(path.join(projectPath, "package.json"), "utf-8"));
+        if (pkg.dependencies?.react || pkg.dependencies?.["react-dom"]) {
+          projectType = "react";
+          buildCmd = "npm run build";
+          startCmd = "npx serve -s dist -l 3000";
+        } else if (pkg.dependencies?.express) {
+          projectType = "node";
+          startCmd = pkg.scripts?.start || "node index.js";
+        } else {
+          projectType = "node";
+          startCmd = pkg.scripts?.start || "node index.js";
+        }
+      } catch {}
+    } else if (hasPython || hasRequirements) {
+      projectType = "python";
+      startCmd = "python main.py";
+      port = "8000";
+    }
+
+    const generatedFiles: string[] = [];
+
+    const dockerLines: string[] = [];
+    if (projectType === "react") {
+      dockerLines.push(
+        `FROM node:20-alpine AS builder`, `WORKDIR /app`, `COPY package*.json ./`,
+        `RUN npm ci`, `COPY . .`, `RUN npm run build`, ``,
+        `FROM nginx:alpine`, `COPY --from=builder /app/dist /usr/share/nginx/html`,
+        `COPY nginx.conf /etc/nginx/conf.d/default.conf`,
+        `EXPOSE 80`, `CMD ["nginx", "-g", "daemon off;"]`
+      );
+    } else if (projectType === "node") {
+      dockerLines.push(
+        `FROM node:20-alpine`, `WORKDIR /app`, `COPY package*.json ./`,
+        `RUN npm ci --production`, `COPY . .`,
+        `EXPOSE ${port}`, `CMD ["${startCmd.split(" ")[0]}", "${startCmd.split(" ").slice(1).join('", "')}"]`
+      );
+    } else if (projectType === "python") {
+      dockerLines.push(
+        `FROM python:3.12-slim`, `WORKDIR /app`,
+        `COPY requirements.txt ./`, `RUN pip install --no-cache-dir -r requirements.txt`,
+        `COPY . .`, `EXPOSE ${port}`, `CMD ["python", "main.py"]`
+      );
+    } else {
+      dockerLines.push(
+        `FROM nginx:alpine`, `COPY . /usr/share/nginx/html`,
+        `EXPOSE 80`, `CMD ["nginx", "-g", "daemon off;"]`
+      );
+    }
+    await fs.writeFile(path.join(projectPath, "Dockerfile"), dockerLines.join("\n"));
+    generatedFiles.push("Dockerfile");
+
+    const composeParts = [
+      `version: "3.8"`, `services:`, `  app:`,
+      `    build: .`, `    ports:`, `      - "${projectType === "react" || projectType === "static" ? "80:80" : `${port}:${port}`}"`,
+      `    restart: unless-stopped`,
+      `    environment:`, `      - NODE_ENV=production`,
+    ];
+    await fs.writeFile(path.join(projectPath, "docker-compose.yml"), composeParts.join("\n"));
+    generatedFiles.push("docker-compose.yml");
+
+    if (projectType === "react" || projectType === "static") {
+      const nginxConf = [
+        `server {`, `  listen 80;`, `  server_name _;`, `  root /usr/share/nginx/html;`, `  index index.html;`,
+        `  location / {`, `    try_files $uri $uri/ /index.html;`, `  }`,
+        `  location ~* \\.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2)$ {`, `    expires 1y;`, `    add_header Cache-Control "public, immutable";`, `  }`,
+        `  gzip on;`, `  gzip_types text/plain text/css application/json application/javascript text/xml application/xml;`, `}`,
+      ];
+      await fs.writeFile(path.join(projectPath, "nginx.conf"), nginxConf.join("\n"));
+      generatedFiles.push("nginx.conf");
+    }
+
+    const envExample = [`# ${projectName} Environment Variables`, `NODE_ENV=production`, `PORT=${port}`];
+    await fs.writeFile(path.join(projectPath, ".env.example"), envExample.join("\n"));
+    generatedFiles.push(".env.example");
+
+    const dockerIgnore = ["node_modules", ".git", "*.zip", "__pycache__", ".env", ".DS_Store"];
+    await fs.writeFile(path.join(projectPath, ".dockerignore"), dockerIgnore.join("\n"));
+    generatedFiles.push(".dockerignore");
+
+    const deployReadme = [
+      `# Deployment Guide - ${projectName}`, ``,
+      `## Quick Start`, `\`\`\`bash`, `docker-compose up -d`, `\`\`\``, ``,
+      `## Manual Docker Build`, `\`\`\`bash`, `docker build -t ${projectName} .`, `docker run -p ${port}:${projectType === "react" || projectType === "static" ? "80" : port} ${projectName}`, `\`\`\``, ``,
+      `## Environment`, `Copy \`.env.example\` to \`.env\` and fill in your values.`, ``,
+      `## Project Type: ${projectType}`,
+      projectType === "react" ? `Build: \`${buildCmd}\`` : `Start: \`${startCmd}\``,
+    ];
+    await fs.writeFile(path.join(projectPath, "DEPLOY.md"), deployReadme.join("\n"));
+    generatedFiles.push("DEPLOY.md");
+
+    return {
+      tool: "generate_deploy_files",
+      success: true,
+      output: `Deploy files generated for '${projectName}' (${projectType} project):\n${generatedFiles.map(f => `  - ${f}`).join("\n")}\n\nUse 'docker-compose up -d' to deploy, or 'package_project' to download as ZIP.`,
+      metadata: { projectName, projectType, files: generatedFiles },
+    };
+  } catch (err: any) {
+    return { tool: "generate_deploy_files", success: false, output: "", error: err.message };
   }
 }
 
@@ -1098,7 +1300,7 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
     type: "function",
     function: {
       name: "create_project",
-      description: "Create a new project in the projects/ workspace directory. Use this to scaffold new applications, games, websites, or any software project. Available templates: 'empty', 'html' (static website), 'node' (Node.js), 'react' (React + Vite), 'python' (Python), 'game-html' (HTML5 canvas game). After creation, use write_file to add more files and execute_shell to install dependencies.",
+      description: "Create a new project in the projects/ workspace directory. You can build ANY project from scratch using 'empty' template + write_file, or use a template for quick scaffolding. Templates: 'empty' (blank slate - build anything freely), 'html' (static website), 'node' (Node.js), 'react' (React + Vite), 'python' (Python), 'game-html' (HTML5 canvas game), 'api' (REST API with Express + CRUD), 'fullstack' (client + server), 'dashboard' (admin panel with React), 'ecommerce' (online store with React), 'mobile-pwa' (Progressive Web App). IMPORTANT: For custom projects not matching any template, use 'empty' and build freely with write_file, execute_shell, and install_packages. After creation, use generate_deploy_files to add deployment configs.",
       parameters: {
         type: "object",
         properties: {
@@ -1108,8 +1310,8 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
           },
           template: {
             type: "string",
-            enum: ["empty", "html", "node", "react", "python", "game-html"],
-            description: "Project template to use. Default: 'empty'",
+            enum: ["empty", "html", "node", "react", "python", "game-html", "api", "fullstack", "dashboard", "ecommerce", "mobile-pwa"],
+            description: "Project template. Use 'empty' for free-form building from scratch. Default: 'empty'",
           },
           description: {
             type: "string",
@@ -1146,6 +1348,23 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
         type: "object",
         properties: {},
         required: [],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "generate_deploy_files",
+      description: "Generate deployment configuration files for a project. Automatically detects the project type (React, Node.js, Python, static) and creates: Dockerfile, docker-compose.yml, nginx.conf (for static/React), .env.example, .dockerignore, and DEPLOY.md with instructions. Use this after building a project to make it ready for deployment on any server or cloud platform.",
+      parameters: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description: "Name of the project to generate deploy files for",
+          },
+        },
+        required: ["name"],
       },
     },
   },
@@ -1448,6 +1667,8 @@ export async function executeTool(name: string, args: Record<string, any>, userI
       return packageProject(args.name, userProjectsDir);
     case "list_projects":
       return listProjects(userProjectsDir);
+    case "generate_deploy_files":
+      return generateDeployFiles(args.name, userProjectsDir);
     case "web_fetch":
       return webFetch(args.url, args.method || "GET", args.headers, args.body);
     case "http_request":

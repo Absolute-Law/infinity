@@ -17,6 +17,10 @@ import {
   PackageOpen,
   Loader2,
   Eye,
+  EyeOff,
+  Rocket,
+  ExternalLink,
+  X,
 } from "lucide-react";
 
 interface Project {
@@ -45,6 +49,25 @@ const TEMPLATE_LABELS: Record<string, string> = {
   python: "Python",
   "game-html": "Game",
   empty: "Custom",
+  api: "REST API",
+  fullstack: "Full Stack",
+  dashboard: "Dashboard",
+  ecommerce: "E-Commerce",
+  "mobile-pwa": "Mobile PWA",
+};
+
+const TEMPLATE_COLORS: Record<string, string> = {
+  html: "bg-orange-500/10 text-orange-500",
+  node: "bg-green-500/10 text-green-500",
+  react: "bg-cyan-500/10 text-cyan-500",
+  python: "bg-yellow-500/10 text-yellow-500",
+  "game-html": "bg-purple-500/10 text-purple-500",
+  empty: "bg-muted text-muted-foreground",
+  api: "bg-blue-500/10 text-blue-500",
+  fullstack: "bg-indigo-500/10 text-indigo-500",
+  dashboard: "bg-violet-500/10 text-violet-500",
+  ecommerce: "bg-emerald-500/10 text-emerald-500",
+  "mobile-pwa": "bg-pink-500/10 text-pink-500",
 };
 
 function FileTreeItem({ node, projectName, depth = 0 }: { node: FileNode; projectName: string; depth?: number }) {
@@ -122,6 +145,7 @@ function ProjectCard({ project }: { project: Project }) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const [showFiles, setShowFiles] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
   const { data: files, isLoading: filesLoading } = useQuery<FileNode[]>({
     queryKey: ["/api/projects", project.name, "files"],
@@ -138,6 +162,28 @@ function ProjectCard({ project }: { project: Project }) {
     },
   });
 
+  const deployMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/projects/${project.name}/deploy-files`);
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", project.name, "files"] });
+      toast({
+        title: t("projects.deployFilesGenerated", "Deploy files generated"),
+        description: data.output?.split("\n")[0] || "",
+      });
+    },
+    onError: () => {
+      toast({
+        title: t("projects.deployFilesFailed", "Failed to generate deploy files"),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const templateColor = TEMPLATE_COLORS[project.template] || "bg-muted text-muted-foreground";
+
   return (
     <Card data-testid={`card-project-${project.name}`}>
       <CardHeader className="flex flex-row items-start justify-between gap-2 pb-3">
@@ -145,7 +191,7 @@ function ProjectCard({ project }: { project: Project }) {
           <div className="flex items-center gap-2 flex-wrap">
             <CardTitle className="text-base font-mono">{project.name}</CardTitle>
             {project.template && (
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className={`text-[10px] ${templateColor}`}>
                 {TEMPLATE_LABELS[project.template] || project.template}
               </Badge>
             )}
@@ -179,8 +225,29 @@ function ProjectCard({ project }: { project: Project }) {
             onClick={() => setShowFiles(!showFiles)}
             data-testid={`button-browse-${project.name}`}
           >
-            <Eye className="w-3.5 h-3.5" />
+            {showFiles ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
             {showFiles ? t("projects.hideFiles", "Hide") : t("projects.browseFiles", "Browse")}
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setShowPreview(!showPreview)}
+            data-testid={`button-preview-${project.name}`}
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            {t("projects.preview", "Preview")}
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => deployMutation.mutate()}
+            disabled={deployMutation.isPending}
+            data-testid={`button-deploy-${project.name}`}
+          >
+            {deployMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Rocket className="w-3.5 h-3.5" />}
+            {t("projects.deployFiles", "Deploy Files")}
           </Button>
 
           {project.hasZip && project.downloadUrl && (
@@ -200,7 +267,7 @@ function ProjectCard({ project }: { project: Project }) {
           )}
 
           <Button
-            size="sm"
+            size="icon"
             variant="ghost"
             className="text-destructive"
             onClick={() => deleteMutation.mutate()}
@@ -210,6 +277,27 @@ function ProjectCard({ project }: { project: Project }) {
             <Trash2 className="w-3.5 h-3.5" />
           </Button>
         </div>
+
+        {showPreview && (
+          <div className="border rounded-md overflow-hidden" data-testid={`preview-${project.name}`}>
+            <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-muted/50 border-b">
+              <span className="text-xs text-muted-foreground truncate">
+                {t("projects.livePreview", "Live Preview")} - {project.name}
+              </span>
+              <Button size="icon" variant="ghost" onClick={() => setShowPreview(false)}>
+                <X className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+            <iframe
+              src={`/api/projects/${project.name}/preview`}
+              className="w-full bg-white"
+              style={{ height: "400px" }}
+              sandbox="allow-scripts"
+              title={`${project.name} preview`}
+              data-testid={`iframe-preview-${project.name}`}
+            />
+          </div>
+        )}
 
         {showFiles && (
           <div className="border rounded-md p-2 max-h-80 overflow-y-auto">
