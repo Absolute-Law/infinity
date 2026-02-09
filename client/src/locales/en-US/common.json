@@ -82,7 +82,8 @@
     "autoModelNote": "ICE automatically selects the best model for each task",
     "taskComplete": "ICE completed your task",
     "notificationsOn": "Notifications enabled",
-    "notificationsOff": "Enable notifications"
+    "notificationsOff": "Enable notifications",
+    "nvidiaPartnership": "Powered by NVIDIA Nemotron — free AI models for reasoning, vision & agents"
   },
   "dashboard": {
     "title": "Command Center",

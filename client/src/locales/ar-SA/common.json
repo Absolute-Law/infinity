@@ -82,7 +82,8 @@
     "autoModelNote": "ICE يختار النموذج الأنسب تلقائياً لكل مهمة",
     "taskComplete": "أكمل ICE مهمتك",
     "notificationsOn": "الإشعارات مفعّلة",
-    "notificationsOff": "تفعيل الإشعارات"
+    "notificationsOff": "تفعيل الإشعارات",
+    "nvidiaPartnership": "مدعوم بنماذج NVIDIA Nemotron — نماذج ذكاء اصطناعي مجانية للتفكير والرؤية والوكلاء"
   },
   "dashboard": {
     "title": "مركز القيادة",

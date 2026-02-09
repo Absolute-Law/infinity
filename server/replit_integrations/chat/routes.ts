@@ -44,8 +44,9 @@ const AVAILABLE_MODELS = [
   { id: "openai/gpt-oss-20b:free", name: "GPT-OSS 20B", provider: "OpenAI", vision: false, tools: true, description: "نموذج خفيف وسريع من OpenAI" },
   { id: "qwen/qwen3-coder:free", name: "Qwen3 Coder 480B", provider: "Qwen", vision: false, tools: true, description: "أقوى نموذج برمجة مجاني — 480B معاملات" },
   { id: "qwen/qwen3-next-80b-a3b-instruct:free", name: "Qwen3 Next 80B", provider: "Qwen", vision: false, tools: true, description: "نموذج سريع للمهام الطويلة والوكلاء" },
-  { id: "nvidia/nemotron-3-nano-30b-a3b:free", name: "NVIDIA Nemotron 30B", provider: "NVIDIA", vision: false, tools: true, description: "نموذج NVIDIA للأنظمة الذكية" },
-  { id: "nvidia/nemotron-nano-12b-v2-vl:free", name: "NVIDIA Nemotron 12B VL", provider: "NVIDIA", vision: true, tools: true, description: "نموذج NVIDIA مع رؤية — يفهم الصور والفيديو" },
+  { id: "nvidia/nemotron-3-nano-30b-a3b:free", name: "NVIDIA Nemotron 30B MoE", provider: "NVIDIA", vision: false, tools: true, description: "نموذج MoE ذكي — أعلى كفاءة حسابية لأنظمة الوكلاء | 256K سياق" },
+  { id: "nvidia/nemotron-nano-12b-v2-vl:free", name: "NVIDIA Nemotron 12B VL", provider: "NVIDIA", vision: true, tools: true, description: "نموذج متعدد الوسائط — رؤية وفهم صور ومستندات وفيديو | OCR متقدم" },
+  { id: "nvidia/nemotron-nano-9b-v2:free", name: "NVIDIA Nemotron 9B Reasoning", provider: "NVIDIA", vision: false, tools: true, description: "نموذج تفكير عميق — يولّد سلسلة استدلال قبل الإجابة | 128K سياق" },
   { id: "arcee-ai/trinity-large-preview:free", name: "Trinity Large 400B", provider: "Arcee", vision: false, tools: true, description: "نموذج ضخم 400B — إبداعي ووكيل ذكي" },
   { id: "arcee-ai/trinity-mini:free", name: "Trinity Mini 26B", provider: "Arcee", vision: false, tools: true, description: "نموذج خفيف للمهام السريعة" },
   { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Llama 3.3 70B", provider: "Meta", vision: false, tools: true, description: "نموذج Meta متعدد اللغات" },
@@ -206,11 +207,20 @@ function autoSelectModel(content: string, hasImage: boolean): string {
   const codeScore = codeKeywords.filter(k => lowerContent.includes(k)).length;
   const reasoningScore = reasoningKeywords.filter(k => lowerContent.includes(k)).length;
 
+  const agentKeywords = [
+    "agent", "وكيل", "autonomous", "مستقل", "workflow", "سير عمل",
+    "automate", "أتمتة", "pipeline", "orchestrate", "تنسيق",
+  ];
+  const agentScore = agentKeywords.filter(k => lowerContent.includes(k)).length;
+
   if (codeScore >= 2) {
     return "qwen/qwen3-coder:free";
   }
+  if (agentScore >= 1) {
+    return "nvidia/nemotron-3-nano-30b-a3b:free";
+  }
   if (reasoningScore >= 2) {
-    return "deepseek/deepseek-r1:free";
+    return "nvidia/nemotron-nano-9b-v2:free";
   }
 
   if (content.includes("```") || /\.(ts|js|py|go|rs|java|cpp|c|rb|php|sh|bash|sql|html|css)/.test(lowerContent)) {
