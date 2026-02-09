@@ -95,6 +95,23 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     onVoiceInputRef.current = onVoiceInput;
   }, [onVoiceInput]);
 
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) return;
+    const loadVoices = () => {
+      const voices = window.speechSynthesis.getVoices();
+      if (voices.length > 0) {
+        const arVoices = voices.filter((v) => v.lang.startsWith("ar"));
+        const enVoices = voices.filter((v) => v.lang.startsWith("en"));
+        console.log(`[ICE TTS] ${voices.length} voices loaded. Arabic: ${arVoices.length}, English: ${enVoices.length}`);
+        if (arVoices.length > 0) console.log("[ICE TTS] Arabic voices:", arVoices.map((v) => `${v.name} (${v.lang})`));
+        if (enVoices.length > 0) console.log("[ICE TTS] Top English voices:", enVoices.slice(0, 10).map((v) => `${v.name} (${v.lang})`));
+      }
+    };
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    return () => { window.speechSynthesis.onvoiceschanged = null; };
+  }, []);
+
   const getLang = useCallback(() => {
     if (language) return language;
     const settings = getVoiceSettings();
@@ -267,27 +284,51 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
 
     const utterance = new SpeechSynthesisUtterance(cleaned);
     utterance.lang = currentLang;
-    utterance.rate = 0.95;
-    utterance.pitch = gender === "male" ? 0.9 : 1.05;
     utterance.volume = 1.0;
 
     const voices = window.speechSynthesis.getVoices();
     const langPrefix = currentLang.split("-")[0];
+    const isArabic = langPrefix === "ar";
 
-    const findBestVoice = () => {
-      const premium = voices.find(
-        (v) => v.lang.startsWith(langPrefix) && /google|microsoft|natural|neural|enhanced/i.test(v.name)
-      );
-      if (premium) return premium;
-      const local = voices.find(
-        (v) => v.lang.startsWith(langPrefix) && v.localService
-      );
-      if (local) return local;
-      return voices.find((v) => v.lang.startsWith(langPrefix));
+    const scoreVoice = (v: SpeechSynthesisVoice): number => {
+      if (!v.lang.startsWith(langPrefix)) return -1;
+      let score = 0;
+      const name = v.name.toLowerCase();
+      if (/wavenet|neural|natural|premium|enhanced|studio/i.test(name)) score += 100;
+      if (/google/i.test(name)) score += 80;
+      if (/microsoft.*online|microsoft.*natural/i.test(name)) score += 75;
+      if (/microsoft/i.test(name)) score += 40;
+      if (/apple/i.test(name)) score += 50;
+      if (/samantha|karen|moira|tessa|alex|daniel|fiona/i.test(name)) score += 60;
+      if (isArabic) {
+        if (/hala|majed|maged|laila|tarik|zayd|amina/i.test(name)) score += 70;
+      } else {
+        if (/samantha|karen|daniel|zira|david|mark|eva|jenny|aria|guy|ryan/i.test(name)) score += 65;
+      }
+      if (gender === "female" && /female|woman/i.test(name)) score += 15;
+      if (gender === "male" && /male(?!.)|\\bman\\b/i.test(name)) score += 15;
+      if (v.lang === currentLang) score += 20;
+      if (!v.localService) score += 10;
+      return score;
     };
 
-    const bestVoice = findBestVoice();
-    if (bestVoice) utterance.voice = bestVoice;
+    const scored = voices
+      .map((v) => ({ voice: v, score: scoreVoice(v) }))
+      .filter((s) => s.score >= 0)
+      .sort((a, b) => b.score - a.score);
+
+    if (scored.length > 0) {
+      utterance.voice = scored[0].voice;
+      console.log(
+        `[ICE TTS] Selected: "${scored[0].voice.name}" (${scored[0].voice.lang}) score=${scored[0].score}`,
+        scored.slice(0, 5).map((s) => `${s.voice.name}: ${s.score}`)
+      );
+    }
+
+    const selectedName = utterance.voice?.name?.toLowerCase() || "";
+    const isPremium = /wavenet|neural|natural|premium|enhanced|studio|google|samantha|daniel|karen/i.test(selectedName);
+    utterance.rate = isPremium ? 0.92 : 0.95;
+    utterance.pitch = gender === "male" ? 0.9 : (isPremium ? 1.0 : 1.05);
 
     speakingRef.current = true;
 
