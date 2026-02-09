@@ -1,7 +1,7 @@
 {
-  "name": "ICE - Intelligent Command Executor",
-  "short_name": "ICE",
-  "description": "Autonomous AI command execution system with full system access",
+  "name": "ICE AI",
+  "short_name": "ICE AI",
+  "description": "Omnipotent autonomous AI entity — builds anything, codes everything, zero limits",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f1219",
@@ -9,8 +9,8 @@
   "orientation": "any",
   "icons": [
     {
-      "src": "/favicon.png",
-      "sizes": "any",
+      "src": "/icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }
