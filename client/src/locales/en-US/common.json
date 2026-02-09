@@ -1,0 +1,287 @@
+{
+  "app": {
+    "title": "ICE",
+    "subtitle": "Intelligent Command Executor",
+    "mode": "MANUAL_ONLY mode",
+    "modeDesc": "All actions require explicit two-phase approval"
+  },
+  "nav": {
+    "navigation": "Navigation",
+    "system": "System",
+    "commandCenter": "Command Center",
+    "auditLogs": "Audit Logs",
+    "policies": "Policies",
+    "incidents": "Incidents",
+    "voiceConsole": "Voice Console",
+    "authority": "Authority",
+    "upgrades": "Upgrades",
+    "memory": "Memory",
+    "settings": "Settings"
+  },
+  "dashboard": {
+    "title": "Command Center",
+    "subtitle": "Monitor, plan, and execute tasks with full governance controls",
+    "newTask": "New Task",
+    "emergencyStop": "Emergency STOP",
+    "emergencyStopConfirm": "This will immediately halt ALL active tasks. Are you sure?",
+    "stats": {
+      "total": "Total Tasks",
+      "active": "Active",
+      "completed": "Completed",
+      "attention": "Needs Attention"
+    },
+    "filters": {
+      "all": "All",
+      "active": "Active",
+      "completed": "Completed",
+      "failed": "Failed"
+    },
+    "noTasks": "No tasks found",
+    "createFirst": "Create your first task to get started"
+  },
+  "task": {
+    "title": "Task Details",
+    "scope": "Scope",
+    "constraints": "Constraints",
+    "acceptanceCriteria": "Acceptance Criteria",
+    "executionPlan": "Execution Plan",
+    "approvals": "Approvals",
+    "commandRuns": "Command Runs",
+    "riskScore": "Risk Score",
+    "status": "Status",
+    "description": "Description",
+    "steps": "Steps",
+    "rollbackPlan": "Rollback Plan",
+    "createdAt": "Created",
+    "actions": {
+      "generatePlan": "Generate Plan",
+      "approvePlan": "Approve Plan",
+      "approveExecution": "Approve Execution",
+      "execute": "Execute",
+      "reject": "Reject",
+      "stop": "Stop",
+      "changeRequest": "Change Request",
+      "exportEvidence": "Export Evidence"
+    },
+    "approval": {
+      "phaseA": "Phase A: Plan Approval",
+      "phaseB": "Phase B: Execution Approval",
+      "reason": "Approval Reason",
+      "reasonPlaceholder": "Enter reason for approval...",
+      "highRiskWarning": "HIGH RISK: Requires detailed justification",
+      "cooldown": "Cooldown: {{seconds}}s remaining",
+      "rejectReason": "Rejection reason",
+      "rejectReasonPlaceholder": "Why are you rejecting this task?"
+    },
+    "form": {
+      "title": "Task Title",
+      "titlePlaceholder": "Enter task title...",
+      "description": "Description",
+      "descriptionPlaceholder": "Describe what this task should accomplish...",
+      "scope": "Scope (JSON)",
+      "constraints": "Constraints (JSON array)",
+      "create": "Create Task",
+      "cancel": "Cancel"
+    }
+  },
+  "audit": {
+    "title": "Audit Trail",
+    "subtitle": "Immutable, hash-chained event log with cryptographic integrity verification",
+    "export": "Export JSON",
+    "severity": {
+      "info": "Info",
+      "warn": "Warning",
+      "error": "Error",
+      "critical": "Critical"
+    },
+    "noLogs": "No audit logs found",
+    "filters": {
+      "all": "All",
+      "info": "Info",
+      "warn": "Warning",
+      "error": "Error",
+      "critical": "Critical"
+    }
+  },
+  "policies": {
+    "title": "Policy Engine",
+    "subtitle": "Define rules and classifiers for command approval and risk management",
+    "addPolicy": "Add Policy",
+    "types": {
+      "allowlist": "Allowlist",
+      "denylist": "Denylist",
+      "classifier": "Classifier"
+    },
+    "form": {
+      "name": "Policy Name",
+      "type": "Policy Type",
+      "description": "Description",
+      "rules": "Rules (JSON array)",
+      "create": "Create Policy",
+      "cancel": "Cancel"
+    }
+  },
+  "incidents": {
+    "title": "Incident Dashboard",
+    "subtitle": "Drift detection, tamper alerts, and policy violations",
+    "types": {
+      "total": "Total",
+      "drift": "Drift",
+      "tamper": "Tamper",
+      "policy": "Policy",
+      "runtime": "Runtime"
+    },
+    "noIncidents": "No incidents found"
+  },
+  "voice": {
+    "title": "Voice Console",
+    "subtitle": "Voice-controlled command interface with governance gating",
+    "startSession": "Start Session",
+    "endSession": "End Session",
+    "pushToTalk": "Push to Talk",
+    "release": "Release",
+    "listening": "Listening...",
+    "processing": "Processing...",
+    "idle": "Ready",
+    "transcript": "Transcript",
+    "parsedCommand": "Parsed Command",
+    "confidence": "Confidence",
+    "readBack": "Read Back",
+    "confirmPhrase": "Say \"Execute now\" or \"نفّذ الآن\" to confirm",
+    "confirm": "Confirm Execution",
+    "cancel": "Cancel",
+    "settings": {
+      "language": "Voice Language",
+      "provider": "Provider",
+      "confidenceThreshold": "Confidence Threshold",
+      "pushToTalk": "Push-to-Talk",
+      "readBack": "Read-back Mandatory"
+    },
+    "governance": {
+      "blocked": "Voice command blocked by governance",
+      "lowConfidence": "Confidence too low ({{confidence}}% < {{threshold}}%)",
+      "ambiguous": "Ambiguous intent detected - please restate",
+      "highRisk": "HIGH RISK: Typed confirmation required"
+    }
+  },
+  "authority": {
+    "title": "Authority Console",
+    "subtitle": "Supreme owner governance, tamper protection, and integrity controls",
+    "status": "Authority Status",
+    "supreme": "Supreme Owner",
+    "active": "Active",
+    "locked": "Locked",
+    "tamperAlarms": "Tamper Alarms",
+    "noAlarms": "No tamper attempts detected",
+    "policyIndicators": "Policy Indicators",
+    "immutable": "Immutable",
+    "enforced": "Enforced",
+    "integrityCheck": "Integrity Check",
+    "runCheck": "Run Integrity Check",
+    "lastCheck": "Last check: {{time}}",
+    "checkPassed": "All integrity checks passed",
+    "checkFailed": "Integrity violation detected"
+  },
+  "upgrades": {
+    "title": "Upgrade Console",
+    "subtitle": "Controlled capability evolution with owner approval and rollback",
+    "requestUpgrade": "Request Upgrade",
+    "status": {
+      "draft": "Draft",
+      "planned": "Planned",
+      "approved": "Approved",
+      "applied": "Applied",
+      "rejected": "Rejected",
+      "rolledBack": "Rolled Back"
+    },
+    "form": {
+      "title": "Upgrade Title",
+      "spec": "Specification",
+      "impact": "Impact Assessment",
+      "submit": "Submit Request",
+      "cancel": "Cancel"
+    },
+    "actions": {
+      "plan": "Generate Plan",
+      "approve": "Approve",
+      "apply": "Apply Upgrade",
+      "rollback": "Rollback",
+      "viewReport": "View Report"
+    }
+  },
+  "memory": {
+    "title": "Memory Console",
+    "subtitle": "Episodic recall, conversation history, and pinned decisions",
+    "search": "Search memories...",
+    "timeline": "Timeline",
+    "pinned": "Pinned",
+    "all": "All",
+    "noMemories": "No memories found",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "archive": "Archive",
+    "source": "Source",
+    "confidence": "Confidence"
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Configure language, voice, and governance preferences",
+    "language": {
+      "title": "Language & Display",
+      "locale": "Language",
+      "arabic": "العربية (Arabic)",
+      "english": "English",
+      "direction": "Text Direction",
+      "rtl": "Right-to-Left",
+      "ltr": "Left-to-Right"
+    },
+    "voice": {
+      "title": "Voice Configuration",
+      "enabled": "Voice Input Enabled",
+      "sttProvider": "Speech-to-Text Provider",
+      "ttsProvider": "Text-to-Speech Provider",
+      "confidenceThreshold": "Confidence Threshold",
+      "pushToTalk": "Push-to-Talk Mode",
+      "readBackMandatory": "Read-back Mandatory",
+      "voiceSelection": "Voice Selection"
+    },
+    "governance": {
+      "title": "Governance Settings",
+      "manualOnly": "Manual-Only Mode",
+      "highRiskTyped": "Require Typed Confirmation for High Risk",
+      "dualControl": "Dual Control for Critical Changes"
+    },
+    "save": "Save Settings",
+    "saved": "Settings saved successfully"
+  },
+  "status": {
+    "pending": "Pending",
+    "planning": "Planning",
+    "planned": "Planned",
+    "confirming": "Confirming",
+    "executing": "Executing",
+    "completed": "Completed",
+    "failed": "Failed",
+    "stopped": "Stopped",
+    "rejected": "Rejected",
+    "halted": "Halted"
+  },
+  "risk": {
+    "low": "LOW",
+    "medium": "MEDIUM",
+    "high": "HIGH"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "back": "Back",
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "confirm": "Confirm",
+    "noData": "No data available"
+  }
+}

@@ -1,0 +1,287 @@
+{
+  "app": {
+    "title": "ICE",
+    "subtitle": "المنفذ الذكي للأوامر",
+    "mode": "وضع يدوي فقط",
+    "modeDesc": "جميع الإجراءات تتطلب موافقة صريحة على مرحلتين"
+  },
+  "nav": {
+    "navigation": "التنقل",
+    "system": "النظام",
+    "commandCenter": "مركز القيادة",
+    "auditLogs": "سجل التدقيق",
+    "policies": "السياسات",
+    "incidents": "الحوادث",
+    "voiceConsole": "وحدة الصوت",
+    "authority": "الصلاحيات",
+    "upgrades": "الترقيات",
+    "memory": "الذاكرة",
+    "settings": "الإعدادات"
+  },
+  "dashboard": {
+    "title": "مركز القيادة",
+    "subtitle": "مراقبة وتخطيط وتنفيذ المهام مع ضوابط الحوكمة الكاملة",
+    "newTask": "مهمة جديدة",
+    "emergencyStop": "إيقاف طارئ",
+    "emergencyStopConfirm": "سيؤدي هذا إلى إيقاف جميع المهام النشطة فوراً. هل أنت متأكد؟",
+    "stats": {
+      "total": "إجمالي المهام",
+      "active": "نشطة",
+      "completed": "مكتملة",
+      "attention": "تحتاج انتباه"
+    },
+    "filters": {
+      "all": "الكل",
+      "active": "نشطة",
+      "completed": "مكتملة",
+      "failed": "فاشلة"
+    },
+    "noTasks": "لا توجد مهام",
+    "createFirst": "أنشئ مهمتك الأولى للبدء"
+  },
+  "task": {
+    "title": "تفاصيل المهمة",
+    "scope": "النطاق",
+    "constraints": "القيود",
+    "acceptanceCriteria": "معايير القبول",
+    "executionPlan": "خطة التنفيذ",
+    "approvals": "الموافقات",
+    "commandRuns": "عمليات التشغيل",
+    "riskScore": "درجة المخاطر",
+    "status": "الحالة",
+    "description": "الوصف",
+    "steps": "الخطوات",
+    "rollbackPlan": "خطة التراجع",
+    "createdAt": "تاريخ الإنشاء",
+    "actions": {
+      "generatePlan": "إنشاء خطة",
+      "approvePlan": "الموافقة على الخطة",
+      "approveExecution": "الموافقة على التنفيذ",
+      "execute": "تنفيذ",
+      "reject": "رفض",
+      "stop": "إيقاف",
+      "changeRequest": "طلب تعديل",
+      "exportEvidence": "تصدير الأدلة"
+    },
+    "approval": {
+      "phaseA": "المرحلة أ: الموافقة على الخطة",
+      "phaseB": "المرحلة ب: الموافقة على التنفيذ",
+      "reason": "سبب الموافقة",
+      "reasonPlaceholder": "أدخل سبب الموافقة...",
+      "highRiskWarning": "مخاطر عالية: يتطلب تبريراً مفصلاً",
+      "cooldown": "فترة انتظار: {{seconds}} ثانية متبقية",
+      "rejectReason": "سبب الرفض",
+      "rejectReasonPlaceholder": "لماذا ترفض هذه المهمة؟"
+    },
+    "form": {
+      "title": "عنوان المهمة",
+      "titlePlaceholder": "أدخل عنوان المهمة...",
+      "description": "الوصف",
+      "descriptionPlaceholder": "صف ما يجب أن تحققه هذه المهمة...",
+      "scope": "النطاق (JSON)",
+      "constraints": "القيود (مصفوفة JSON)",
+      "create": "إنشاء مهمة",
+      "cancel": "إلغاء"
+    }
+  },
+  "audit": {
+    "title": "سجل التدقيق",
+    "subtitle": "سجل أحداث غير قابل للتغيير مع تحقق تشفيري متسلسل",
+    "export": "تصدير JSON",
+    "severity": {
+      "info": "معلومات",
+      "warn": "تحذير",
+      "error": "خطأ",
+      "critical": "حرج"
+    },
+    "noLogs": "لا توجد سجلات تدقيق",
+    "filters": {
+      "all": "الكل",
+      "info": "معلومات",
+      "warn": "تحذير",
+      "error": "خطأ",
+      "critical": "حرج"
+    }
+  },
+  "policies": {
+    "title": "محرك السياسات",
+    "subtitle": "تحديد القواعد والمصنفات للموافقة على الأوامر وإدارة المخاطر",
+    "addPolicy": "إضافة سياسة",
+    "types": {
+      "allowlist": "قائمة مسموحة",
+      "denylist": "قائمة محظورة",
+      "classifier": "مصنف"
+    },
+    "form": {
+      "name": "اسم السياسة",
+      "type": "نوع السياسة",
+      "description": "الوصف",
+      "rules": "القواعد (مصفوفة JSON)",
+      "create": "إنشاء سياسة",
+      "cancel": "إلغاء"
+    }
+  },
+  "incidents": {
+    "title": "لوحة الحوادث",
+    "subtitle": "كشف الانحراف وتنبيهات العبث وانتهاكات السياسات",
+    "types": {
+      "total": "الإجمالي",
+      "drift": "انحراف",
+      "tamper": "عبث",
+      "policy": "سياسة",
+      "runtime": "تشغيل"
+    },
+    "noIncidents": "لا توجد حوادث"
+  },
+  "voice": {
+    "title": "وحدة الصوت",
+    "subtitle": "واجهة أوامر صوتية مع بوابة حوكمة",
+    "startSession": "بدء جلسة",
+    "endSession": "إنهاء جلسة",
+    "pushToTalk": "اضغط للتحدث",
+    "release": "حرر",
+    "listening": "جارٍ الاستماع...",
+    "processing": "جارٍ المعالجة...",
+    "idle": "جاهز",
+    "transcript": "النص المكتوب",
+    "parsedCommand": "الأمر المحلل",
+    "confidence": "الثقة",
+    "readBack": "إعادة القراءة",
+    "confirmPhrase": "قل \"نفّذ الآن\" أو \"Execute now\" للتأكيد",
+    "confirm": "تأكيد التنفيذ",
+    "cancel": "إلغاء",
+    "settings": {
+      "language": "لغة الصوت",
+      "provider": "المزود",
+      "confidenceThreshold": "حد الثقة",
+      "pushToTalk": "اضغط للتحدث",
+      "readBack": "إعادة القراءة إلزامية"
+    },
+    "governance": {
+      "blocked": "تم حظر الأمر الصوتي بواسطة الحوكمة",
+      "lowConfidence": "الثقة منخفضة جداً ({{confidence}}% < {{threshold}}%)",
+      "ambiguous": "تم اكتشاف نية غامضة - يرجى إعادة الصياغة",
+      "highRisk": "مخاطر عالية: مطلوب تأكيد مكتوب"
+    }
+  },
+  "authority": {
+    "title": "وحدة الصلاحيات",
+    "subtitle": "حوكمة المالك الأعلى وحماية العبث وضوابط النزاهة",
+    "status": "حالة الصلاحية",
+    "supreme": "المالك الأعلى",
+    "active": "نشط",
+    "locked": "مقفل",
+    "tamperAlarms": "إنذارات العبث",
+    "noAlarms": "لم يتم اكتشاف محاولات عبث",
+    "policyIndicators": "مؤشرات السياسة",
+    "immutable": "غير قابل للتغيير",
+    "enforced": "مُطبَّق",
+    "integrityCheck": "فحص النزاهة",
+    "runCheck": "تشغيل فحص النزاهة",
+    "lastCheck": "آخر فحص: {{time}}",
+    "checkPassed": "جميع فحوصات النزاهة ناجحة",
+    "checkFailed": "تم اكتشاف انتهاك للنزاهة"
+  },
+  "upgrades": {
+    "title": "وحدة الترقيات",
+    "subtitle": "تطوير القدرات المتحكم فيه مع موافقة المالك والتراجع",
+    "requestUpgrade": "طلب ترقية",
+    "status": {
+      "draft": "مسودة",
+      "planned": "مخطط",
+      "approved": "موافق عليه",
+      "applied": "مُطبَّق",
+      "rejected": "مرفوض",
+      "rolledBack": "تم التراجع"
+    },
+    "form": {
+      "title": "عنوان الترقية",
+      "spec": "المواصفات",
+      "impact": "تقييم التأثير",
+      "submit": "تقديم الطلب",
+      "cancel": "إلغاء"
+    },
+    "actions": {
+      "plan": "إنشاء خطة",
+      "approve": "موافقة",
+      "apply": "تطبيق الترقية",
+      "rollback": "تراجع",
+      "viewReport": "عرض التقرير"
+    }
+  },
+  "memory": {
+    "title": "وحدة الذاكرة",
+    "subtitle": "الاستذكار العرضي وتاريخ المحادثات والقرارات المثبتة",
+    "search": "البحث في الذكريات...",
+    "timeline": "الجدول الزمني",
+    "pinned": "مثبت",
+    "all": "الكل",
+    "noMemories": "لا توجد ذكريات",
+    "pin": "تثبيت",
+    "unpin": "إلغاء التثبيت",
+    "archive": "أرشفة",
+    "source": "المصدر",
+    "confidence": "الثقة"
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "subtitle": "تكوين اللغة والصوت وتفضيلات الحوكمة",
+    "language": {
+      "title": "اللغة والعرض",
+      "locale": "اللغة",
+      "arabic": "العربية",
+      "english": "English",
+      "direction": "اتجاه النص",
+      "rtl": "من اليمين لليسار",
+      "ltr": "من اليسار لليمين"
+    },
+    "voice": {
+      "title": "تكوين الصوت",
+      "enabled": "تفعيل الإدخال الصوتي",
+      "sttProvider": "مزود تحويل الكلام لنص",
+      "ttsProvider": "مزود تحويل النص لكلام",
+      "confidenceThreshold": "حد الثقة",
+      "pushToTalk": "وضع اضغط للتحدث",
+      "readBackMandatory": "إعادة القراءة إلزامية",
+      "voiceSelection": "اختيار الصوت"
+    },
+    "governance": {
+      "title": "إعدادات الحوكمة",
+      "manualOnly": "الوضع اليدوي فقط",
+      "highRiskTyped": "تأكيد مكتوب للمخاطر العالية",
+      "dualControl": "تحكم مزدوج للتغييرات الحرجة"
+    },
+    "save": "حفظ الإعدادات",
+    "saved": "تم حفظ الإعدادات بنجاح"
+  },
+  "status": {
+    "pending": "قيد الانتظار",
+    "planning": "قيد التخطيط",
+    "planned": "مخطط",
+    "confirming": "قيد التأكيد",
+    "executing": "قيد التنفيذ",
+    "completed": "مكتمل",
+    "failed": "فشل",
+    "stopped": "متوقف",
+    "rejected": "مرفوض",
+    "halted": "موقوف"
+  },
+  "risk": {
+    "low": "منخفض",
+    "medium": "متوسط",
+    "high": "عالي"
+  },
+  "common": {
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "create": "إنشاء",
+    "back": "رجوع",
+    "loading": "جارٍ التحميل...",
+    "error": "خطأ",
+    "success": "نجاح",
+    "confirm": "تأكيد",
+    "noData": "لا توجد بيانات"
+  }
+}

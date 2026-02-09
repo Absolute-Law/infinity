@@ -161,6 +161,97 @@ export type Policy = typeof policies.$inferSelect;
 export type InsertIncident = z.infer<typeof insertIncidentSchema>;
 export type Incident = typeof incidents.$inferSelect;
 
+export const voiceSessions = pgTable("voice_sessions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  locale: text("locale").notNull().default("ar-SA"),
+  status: text("status").notNull().default("idle"),
+  sttProvider: text("stt_provider").default("whisper"),
+  ttsProvider: text("tts_provider").default("neural"),
+  transcript: text("transcript"),
+  parsedCommand: text("parsed_command"),
+  confidence: integer("confidence").default(0),
+  riskLevel: text("risk_level"),
+  confirmed: boolean("confirmed").default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  endedAt: timestamp("ended_at"),
+});
+
+export const authorityProfiles = pgTable("authority_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  ownerId: text("owner_id").notNull().default("supreme_owner"),
+  role: text("role").notNull().default("SUPREME_OWNER"),
+  status: text("status").notNull().default("ACTIVE"),
+  publicKey: text("public_key"),
+  immutable: boolean("immutable").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const upgradeRequests = pgTable("upgrade_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  requestedBy: text("requested_by").notNull().default("owner"),
+  title: text("title").notNull(),
+  spec: text("spec").notNull().default(""),
+  impact: text("impact").default(""),
+  affectedModules: jsonb("affected_modules").default(sql`'[]'::jsonb`),
+  riskLevel: text("risk_level").notNull().default("LOW"),
+  status: text("status").notNull().default("DRAFT"),
+  plan: jsonb("plan").default(sql`'{}'::jsonb`),
+  testResults: jsonb("test_results").default(sql`'{}'::jsonb`),
+  rollbackPlan: text("rollback_plan"),
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at"),
+  appliedAt: timestamp("applied_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const memoryEntries = pgTable("memory_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  type: text("type").notNull().default("episodic"),
+  source: text("source").notNull().default("system"),
+  content: text("content").notNull(),
+  tags: text("tags").array().default(sql`'{}'::text[]`),
+  taskId: varchar("task_id"),
+  locale: text("locale").default("en-US"),
+  pinned: boolean("pinned").default(false),
+  archived: boolean("archived").default(false),
+  confidence: integer("confidence").default(100),
+  checksum: text("checksum"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertVoiceSessionSchema = createInsertSchema(voiceSessions).omit({
+  id: true,
+  createdAt: true,
+  endedAt: true,
+});
+
+export const insertAuthorityProfileSchema = createInsertSchema(authorityProfiles).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertUpgradeRequestSchema = createInsertSchema(upgradeRequests).omit({
+  id: true,
+  createdAt: true,
+  approvedAt: true,
+  appliedAt: true,
+});
+
+export const insertMemoryEntrySchema = createInsertSchema(memoryEntries).omit({
+  id: true,
+  createdAt: true,
+  checksum: true,
+});
+
+export type InsertVoiceSession = z.infer<typeof insertVoiceSessionSchema>;
+export type VoiceSession = typeof voiceSessions.$inferSelect;
+export type InsertAuthorityProfile = z.infer<typeof insertAuthorityProfileSchema>;
+export type AuthorityProfile = typeof authorityProfiles.$inferSelect;
+export type InsertUpgradeRequest = z.infer<typeof insertUpgradeRequestSchema>;
+export type UpgradeRequest = typeof upgradeRequests.$inferSelect;
+export type InsertMemoryEntry = z.infer<typeof insertMemoryEntrySchema>;
+export type MemoryEntry = typeof memoryEntries.$inferSelect;
+
 export type TaskStep = {
   id: string;
   description: string;
@@ -175,3 +266,6 @@ export type ApprovalPhase = "PLAN" | "EXECUTE";
 export type ApprovalDecision = "APPROVE" | "REJECT";
 export type RunStatus = "QUEUED" | "RUNNING" | "SUCCESS" | "FAILED" | "HALTED" | "CANCELLED";
 export type IncidentType = "DRIFT" | "POLICY_BLOCK" | "TAMPER" | "PERMISSION" | "RUNTIME";
+export type VoiceSessionStatus = "idle" | "listening" | "processing" | "parsed" | "confirming" | "confirmed" | "cancelled" | "failed";
+export type UpgradeStatus = "DRAFT" | "PLANNED" | "APPROVED" | "APPLIED" | "REJECTED" | "ROLLED_BACK";
+export type MemoryType = "episodic" | "semantic" | "procedural" | "decision";

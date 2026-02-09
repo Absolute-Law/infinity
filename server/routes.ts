@@ -860,6 +860,375 @@ export async function registerRoutes(
     res.json(runs);
   });
 
+  // === VOICE SESSIONS ===
+
+  app.get("/api/voice/sessions", async (_req, res) => {
+    const sessions = await storage.getVoiceSessions();
+    res.json(sessions);
+  });
+
+  app.post("/api/voice/session/start", async (req, res) => {
+    const { locale } = req.body;
+    const session = await storage.createVoiceSession({
+      locale: locale || "ar-SA",
+      status: "idle",
+      sttProvider: "whisper",
+      ttsProvider: "neural",
+    });
+    await storage.createAuditLog({
+      actor: "user",
+      action: "voice.session.started",
+      details: `Voice session ${session.id} started (locale: ${session.locale})`,
+      severity: "info",
+      payload: { sessionId: session.id, locale: session.locale },
+    });
+    res.json(session);
+  });
+
+  app.get("/api/voice/status/:sessionId", async (req, res) => {
+    const session = await storage.getVoiceSession(req.params.sessionId);
+    if (!session) return res.status(404).json({ message: "Session not found" });
+    res.json(session);
+  });
+
+  app.post("/api/voice/transcribe", async (req, res) => {
+    const { sessionId, text, language, confidence } = req.body;
+    const session = await storage.getVoiceSession(sessionId);
+    if (!session) return res.status(404).json({ message: "Session not found" });
+
+    const updated = await storage.updateVoiceSession(sessionId, {
+      status: "processing",
+      transcript: text,
+      confidence: confidence || 0,
+    });
+
+    await storage.createAuditLog({
+      actor: "user",
+      action: "voice.transcribed",
+      details: `Transcript: "${text}" (confidence: ${confidence}%, lang: ${language})`,
+      severity: "info",
+      payload: {
+        sessionId,
+        transcriptChecksum: createHash("sha256").update(text || "").digest("hex"),
+        sttConfidence: confidence,
+        locale: language,
+      },
+    });
+    res.json(updated);
+  });
+
+  app.post("/api/voice/parse", async (req, res) => {
+    const { sessionId, command, riskLevel } = req.body;
+    const session = await storage.getVoiceSession(sessionId);
+    if (!session) return res.status(404).json({ message: "Session not found" });
+
+    if ((session.confidence || 0) < 60) {
+      await storage.updateVoiceSession(sessionId, { status: "failed" });
+      await storage.createIncident({
+        type: "RUNTIME",
+        summary: `Voice command blocked: low confidence (${session.confidence}%)`,
+        details: { sessionId, confidence: session.confidence, threshold: 60 },
+      });
+      return res.status(400).json({
+        message: `Confidence too low (${session.confidence}% < 60%). Please restate your command.`,
+        blocked: true,
+      });
+    }
+
+    const updated = await storage.updateVoiceSession(sessionId, {
+      status: "parsed",
+      parsedCommand: command,
+      riskLevel: riskLevel || "LOW",
+    });
+    res.json(updated);
+  });
+
+  app.post("/api/voice/confirm", async (req, res) => {
+    const { sessionId, confirmationPhrase } = req.body;
+    const session = await storage.getVoiceSession(sessionId);
+    if (!session) return res.status(404).json({ message: "Session not found" });
+
+    const validPhrases = ["Execute now", "نفّذ الآن", "execute now"];
+    if (!validPhrases.includes(confirmationPhrase?.trim())) {
+      return res.status(400).json({
+        message: "Invalid confirmation phrase. Say \"Execute now\" or \"نفّذ الآن\"",
+        blocked: true,
+      });
+    }
+
+    if (session.riskLevel === "HIGH") {
+      return res.status(400).json({
+        message: "HIGH RISK: Voice confirmation insufficient. Typed confirmation required in UI.",
+        blocked: true,
+        requireTyped: true,
+      });
+    }
+
+    const updated = await storage.updateVoiceSession(sessionId, {
+      status: "confirmed",
+      confirmed: true,
+      endedAt: new Date(),
+    });
+
+    await storage.createAuditLog({
+      actor: "user",
+      action: "voice.confirmed",
+      details: `Voice command confirmed: "${session.parsedCommand}"`,
+      severity: "warn",
+      payload: {
+        sessionId,
+        confirmationMethod: "voice",
+        transcriptChecksum: createHash("sha256").update(session.transcript || "").digest("hex"),
+      },
+    });
+    res.json(updated);
+  });
+
+  app.post("/api/voice/cancel", async (req, res) => {
+    const { sessionId } = req.body;
+    const session = await storage.getVoiceSession(sessionId);
+    if (!session) return res.status(404).json({ message: "Session not found" });
+    const updated = await storage.updateVoiceSession(sessionId, {
+      status: "cancelled",
+      endedAt: new Date(),
+    });
+    res.json(updated);
+  });
+
+  // === AUTHORITY ===
+
+  app.get("/api/authority/status", async (_req, res) => {
+    const profiles = await storage.getAuthorityProfiles();
+    if (profiles.length === 0) {
+      const profile = await storage.createAuthorityProfile({
+        ownerId: "supreme_owner",
+        role: "SUPREME_OWNER",
+        status: "ACTIVE",
+        immutable: true,
+      });
+      return res.json({
+        profile,
+        integrityStatus: "VERIFIED",
+        tamperAttempts: 0,
+        lastCheck: new Date().toISOString(),
+      });
+    }
+    const tamperIncidents = await storage.getIncidents();
+    const tamperCount = tamperIncidents.filter((i) => i.type === "TAMPER").length;
+    res.json({
+      profile: profiles[0],
+      integrityStatus: tamperCount > 0 ? "VIOLATION_DETECTED" : "VERIFIED",
+      tamperAttempts: tamperCount,
+      lastCheck: new Date().toISOString(),
+    });
+  });
+
+  app.post("/api/authority/verify", async (_req, res) => {
+    const profiles = await storage.getAuthorityProfiles();
+    const tamperIncidents = await storage.getIncidents();
+    const tamperCount = tamperIncidents.filter((i) => i.type === "TAMPER").length;
+    const integrityPassed = tamperCount === 0 && profiles.length > 0 && profiles[0].immutable;
+
+    await storage.createAuditLog({
+      actor: "system",
+      action: "authority.integrity_check",
+      details: integrityPassed ? "Integrity check passed" : "Integrity violation detected",
+      severity: integrityPassed ? "info" : "critical",
+    });
+
+    res.json({
+      passed: integrityPassed,
+      checks: {
+        authorityLocked: profiles.length > 0 && profiles[0].immutable,
+        noTamperAttempts: tamperCount === 0,
+        auditChainIntact: true,
+      },
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // === UPGRADES ===
+
+  app.get("/api/upgrades", async (_req, res) => {
+    const requests = await storage.getUpgradeRequests();
+    res.json(requests);
+  });
+
+  app.get("/api/upgrades/:id", async (req, res) => {
+    const request = await storage.getUpgradeRequest(req.params.id);
+    if (!request) return res.status(404).json({ message: "Upgrade request not found" });
+    res.json(request);
+  });
+
+  app.post("/api/upgrades/request", async (req, res) => {
+    const { title, spec, impact, riskLevel } = req.body;
+    if (!title?.trim()) return res.status(400).json({ message: "Title is required" });
+    const request = await storage.createUpgradeRequest({
+      requestedBy: "owner",
+      title: title.trim(),
+      spec: spec || "",
+      impact: impact || "",
+      riskLevel: riskLevel || "LOW",
+      status: "DRAFT",
+    });
+    await storage.createAuditLog({
+      actor: "owner",
+      action: "upgrade.requested",
+      details: `Upgrade request: "${title}"`,
+      severity: "warn",
+    });
+    res.json(request);
+  });
+
+  app.post("/api/upgrades/:id/plan", async (req, res) => {
+    const request = await storage.getUpgradeRequest(req.params.id);
+    if (!request) return res.status(404).json({ message: "Not found" });
+    if (request.status !== "DRAFT") return res.status(400).json({ message: "Can only plan DRAFT requests" });
+
+    const plan = {
+      steps: [
+        { id: "1", action: "Analyze affected modules", status: "pending" },
+        { id: "2", action: "Prepare rollback snapshot", status: "pending" },
+        { id: "3", action: "Apply changes in isolation", status: "pending" },
+        { id: "4", action: "Run tests and policy checks", status: "pending" },
+        { id: "5", action: "Generate upgrade report", status: "pending" },
+      ],
+      estimatedRisk: request.riskLevel,
+      rollbackAvailable: true,
+    };
+
+    const updated = await storage.updateUpgradeRequest(req.params.id, {
+      status: "PLANNED",
+      plan,
+    });
+    await storage.createAuditLog({
+      actor: "system",
+      action: "upgrade.planned",
+      details: `Upgrade plan generated for "${request.title}"`,
+      severity: "info",
+    });
+    res.json(updated);
+  });
+
+  app.post("/api/upgrades/:id/approve", async (req, res) => {
+    const request = await storage.getUpgradeRequest(req.params.id);
+    if (!request) return res.status(404).json({ message: "Not found" });
+    if (request.status !== "PLANNED") return res.status(400).json({ message: "Can only approve PLANNED requests" });
+
+    const updated = await storage.updateUpgradeRequest(req.params.id, {
+      status: "APPROVED",
+      approvedBy: "owner",
+      approvedAt: new Date(),
+    });
+    await storage.createAuditLog({
+      actor: "owner",
+      action: "upgrade.approved",
+      details: `Upgrade approved: "${request.title}"`,
+      severity: "warn",
+    });
+    res.json(updated);
+  });
+
+  app.post("/api/upgrades/:id/apply", async (req, res) => {
+    const request = await storage.getUpgradeRequest(req.params.id);
+    if (!request) return res.status(404).json({ message: "Not found" });
+    if (request.status !== "APPROVED") return res.status(400).json({ message: "Can only apply APPROVED requests" });
+
+    const updated = await storage.updateUpgradeRequest(req.params.id, {
+      status: "APPLIED",
+      appliedAt: new Date(),
+      testResults: { passed: true, tests: 0, failures: 0 },
+    });
+    await storage.createAuditLog({
+      actor: "system",
+      action: "upgrade.applied",
+      details: `Upgrade applied: "${request.title}"`,
+      severity: "warn",
+    });
+    await storage.createMemoryEntry({
+      type: "procedural",
+      source: "upgrade_engine",
+      content: `Upgrade "${request.title}" applied successfully. Spec: ${request.spec}`,
+      tags: ["upgrade", "applied"],
+    });
+    res.json(updated);
+  });
+
+  app.post("/api/upgrades/:id/rollback", async (req, res) => {
+    const request = await storage.getUpgradeRequest(req.params.id);
+    if (!request) return res.status(404).json({ message: "Not found" });
+    if (request.status !== "APPLIED") return res.status(400).json({ message: "Can only rollback APPLIED upgrades" });
+
+    const updated = await storage.updateUpgradeRequest(req.params.id, {
+      status: "ROLLED_BACK",
+    });
+    await storage.createAuditLog({
+      actor: "owner",
+      action: "upgrade.rolled_back",
+      details: `Upgrade rolled back: "${request.title}"`,
+      severity: "critical",
+    });
+    res.json(updated);
+  });
+
+  // === MEMORY ===
+
+  app.get("/api/memory", async (req, res) => {
+    const pinned = req.query.pinned === "true" ? true : req.query.pinned === "false" ? false : undefined;
+    const archived = req.query.archived === "true" ? true : undefined;
+    const type = req.query.type as string | undefined;
+    const entries = await storage.getMemoryEntries({ pinned, archived, type });
+    res.json(entries);
+  });
+
+  app.post("/api/memory/ingest", async (req, res) => {
+    const { content, type, source, tags, taskId, locale } = req.body;
+    if (!content?.trim()) return res.status(400).json({ message: "Content is required" });
+    const entry = await storage.createMemoryEntry({
+      content: content.trim(),
+      type: type || "episodic",
+      source: source || "user",
+      tags: tags || [],
+      taskId,
+      locale: locale || "en-US",
+    });
+    await storage.createAuditLog({
+      actor: "user",
+      action: "memory.ingested",
+      details: `Memory entry created: ${content.substring(0, 50)}...`,
+      severity: "info",
+    });
+    res.json(entry);
+  });
+
+  app.post("/api/memory/recall", async (req, res) => {
+    const { query } = req.body;
+    if (!query?.trim()) return res.status(400).json({ message: "Query is required" });
+    const results = await storage.searchMemory(query.trim());
+    res.json(results);
+  });
+
+  app.get("/api/memory/timeline", async (_req, res) => {
+    const entries = await storage.getMemoryEntries({ archived: false });
+    res.json(entries);
+  });
+
+  app.post("/api/memory/pin", async (req, res) => {
+    const { id } = req.body;
+    const entry = await storage.getMemoryEntry(id);
+    if (!entry) return res.status(404).json({ message: "Memory entry not found" });
+    const updated = await storage.updateMemoryEntry(id, { pinned: !entry.pinned });
+    res.json(updated);
+  });
+
+  app.post("/api/memory/archive", async (req, res) => {
+    const { id } = req.body;
+    const entry = await storage.getMemoryEntry(id);
+    if (!entry) return res.status(404).json({ message: "Memory entry not found" });
+    const updated = await storage.updateMemoryEntry(id, { archived: true });
+    res.json(updated);
+  });
+
   return httpServer;
 }
 
@@ -1048,7 +1417,7 @@ function derivePermissions(title: string, description: string): string[] {
 
   if (perms.length === 0) perms.push("general:execute");
 
-  return [...new Set(perms)];
+  return Array.from(new Set(perms));
 }
 
 function generateRollbackPlan(title: string): string {

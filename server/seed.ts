@@ -358,5 +358,67 @@ export async function seedDatabase() {
     },
   });
 
+  // Seed authority profile
+  await storage.createAuthorityProfile({
+    ownerId: "supreme_owner",
+    role: "SUPREME_OWNER",
+    status: "ACTIVE",
+    immutable: true,
+  });
+
+  // Seed upgrade requests
+  await storage.createUpgradeRequest({
+    requestedBy: "owner",
+    title: "Add Arabic Language Support",
+    spec: "Implement full i18n with RTL layout support for Arabic locale",
+    impact: "UI layout changes, new translation files, RTL CSS adjustments",
+    riskLevel: "MEDIUM",
+    status: "APPLIED",
+  });
+
+  await storage.createUpgradeRequest({
+    requestedBy: "owner",
+    title: "Voice Pipeline Integration",
+    spec: "Add STT/TTS voice command interface with governance gating",
+    impact: "New voice session management, audio processing, command parsing",
+    riskLevel: "HIGH",
+    status: "DRAFT",
+  });
+
+  // Seed memory entries
+  await storage.createMemoryEntry({
+    type: "decision",
+    source: "governance",
+    content: "All voice commands require explicit confirmation phrase before execution. HIGH risk commands additionally require typed UI confirmation.",
+    tags: ["governance", "voice", "security"],
+    pinned: true,
+    locale: "en-US",
+  });
+
+  await storage.createMemoryEntry({
+    type: "episodic",
+    source: "system",
+    content: "Initial ICE deployment completed with 6 seed tasks, 3 policies, and full two-phase approval workflow active.",
+    tags: ["deployment", "initialization"],
+    locale: "en-US",
+  });
+
+  await storage.createMemoryEntry({
+    type: "procedural",
+    source: "upgrade_engine",
+    content: "Arabic language support upgrade applied: RTL layout, bilingual translations, locale persistence in localStorage.",
+    tags: ["upgrade", "i18n", "arabic"],
+    locale: "ar-SA",
+  });
+
+  await storage.createMemoryEntry({
+    type: "semantic",
+    source: "policy_engine",
+    content: "نظام القيادة الذكي يتطلب موافقة ثنائية المرحلة لجميع الإجراءات. المرحلة أ: الموافقة على الخطة. المرحلة ب: الموافقة على التنفيذ.",
+    tags: ["governance", "arabic", "policy"],
+    pinned: true,
+    locale: "ar-SA",
+  });
+
   console.log("Database seeded with production-grade demo data");
 }

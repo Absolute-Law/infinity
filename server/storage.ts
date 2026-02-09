@@ -2,12 +2,15 @@ import { eq, desc, and, lt } from "drizzle-orm";
 import { db } from "./db";
 import {
   tasks, auditLogs, policies, executionPlans, approvals,
-  commandRuns, incidents, nonceStore,
+  commandRuns, incidents, nonceStore, voiceSessions,
+  authorityProfiles, upgradeRequests, memoryEntries,
 } from "@shared/schema";
 import type {
   Task, InsertTask, AuditLog, InsertAuditLog, Policy, InsertPolicy,
   ExecutionPlan, InsertExecutionPlan, Approval, InsertApproval,
   CommandRun, InsertCommandRun, Incident, InsertIncident,
+  VoiceSession, InsertVoiceSession, AuthorityProfile, InsertAuthorityProfile,
+  UpgradeRequest, InsertUpgradeRequest, MemoryEntry, InsertMemoryEntry,
 } from "@shared/schema";
 import { createHash } from "crypto";
 
@@ -49,6 +52,26 @@ export interface IStorage {
   checkNonce(nonce: string): Promise<boolean>;
   storeNonce(nonce: string, taskId: string, ttlSeconds: number): Promise<void>;
   cleanExpiredNonces(): Promise<void>;
+
+  getVoiceSessions(): Promise<VoiceSession[]>;
+  getVoiceSession(id: string): Promise<VoiceSession | undefined>;
+  createVoiceSession(session: InsertVoiceSession): Promise<VoiceSession>;
+  updateVoiceSession(id: string, data: Partial<VoiceSession>): Promise<VoiceSession | undefined>;
+
+  getAuthorityProfiles(): Promise<AuthorityProfile[]>;
+  getAuthorityProfile(id: string): Promise<AuthorityProfile | undefined>;
+  createAuthorityProfile(profile: InsertAuthorityProfile): Promise<AuthorityProfile>;
+
+  getUpgradeRequests(): Promise<UpgradeRequest[]>;
+  getUpgradeRequest(id: string): Promise<UpgradeRequest | undefined>;
+  createUpgradeRequest(request: InsertUpgradeRequest): Promise<UpgradeRequest>;
+  updateUpgradeRequest(id: string, data: Partial<UpgradeRequest>): Promise<UpgradeRequest | undefined>;
+
+  getMemoryEntries(filter?: { pinned?: boolean; archived?: boolean; type?: string }): Promise<MemoryEntry[]>;
+  getMemoryEntry(id: string): Promise<MemoryEntry | undefined>;
+  createMemoryEntry(entry: InsertMemoryEntry): Promise<MemoryEntry>;
+  updateMemoryEntry(id: string, data: Partial<MemoryEntry>): Promise<MemoryEntry | undefined>;
+  searchMemory(query: string): Promise<MemoryEntry[]>;
 }
 
 function computeChecksum(action: string, details: string, prevChecksum: string | null): string {
@@ -253,6 +276,100 @@ export class DatabaseStorage implements IStorage {
 
   async cleanExpiredNonces(): Promise<void> {
     await db.delete(nonceStore).where(lt(nonceStore.expiresAt, new Date()));
+  }
+
+  async getVoiceSessions(): Promise<VoiceSession[]> {
+    return db.select().from(voiceSessions).orderBy(desc(voiceSessions.createdAt));
+  }
+
+  async getVoiceSession(id: string): Promise<VoiceSession | undefined> {
+    const [session] = await db.select().from(voiceSessions).where(eq(voiceSessions.id, id));
+    return session;
+  }
+
+  async createVoiceSession(session: InsertVoiceSession): Promise<VoiceSession> {
+    const [created] = await db.insert(voiceSessions).values(session).returning();
+    return created;
+  }
+
+  async updateVoiceSession(id: string, data: Partial<VoiceSession>): Promise<VoiceSession | undefined> {
+    const [updated] = await db.update(voiceSessions).set(data).where(eq(voiceSessions.id, id)).returning();
+    return updated;
+  }
+
+  async getAuthorityProfiles(): Promise<AuthorityProfile[]> {
+    return db.select().from(authorityProfiles).orderBy(desc(authorityProfiles.createdAt));
+  }
+
+  async getAuthorityProfile(id: string): Promise<AuthorityProfile | undefined> {
+    const [profile] = await db.select().from(authorityProfiles).where(eq(authorityProfiles.id, id));
+    return profile;
+  }
+
+  async createAuthorityProfile(profile: InsertAuthorityProfile): Promise<AuthorityProfile> {
+    const [created] = await db.insert(authorityProfiles).values(profile).returning();
+    return created;
+  }
+
+  async getUpgradeRequests(): Promise<UpgradeRequest[]> {
+    return db.select().from(upgradeRequests).orderBy(desc(upgradeRequests.createdAt));
+  }
+
+  async getUpgradeRequest(id: string): Promise<UpgradeRequest | undefined> {
+    const [request] = await db.select().from(upgradeRequests).where(eq(upgradeRequests.id, id));
+    return request;
+  }
+
+  async createUpgradeRequest(request: InsertUpgradeRequest): Promise<UpgradeRequest> {
+    const [created] = await db.insert(upgradeRequests).values(request).returning();
+    return created;
+  }
+
+  async updateUpgradeRequest(id: string, data: Partial<UpgradeRequest>): Promise<UpgradeRequest | undefined> {
+    const [updated] = await db.update(upgradeRequests).set(data).where(eq(upgradeRequests.id, id)).returning();
+    return updated;
+  }
+
+  async getMemoryEntries(filter?: { pinned?: boolean; archived?: boolean; type?: string }): Promise<MemoryEntry[]> {
+    let query = db.select().from(memoryEntries);
+    const conditions = [];
+    if (filter?.pinned !== undefined) conditions.push(eq(memoryEntries.pinned, filter.pinned));
+    if (filter?.archived !== undefined) conditions.push(eq(memoryEntries.archived, filter.archived));
+    if (filter?.type) conditions.push(eq(memoryEntries.type, filter.type));
+    if (conditions.length > 0) {
+      return db.select().from(memoryEntries).where(and(...conditions)).orderBy(desc(memoryEntries.createdAt));
+    }
+    return db.select().from(memoryEntries).orderBy(desc(memoryEntries.createdAt));
+  }
+
+  async getMemoryEntry(id: string): Promise<MemoryEntry | undefined> {
+    const [entry] = await db.select().from(memoryEntries).where(eq(memoryEntries.id, id));
+    return entry;
+  }
+
+  async createMemoryEntry(entry: InsertMemoryEntry): Promise<MemoryEntry> {
+    const checksum = createHash("sha256").update(entry.content).digest("hex");
+    const [created] = await db.insert(memoryEntries).values({ ...entry, checksum }).returning();
+    return created;
+  }
+
+  async updateMemoryEntry(id: string, data: Partial<MemoryEntry>): Promise<MemoryEntry | undefined> {
+    const [updated] = await db.update(memoryEntries).set(data).where(eq(memoryEntries.id, id)).returning();
+    return updated;
+  }
+
+  async searchMemory(query: string): Promise<MemoryEntry[]> {
+    const results = await db
+      .select()
+      .from(memoryEntries)
+      .where(eq(memoryEntries.archived, false))
+      .orderBy(desc(memoryEntries.createdAt));
+    const lowerQuery = query.toLowerCase();
+    return results.filter(
+      (m) =>
+        m.content.toLowerCase().includes(lowerQuery) ||
+        (m.tags && m.tags.some((t) => t.toLowerCase().includes(lowerQuery)))
+    );
   }
 }
 

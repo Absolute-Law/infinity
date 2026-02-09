@@ -13,6 +13,11 @@ import TaskDetail from "@/pages/task-detail";
 import AuditLogs from "@/pages/audit-logs";
 import Policies from "@/pages/policies";
 import Incidents from "@/pages/incidents";
+import Settings from "@/pages/settings";
+import VoiceConsole from "@/pages/voice-console";
+import Authority from "@/pages/authority";
+import Upgrades from "@/pages/upgrades";
+import Memory from "@/pages/memory";
 
 function Router() {
   return (
@@ -22,6 +27,11 @@ function Router() {
       <Route path="/audit" component={AuditLogs} />
       <Route path="/policies" component={Policies} />
       <Route path="/incidents" component={Incidents} />
+      <Route path="/settings" component={Settings} />
+      <Route path="/voice" component={VoiceConsole} />
+      <Route path="/authority" component={Authority} />
+      <Route path="/upgrades" component={Upgrades} />
+      <Route path="/memory" component={Memory} />
       <Route component={NotFound} />
     </Switch>
   );
