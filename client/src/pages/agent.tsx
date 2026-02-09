@@ -724,6 +724,7 @@ export default function AgentPage() {
         onToggleMic={entity.toggleMic}
         onStopSpeaking={entity.stopSpeaking}
         videoRef={entity.videoRef as React.RefObject<HTMLVideoElement>}
+        onSendVoice={handleVoiceInput}
         isProcessing={isStreaming}
         agentStatus={agentStatus}
         currentRound={currentRound}

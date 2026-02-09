@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   Video,
   VideoOff,
@@ -17,7 +18,46 @@ import {
   Eye,
   Ear,
   MessageSquare,
+  Send,
 } from "lucide-react";
+
+function EntityTextInput({ onSend, isProcessing }: { onSend?: (text: string) => void; isProcessing?: boolean }) {
+  const { t } = useTranslation();
+  const [text, setText] = useState("");
+
+  const handleSend = () => {
+    if (!text.trim() || !onSend) return;
+    onSend(text.trim());
+    setText("");
+  };
+
+  return (
+    <div className="flex items-center gap-1 px-2 py-2 border-t border-border">
+      <Input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
+          }
+        }}
+        placeholder={t("entity.typeMessage", "Type a message...")}
+        className="h-8 text-xs"
+        disabled={isProcessing}
+        data-testid="input-entity-text"
+      />
+      <Button
+        size="icon"
+        onClick={handleSend}
+        disabled={isProcessing || !text.trim()}
+        data-testid="button-entity-send"
+      >
+        <Send className="w-3.5 h-3.5" />
+      </Button>
+    </div>
+  );
+}
 
 interface IceEntityOverlayProps {
   isCameraOn: boolean;
@@ -47,6 +87,7 @@ export function IceEntityOverlay({
   onToggleMic,
   onStopSpeaking,
   videoRef,
+  onSendVoice,
   isProcessing,
   agentStatus,
   currentRound = 0,
@@ -320,7 +361,6 @@ export function IceEntityOverlay({
           size="icon"
           variant={isCameraOn ? "default" : "ghost"}
           onClick={onToggleCamera}
-          className="h-8 w-8"
           data-testid="button-entity-camera"
         >
           {isCameraOn ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
@@ -329,7 +369,6 @@ export function IceEntityOverlay({
           size="icon"
           variant={isMicOn ? "default" : "ghost"}
           onClick={onToggleMic}
-          className="h-8 w-8"
           data-testid="button-entity-mic"
         >
           {isMicOn ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
@@ -339,13 +378,14 @@ export function IceEntityOverlay({
             size="icon"
             variant="ghost"
             onClick={onStopSpeaking}
-            className="h-8 w-8"
             data-testid="button-entity-mute"
           >
             <VolumeX className="w-4 h-4" />
           </Button>
         )}
       </div>
+
+      <EntityTextInput onSend={onSendVoice} isProcessing={isProcessing} />
     </div>
   );
 }
