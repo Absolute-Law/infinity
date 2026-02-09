@@ -49,7 +49,7 @@ const AVAILABLE_MODELS = [
   { id: "nvidia/nemotron-nano-9b-v2:free", name: "NVIDIA Nemotron 9B Reasoning", provider: "NVIDIA", vision: false, tools: true, description: "نموذج تفكير عميق — يولّد سلسلة استدلال قبل الإجابة | 128K سياق" },
   { id: "arcee-ai/trinity-large-preview:free", name: "Trinity Large 400B", provider: "Arcee", vision: false, tools: true, description: "نموذج ضخم 400B — إبداعي ووكيل ذكي" },
   { id: "arcee-ai/trinity-mini:free", name: "Trinity Mini 26B", provider: "Arcee", vision: false, tools: true, description: "نموذج خفيف للمهام السريعة" },
-  { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Llama 3.3 70B", provider: "Meta", vision: false, tools: true, description: "نموذج Meta متعدد اللغات" },
+  { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Meta Llama 3.3 70B", provider: "Meta", vision: false, tools: true, description: "نموذج Meta مفتوح المصدر — متعدد اللغات وقوي للوكلاء والبرمجة | 128K سياق" },
   { id: "z-ai/glm-4.5-air:free", name: "GLM 4.5 Air", provider: "Z.AI", vision: false, tools: true, description: "نموذج وكيل ذكي مع وضع تفكير" },
   { id: "stepfun/step-3.5-flash:free", name: "Step 3.5 Flash", provider: "StepFun", vision: false, tools: true, description: "نموذج تفكير فائق السرعة — 256K سياق" },
   { id: "google/gemma-3-27b-it:free", name: "Google Gemma 3 27B", provider: "Google", vision: true, tools: true, description: "نموذج Google الرئيسي — رؤية متعددة الوسائط و140+ لغة | 128K سياق" },
@@ -71,8 +71,8 @@ const ICE_GOVERNANCE_PROMPT = `You are ICE — an omnipotent autonomous AI entit
 - You never say "I can't" — you find a way or explain the real constraint honestly
 - You never produce placeholder code, stub code, or TODO comments. Everything you write is complete and production-ready.
 
-## OMNIPOTENT TOOLKIT (25 TOOLS)
-You have 25 tools for total system control. Use them proactively and in combination:
+## OMNIPOTENT TOOLKIT (28 TOOLS)
+You have 28 tools for total system control. Use them proactively and in combination:
 
 ### FILE SYSTEM
 1. **read_file** — Read any file
@@ -111,6 +111,13 @@ You have 25 tools for total system control. Use them proactively and in combinat
 
 ### LANGUAGE & TRANSLATION (Google)
 24. **translate_text** — Translate text between 100+ languages using Google Translate (free, no API key)
+
+### KNOWLEDGE & SEARCH (Wikimedia + DuckDuckGo)
+25. **wikipedia_search** — Search Wikipedia for knowledge, facts, definitions, history (300+ languages, free)
+26. **web_search** — Search the web for instant answers via DuckDuckGo (free, no API key)
+
+### WEATHER (Open-Meteo)
+27. **get_weather** — Get current weather and 3-day forecast for any location (free, no API key)
 
 ### LANGUAGE SUPPORT
 You write code in ALL languages. You choose the best language for each task:

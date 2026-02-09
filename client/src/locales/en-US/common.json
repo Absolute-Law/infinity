@@ -56,7 +56,7 @@
     "vision": "Vision",
     "tools": "Tools",
     "webcamError": "Could not access camera",
-    "toolsNote": "ICE — 24 tools: shell, files, web, SQL, code execution, projects, and more. All languages. Zero limits.",
+    "toolsNote": "ICE — 28 tools: shell, files, web, SQL, code execution, projects, translation, search, weather & more. All languages. Zero limits.",
     "startListening": "Voice Input",
     "stopListening": "Stop Listening",
     "speechNotSupported": "Speech recognition not supported in this browser",
@@ -84,7 +84,9 @@
     "notificationsOn": "Notifications enabled",
     "notificationsOff": "Enable notifications",
     "nvidiaPartnership": "Powered by NVIDIA Nemotron — free AI models for reasoning, vision & agents",
-    "googlePartnership": "Powered by Google Gemma — multilingual AI, TTS & translation (140+ languages)"
+    "googlePartnership": "Powered by Google Gemma — multilingual AI, TTS & translation (140+ languages)",
+    "metaPartnership": "Powered by Meta Llama — open-source AI for coding, agents & multilingual tasks",
+    "servicesPartnership": "Wikipedia + DuckDuckGo + Open-Meteo — free knowledge, search & weather"
   },
   "dashboard": {
     "title": "Command Center",

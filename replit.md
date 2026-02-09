@@ -1,7 +1,7 @@
 # ICE - Intelligent Command Executor
 
 ## Overview
-ICE is a production-grade, bilingual (Arabic/English) command-driven execution system designed for complex projects. It provides a web-based command center with capabilities including a two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, full audit trail, and a voice command interface. The system features an omnipotent autonomous AI agent with 25 tools for total system control, supporting all major programming languages and project building with templates. It aims to offer a zero-API-cost solution by utilizing 20 free AI models including 3 NVIDIA Nemotron models (30B MoE for agents, 12B VL for vision, 9B for reasoning) and 4 Google Gemma models (27B, 12B, 3n 4B, 3n 2B). Key ambitions include providing supreme authority governance, self-upgrade management, and episodic memory recall to ensure robust and secure project execution.
+ICE is a production-grade, bilingual (Arabic/English) command-driven execution system designed for complex projects. It provides a web-based command center with capabilities including a two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, full audit trail, and a voice command interface. The system features an omnipotent autonomous AI agent with 28 tools for total system control, supporting all major programming languages and project building with templates. It aims to offer a zero-API-cost solution by utilizing 20 free AI models including 3 NVIDIA Nemotron models (30B MoE for agents, 12B VL for vision, 9B for reasoning) and 4 Google Gemma models (27B, 12B, 3n 4B, 3n 2B). Key ambitions include providing supreme authority governance, self-upgrade management, and episodic memory recall to ensure robust and secure project execution.
 
 ## User Preferences
 - **Communication style**: I prefer detailed explanations and clear communication regarding major changes or decisions.
@@ -13,7 +13,7 @@ ICE is a production-grade, bilingual (Arabic/English) command-driven execution s
 The system is built with a React + TypeScript frontend utilizing Vite, TanStack Query, Wouter routing, Shadcn UI, and Tailwind CSS. The backend is an Express.js REST API, and data is managed with PostgreSQL using Drizzle ORM. Internationalization is handled by react-i18next, supporting en-US and ar-SA locales with automatic RTL layout switching. Security features include HMAC-SHA256 signed execution tokens with nonce-based replay protection. The UI defaults to dark mode with a light mode toggle.
 
 **Key Technical Implementations & Features:**
-- **ICE Agent**: An autonomous AI entity equipped with 25 tools across categories like File System, Code Execution, Web & Network, Database, Project Management, Analysis, and Language & Translation (Google Translate). It supports multi-turn tool-calling loops (up to 15 rounds).
+- **ICE Agent**: An autonomous AI entity equipped with 28 tools across categories like File System, Code Execution, Web & Network, Database, Project Management, Analysis, Language & Translation (Google Translate), Knowledge & Search (Wikipedia + DuckDuckGo), and Weather (Open-Meteo). It supports multi-turn tool-calling loops (up to 15 rounds).
 - **All-Language Code Support**: The system can execute and manage code in a wide array of languages including JavaScript/TypeScript, Python, Go, Rust, C/C++, Java, C#, PHP, Ruby, Dart, Lua, Bash, and SQL.
 - **Project Building**: ICE can create complete projects from templates (html, node, react, python, game-html) within `projects/{userId}/` and package them as ZIP files for download.
 - **Safety Features**: Includes a blocked commands list, path traversal protection, command timeouts, per-user project isolation, and governance rules. SQL safety includes blocking critical operations and requiring WHERE clauses for DELETE/UPDATE.
@@ -32,6 +32,9 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
 ## External Dependencies
 - **LLMs**: 20 free models from DeepSeek, OpenAI, Qwen, NVIDIA (Nemotron 30B MoE, 12B VL, 9B Reasoning), Google (Gemma 27B, 12B, 3n 4B, 3n 2B), Arcee, Meta, StepFun, TNG, Z.AI (accessed via OpenRouter). Auto-select routes agentic tasks to NVIDIA Nemotron 30B, reasoning to Nemotron 9B, vision to Nemotron 12B VL, multilingual to Google Gemma 27B, coding to Qwen3 Coder.
 - **Translation**: Google Translate (unofficial API, free, 100+ languages, auto language detection)
+- **Knowledge**: Wikipedia REST API (free, no API key, 300+ languages)
+- **Search**: DuckDuckGo Instant Answer API (free, no API key)
+- **Weather**: Open-Meteo API (free, no API key, 10,000 requests/day)
 - **Database**: PostgreSQL
 - **Authentication**: Replit Auth (OpenID Connect)
 - **Internationalization**: react-i18next

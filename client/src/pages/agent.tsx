@@ -674,10 +674,12 @@ export default function AgentPage() {
                 {(() => {
                   const nvidiaModels = models?.filter(m => m.provider === "NVIDIA") || [];
                   const googleModels = models?.filter(m => m.provider === "Google") || [];
-                  const otherModels = models?.filter(m => m.provider !== "NVIDIA" && m.provider !== "Google") || [];
+                  const metaModels = models?.filter(m => m.provider === "Meta") || [];
+                  const otherModels = models?.filter(m => m.provider !== "NVIDIA" && m.provider !== "Google" && m.provider !== "Meta") || [];
                   const partnerGroups = [
                     { name: "NVIDIA", color: "text-green-500", borderColor: "border-green-500/30", dotColor: "bg-green-500", models: nvidiaModels },
                     { name: "Google", color: "text-blue-400", borderColor: "border-blue-400/30", dotColor: "bg-blue-400", models: googleModels },
+                    { name: "Meta", color: "text-indigo-400", borderColor: "border-indigo-400/30", dotColor: "bg-indigo-400", models: metaModels },
                   ];
                   return (
                     <>
@@ -728,7 +730,7 @@ export default function AgentPage() {
               </Badge>
             ) : currentModel ? (
               <>
-                <Badge variant="outline" className={`text-[10px] font-mono ${currentModel.provider === "NVIDIA" ? "border-green-500/30 text-green-500" : currentModel.provider === "Google" ? "border-blue-400/30 text-blue-400" : ""}`} data-testid="badge-model-provider">{currentModel.provider}</Badge>
+                <Badge variant="outline" className={`text-[10px] font-mono ${currentModel.provider === "NVIDIA" ? "border-green-500/30 text-green-500" : currentModel.provider === "Google" ? "border-blue-400/30 text-blue-400" : currentModel.provider === "Meta" ? "border-indigo-400/30 text-indigo-400" : ""}`} data-testid="badge-model-provider">{currentModel.provider}</Badge>
                 {currentModel.vision && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-vision">{t("agent.vision", "Vision")}</Badge>}
                 {currentModel.tools && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-tools">{t("agent.tools", "Tools")}</Badge>}
               </>
@@ -790,6 +792,14 @@ export default function AgentPage() {
                 <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-google-partnership">
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-400" />
                   {t("agent.googlePartnership", "Powered by Google Gemma — multilingual AI, TTS & translation (140+ languages)")}
+                </div>
+                <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-meta-partnership">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                  {t("agent.metaPartnership", "Powered by Meta Llama — open-source AI for coding, agents & multilingual tasks")}
+                </div>
+                <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground/70" data-testid="text-services-partnership">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-muted-foreground/50" />
+                  {t("agent.servicesPartnership", "Wikipedia + DuckDuckGo + Open-Meteo — free knowledge, search & weather")}
                 </div>
               </div>
               <div className="flex flex-col items-center gap-3">

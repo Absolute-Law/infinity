@@ -484,6 +484,184 @@ export async function translateText(text: string, targetLang: string, sourceLang
   }
 }
 
+export async function wikipediaSearch(query: string, lang: string = "en"): Promise<ToolResult> {
+  try {
+    const searchUrl = `https://${encodeURIComponent(lang)}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    const response = await fetch(searchUrl, {
+      headers: { "User-Agent": "ICE-Agent/1.0 (Intelligent Command Executor)" },
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    if (response.status === 404) {
+      const searchApiUrl = `https://${encodeURIComponent(lang)}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&srlimit=5&utf8=1`;
+      const searchCtrl = new AbortController();
+      const searchTimeout = setTimeout(() => searchCtrl.abort(), 15000);
+      const searchResp = await fetch(searchApiUrl, {
+        headers: { "User-Agent": "ICE-Agent/1.0 (Intelligent Command Executor)" },
+        signal: searchCtrl.signal,
+      });
+      clearTimeout(searchTimeout);
+      const searchData = await searchResp.json();
+      const results = searchData?.query?.search || [];
+      if (results.length === 0) {
+        return { tool: "wikipedia_search", success: false, output: "", error: `No Wikipedia articles found for "${query}"` };
+      }
+      const summaries = [];
+      for (const r of results.slice(0, 3)) {
+        const snippet = r.snippet?.replace(/<[^>]*>/g, "") || "";
+        summaries.push(`**${r.title}**: ${snippet}`);
+      }
+      return {
+        tool: "wikipedia_search",
+        success: true,
+        output: `Search results for "${query}":\n\n${summaries.join("\n\n")}`,
+        metadata: { query, lang, resultCount: results.length, type: "search" },
+      };
+    }
+
+    if (!response.ok) {
+      return { tool: "wikipedia_search", success: false, output: "", error: `Wikipedia API error: HTTP ${response.status}` };
+    }
+
+    const data = await response.json();
+    const title = data.title || query;
+    const extract = data.extract || "No summary available.";
+    const description = data.description || "";
+    const url = data.content_urls?.desktop?.page || "";
+
+    return {
+      tool: "wikipedia_search",
+      success: true,
+      output: `# ${title}\n${description ? `*${description}*\n\n` : "\n"}${extract}\n\n${url ? `Source: ${url}` : ""}`,
+      metadata: { title, lang, url, type: "summary" },
+    };
+  } catch (err: any) {
+    return { tool: "wikipedia_search", success: false, output: "", error: err.message };
+  }
+}
+
+export async function getWeather(latitude: number, longitude: number, location?: string): Promise<ToolResult> {
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl&hourly=temperature_2m,precipitation_probability,weather_code&forecast_days=3&timezone=auto`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    const response = await fetch(url, { signal: controller.signal });
+    clearTimeout(timeout);
+
+    if (!response.ok) {
+      return { tool: "get_weather", success: false, output: "", error: `Open-Meteo API error: HTTP ${response.status}` };
+    }
+
+    const data = await response.json();
+    const current = data.current;
+    const weatherCodes: Record<number, string> = {
+      0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
+      45: "Foggy", 48: "Rime fog", 51: "Light drizzle", 53: "Moderate drizzle",
+      55: "Dense drizzle", 61: "Slight rain", 63: "Moderate rain", 65: "Heavy rain",
+      71: "Slight snow", 73: "Moderate snow", 75: "Heavy snow", 77: "Snow grains",
+      80: "Slight showers", 81: "Moderate showers", 82: "Violent showers",
+      85: "Slight snow showers", 86: "Heavy snow showers",
+      95: "Thunderstorm", 96: "Thunderstorm with hail", 99: "Thunderstorm with heavy hail",
+    };
+
+    const condition = weatherCodes[current.weather_code] || `Code ${current.weather_code}`;
+    const locationStr = location || `${latitude}, ${longitude}`;
+
+    const hourly = data.hourly;
+    const forecastLines = [];
+    for (let i = 0; i < Math.min(24, hourly.time?.length || 0); i += 6) {
+      const time = hourly.time[i]?.split("T")[1] || "";
+      const temp = hourly.temperature_2m[i];
+      const precip = hourly.precipitation_probability[i];
+      const code = hourly.weather_code[i];
+      forecastLines.push(`  ${time} — ${temp}°C, ${weatherCodes[code] || "N/A"}, Rain: ${precip}%`);
+    }
+
+    const output = `Weather for ${locationStr}:
+Condition: ${condition}
+Temperature: ${current.temperature_2m}°C (feels like ${current.apparent_temperature}°C)
+Humidity: ${current.relative_humidity_2m}%
+Wind: ${current.wind_speed_10m} km/h, direction ${current.wind_direction_10m}°
+Pressure: ${current.pressure_msl} hPa
+
+Today's forecast:
+${forecastLines.join("\n")}`;
+
+    return {
+      tool: "get_weather",
+      success: true,
+      output,
+      metadata: { location: locationStr, temperature: current.temperature_2m, condition },
+    };
+  } catch (err: any) {
+    return { tool: "get_weather", success: false, output: "", error: err.message };
+  }
+}
+
+export async function webSearch(query: string): Promise<ToolResult> {
+  try {
+    const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    const response = await fetch(url, {
+      headers: { "User-Agent": "ICE-Agent/1.0 (Intelligent Command Executor)" },
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    if (!response.ok) {
+      return { tool: "web_search", success: false, output: "", error: `DuckDuckGo API error: HTTP ${response.status}` };
+    }
+
+    const data = await response.json();
+    const parts: string[] = [];
+
+    if (data.AbstractText) {
+      parts.push(`## ${data.Heading || query}\n${data.AbstractText}\n${data.AbstractURL ? `Source: ${data.AbstractURL}` : ""}`);
+    }
+
+    if (data.Answer) {
+      parts.push(`**Answer**: ${data.Answer}`);
+    }
+
+    if (data.Definition) {
+      parts.push(`**Definition**: ${data.Definition}\n${data.DefinitionURL ? `Source: ${data.DefinitionURL}` : ""}`);
+    }
+
+    const relatedTopics = data.RelatedTopics || [];
+    if (relatedTopics.length > 0) {
+      const topics = relatedTopics
+        .filter((t: any) => t.Text)
+        .slice(0, 8)
+        .map((t: any) => `- ${t.Text}${t.FirstURL ? ` (${t.FirstURL})` : ""}`);
+      if (topics.length > 0) {
+        parts.push(`\n**Related:**\n${topics.join("\n")}`);
+      }
+    }
+
+    if (parts.length === 0) {
+      return {
+        tool: "web_search",
+        success: true,
+        output: `No instant answers found for "${query}". Try rephrasing or use web_fetch to search a specific site.`,
+        metadata: { query, resultType: "empty" },
+      };
+    }
+
+    return {
+      tool: "web_search",
+      success: true,
+      output: parts.join("\n\n"),
+      metadata: { query, resultType: data.Type || "unknown", source: data.AbstractSource || "DuckDuckGo" },
+    };
+  } catch (err: any) {
+    return { tool: "web_search", success: false, output: "", error: err.message };
+  }
+}
+
 export async function runSql(query: string): Promise<ToolResult> {
   const lower = query.trim().toLowerCase().replace(/\s+/g, " ");
   const alwaysBlocked = ["drop database", "drop schema", "drop owned", "alter system", "create role", "create user", "grant ", "revoke "];
@@ -1188,6 +1366,51 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "wikipedia_search",
+      description: "Search Wikipedia for knowledge and information. Returns article summaries or search results. Supports 300+ languages via Wikipedia's multilingual editions. Free, no API key needed. Use for facts, definitions, history, science, people, places, concepts.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "The topic or article title to search for" },
+          lang: { type: "string", description: "Wikipedia language edition code (default: 'en'). Examples: 'en' (English), 'ar' (Arabic), 'fr' (French), 'de' (German), 'es' (Spanish), 'zh' (Chinese), 'ja' (Japanese)" },
+        },
+        required: ["query"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_weather",
+      description: "Get current weather and 3-day forecast for any location using Open-Meteo (free, no API key). Returns temperature, humidity, wind, pressure, conditions, and hourly forecast. Requires latitude/longitude coordinates.",
+      parameters: {
+        type: "object",
+        properties: {
+          latitude: { type: "number", description: "Location latitude (e.g., 24.7136 for Riyadh, 40.7128 for New York)" },
+          longitude: { type: "number", description: "Location longitude (e.g., 46.6753 for Riyadh, -74.006 for New York)" },
+          location: { type: "string", description: "Optional location name for display (e.g., 'Riyadh', 'New York')" },
+        },
+        required: ["latitude", "longitude"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "web_search",
+      description: "Search the web for instant answers using DuckDuckGo. Returns abstracts, definitions, and related topics. Free, no API key needed. Best for: factual queries, definitions, quick answers, topic exploration.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "The search query" },
+        },
+        required: ["query"],
+      },
+    },
+  },
 ];
 
 export interface OpenAIToolDef {
@@ -1253,6 +1476,12 @@ export async function executeTool(name: string, args: Record<string, any>, userI
       return findFiles(args.pattern, args.directory || ".");
     case "translate_text":
       return translateText(args.text, args.target_lang, args.source_lang || "auto");
+    case "wikipedia_search":
+      return wikipediaSearch(args.query, args.lang || "en");
+    case "get_weather":
+      return getWeather(args.latitude, args.longitude, args.location);
+    case "web_search":
+      return webSearch(args.query);
     default:
       return { tool: name, success: false, output: "", error: `Unknown tool: ${name}` };
   }
