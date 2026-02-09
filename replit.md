@@ -1,12 +1,13 @@
 # ICE - Intelligent Command Executor
 
 ## Overview
-ICE is a production-grade command-driven execution system for complex projects. It provides a web-based command center with two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, and full audit trail.
+ICE is a production-grade, bilingual (Arabic/English) command-driven execution system for complex projects. It provides a web-based command center with two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, full audit trail, voice command interface, supreme authority governance, self-upgrade management, and episodic memory recall.
 
 ## Architecture
 - **Frontend**: React + TypeScript, Vite, TanStack Query, Wouter routing, Shadcn UI, Tailwind CSS
 - **Backend**: Express.js with REST API
 - **Database**: PostgreSQL with Drizzle ORM
+- **i18n**: react-i18next with en-US and ar-SA locales, automatic RTL layout switching
 - **Security**: HMAC-SHA256 signed execution tokens with nonce-based replay protection
 - **Theme**: Dark mode default with light mode toggle
 
@@ -22,17 +23,26 @@ ICE is a production-grade command-driven execution system for complex projects. 
 - Incident tracking (drift, tamper, policy violation, runtime errors)
 - Evidence pack export (JSON with integrity verification)
 - Scope checksum validation prevents tampering
+- Bilingual UI (Arabic/English) with automatic RTL support
+- Voice Console: voice command interface with governance gating (HIGH risk blocked from voice confirmation)
+- Authority Console: supreme owner governance with tamper alarms and integrity verification
+- Upgrade Console: request/plan/approve/apply workflow for system upgrades
+- Memory Console: episodic memory with search, pin, archive, and timeline view
+- Settings: language selector, voice configuration, governance settings
 
 ## Project Structure
 ```
-shared/schema.ts       - Data models (tasks, executionPlans, approvals, commandRuns, incidents, nonceStore, auditLogs, policies)
+shared/schema.ts       - Data models (12 tables total)
 server/db.ts          - Database connection
 server/storage.ts     - Storage interface with CRUD operations for all entities
-server/routes.ts      - API routes with two-phase approval, signed tokens, drift detection
+server/routes.ts      - API routes with two-phase approval, signed tokens, drift detection, voice, authority, upgrades, memory
 server/seed.ts        - Seed data with comprehensive demo scenarios
-client/src/App.tsx    - Root component with sidebar layout
-client/src/pages/     - Dashboard, TaskDetail, AuditLogs, Policies, Incidents
-client/src/components/ - StatusBadge (with RiskBadge), AppSidebar (with incident counter), ThemeProvider
+client/src/App.tsx    - Root component with sidebar layout and i18n provider
+client/src/main.tsx   - Entry point with i18n initialization
+client/src/lib/i18n.ts - i18n configuration with locale detection and RTL support
+client/src/locales/   - Translation files (en-US/common.json, ar-SA/common.json)
+client/src/pages/     - Dashboard, TaskDetail, AuditLogs, Policies, Incidents, Settings, VoiceConsole, Authority, Upgrades, Memory
+client/src/components/ - StatusBadge, AppSidebar (with i18n labels + incident counter), ThemeProvider
 ```
 
 ## Database Tables
@@ -44,6 +54,10 @@ client/src/components/ - StatusBadge (with RiskBadge), AppSidebar (with incident
 - **nonce_store** - Used nonces for replay protection on execution tokens
 - **audit_logs** - Append-only audit trail with hash-chained integrity
 - **policies** - Policy rules (allowlist, denylist, classifier)
+- **voice_sessions** - Voice command session records with transcript and governance state
+- **authority_profiles** - Supreme owner governance profiles with verification status
+- **upgrade_requests** - System upgrade request lifecycle (DRAFT -> PLANNED -> APPROVED -> APPLIED)
+- **memory_entries** - Episodic memory entries with tags, pinning, and archiving
 
 ## API Endpoints
 - Tasks: GET/POST /api/tasks, GET /api/tasks/:id
@@ -54,7 +68,19 @@ client/src/components/ - StatusBadge (with RiskBadge), AppSidebar (with incident
 - Policies: GET/POST /api/policies, PATCH /api/policies/:id
 - Incidents: GET /api/incidents
 - Evidence: GET /api/tasks/:id/evidence
+- Voice: GET /api/voice/sessions, POST /api/voice/session/(start|stop|cancel|parse)
+- Authority: GET /api/authority/status, POST /api/authority/verify
+- Upgrades: GET /api/upgrades, POST /api/upgrades/(request), POST /api/upgrades/:id/(plan|approve|apply)
+- Memory: GET /api/memory, POST /api/memory/(ingest|recall|pin|archive)
+
+## i18n Configuration
+- Locale storage: localStorage key "ice-locale" (default: "en-US")
+- Settings storage: localStorage key "ice-settings"
+- RTL: Automatically set on document.documentElement.dir based on locale
+- Supported locales: en-US (English), ar-SA (Arabic)
+- Translation files: client/src/locales/{locale}/common.json
 
 ## Recent Changes
+- 2026-02-09: Bilingual upgrade with Arabic/English i18n, RTL support, Voice Console, Authority Console, Upgrade Console, Memory Console, Settings page, 4 new database tables, comprehensive API routes with audit logging
 - 2026-02-09: Production-grade upgrade with two-phase approval, HMAC-SHA256 signed tokens, drift detection, incident tracking, evidence export, 0-100 risk scale, and comprehensive seed data
 - 2026-02-09: Initial MVP implementation with full task lifecycle, audit logging, policy engine
