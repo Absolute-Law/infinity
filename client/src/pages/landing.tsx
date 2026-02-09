@@ -65,21 +65,20 @@ function getICE(cx: number, cy: number, sc: number): Curve[] {
 
 function getLogo(cx: number, cy: number, sc: number): Curve[] {
   const r1 = sc * 0.95;
-  const r2 = r1 * 0.58;
-  const r3 = r1 * 0.28;
+  const r2 = r1 * 0.55;
 
-  const ring = (r: number, offset: number = 0): Pt[] => {
+  const ring = (r: number, n: number, offset: number = 0): Pt[] => {
     const pts: Pt[] = [];
-    for (let i = 0; i < 6; i++) {
-      const a = (Math.PI * 2 * i) / 6 - Math.PI / 2 + offset;
+    for (let i = 0; i < n; i++) {
+      const a = (Math.PI * 2 * i) / n - Math.PI / 2 + offset;
       pts.push(p(cx + Math.cos(a) * r, cy + Math.sin(a) * r));
     }
     return pts;
   };
 
-  const outer = ring(r1);
-  const mid = ring(r2, Math.PI / 6);
-  const inner = ring(r3);
+  const outer = ring(r1, 6);
+  const mid = ring(r2, 6, Math.PI / 6);
+  const c = p(cx, cy);
 
   const straight = (a: Pt, b: Pt): Curve => ({
     s: a, e: b,
@@ -94,14 +93,14 @@ function getLogo(cx: number, cy: number, sc: number): Curve[] {
     curves.push(straight(outer[i], outer[(i + 1) % 6]));
   }
 
-  // spokes: outer vertices to offset mid-ring nodes (6) — neural network style
+  // neural spokes: center to each mid-ring node (6)
   for (let i = 0; i < 6; i++) {
-    curves.push(straight(outer[i], mid[i]));
+    curves.push(straight(c, mid[i]));
   }
 
-  // inner star: connect inner nodes skipping one (6) — Star of David pattern
+  // cross connections: each mid node to its two neighboring outer vertices (6)
   for (let i = 0; i < 6; i++) {
-    curves.push(straight(inner[i], inner[(i + 2) % 6]));
+    curves.push(straight(mid[i], outer[(i + 1) % 6]));
   }
 
   while (curves.length > N) curves.pop();
