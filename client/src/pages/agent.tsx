@@ -453,6 +453,15 @@ export default function AgentPage() {
   }, [entityStarted, entity, ttsEnabled]);
 
   useEffect(() => {
+    if (!entityStarted) {
+      const timer = setTimeout(() => {
+        startEntitySystems();
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [entityStarted, startEntitySystems]);
+
+  useEffect(() => {
     return () => {
       if (webcamStreamRef.current) {
         webcamStreamRef.current.getTracks().forEach(t => t.stop());
