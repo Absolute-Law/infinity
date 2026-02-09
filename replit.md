@@ -110,11 +110,11 @@ client/src/components/ - StatusBadge, AppSidebar (with i18n labels + incident co
 - **User menu**: Avatar + name + logout button in app header
 
 ## Landing Page Animation
-- Neural network (3-layer: 3→4→3 nodes) morphs into `<ICE/>` code tag via 20 bezier curves
-- 16-second animation cycle: neural net idle → morph to code tag → hold → morph back
-- Neural net state: breathing + rotation; Code state: near-zero drift for readability
+- Star shape morphs into ICE text via 20 bezier curves
+- 16-second animation cycle: star idle → morph to ICE text → hold → morph back
+- Star state: 5-pointed star with orbital arcs, breathing + rotation
+- ICE state: letters I, C, E with decorative accents, near-zero drift for readability
 - Pastel gradient background (pink→lavender→cyan), Datalands-inspired aesthetic
-- Letter curves thicker (2.0px) and more opaque (0.65α) than decorative accents (1.2px, 0.35α)
 
 ## Security
 - **Shell commands**: Pattern blocklist + regex blocklist for dangerous commands (rm chaining, pipe-to-shell, sudo/su)

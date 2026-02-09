@@ -10,152 +10,118 @@ const N = 20;
 
 function p(x: number, y: number): Pt { return { x, y }; }
 
-function getCodeTag(cx: number, cy: number, sc: number): Curve[] {
-  const u = sc * 0.45;
-  const h = u * 1.6;
+function getICE(cx: number, cy: number, sc: number): Curve[] {
+  const u = sc * 0.5;
+  const h = u * 1.4;
   const y = cy;
-
-  const lx = cx - u * 3.6;  // < bracket
-  const ix = cx - u * 1.7;  // I
-  const ccx = cx;            // C
-  const ex = cx + u * 1.7;  // E
-  const slx = cx + u * 3.0; // /
-  const rx = cx + u * 3.9;  // > bracket
+  const ix = cx - u * 1.8;
+  const ccx = cx;
+  const ex = cx + u * 1.8;
 
   return [
-    // < bracket (2 curves)
-    { s: p(lx + u*0.7, y - h*0.7), c1: p(lx + u*0.35, y - h*0.35), c2: p(lx + u*0.05, y - h*0.05), e: p(lx, y) },
-    { s: p(lx, y), c1: p(lx + u*0.05, y + h*0.05), c2: p(lx + u*0.35, y + h*0.35), e: p(lx + u*0.7, y + h*0.7) },
+    // I letter (3 curves: vertical stroke + top/bottom serifs)
+    { s: p(ix, y - h*0.7), c1: p(ix, y - h*0.23), c2: p(ix, y + h*0.23), e: p(ix, y + h*0.7) },
+    { s: p(ix - u*0.35, y - h*0.7), c1: p(ix, y - h*0.73), c2: p(ix, y - h*0.73), e: p(ix + u*0.35, y - h*0.7) },
+    { s: p(ix - u*0.35, y + h*0.7), c1: p(ix, y + h*0.73), c2: p(ix, y + h*0.73), e: p(ix + u*0.35, y + h*0.7) },
 
-    // I letter (2 curves: vertical + top serif)
-    { s: p(ix, y - h*0.65), c1: p(ix, y - h*0.22), c2: p(ix, y + h*0.22), e: p(ix, y + h*0.65) },
-    { s: p(ix - u*0.25, y - h*0.65), c1: p(ix, y - h*0.68), c2: p(ix, y + h*0.68), e: p(ix + u*0.25, y + h*0.65) },
+    // C letter (2 curves: outer arc + inner accent)
+    { s: p(ccx + u*0.55, y - h*0.65), c1: p(ccx - u*0.45, y - h*0.85), c2: p(ccx - u*0.45, y + h*0.85), e: p(ccx + u*0.55, y + h*0.65) },
+    { s: p(ccx + u*0.5, y - h*0.55), c1: p(ccx - u*0.15, y - h*0.7), c2: p(ccx - u*0.15, y + h*0.7), e: p(ccx + u*0.5, y + h*0.55) },
 
-    // C letter (2 curves: outer arc + inner arc)
-    { s: p(ccx + u*0.55, y - h*0.6), c1: p(ccx - u*0.35, y - h*0.8), c2: p(ccx - u*0.35, y + h*0.8), e: p(ccx + u*0.55, y + h*0.6) },
-    { s: p(ccx + u*0.6, y - h*0.55), c1: p(ccx - u*0.1, y - h*0.7), c2: p(ccx - u*0.1, y + h*0.7), e: p(ccx + u*0.6, y + h*0.55) },
+    // E letter (4 curves: vertical + 3 horizontal bars)
+    { s: p(ex - u*0.3, y - h*0.7), c1: p(ex - u*0.3, y - h*0.23), c2: p(ex - u*0.3, y + h*0.23), e: p(ex - u*0.3, y + h*0.7) },
+    { s: p(ex - u*0.3, y - h*0.7), c1: p(ex + u*0.05, y - h*0.71), c2: p(ex + u*0.35, y - h*0.71), e: p(ex + u*0.6, y - h*0.7) },
+    { s: p(ex - u*0.3, y), c1: p(ex, y - h*0.01), c2: p(ex + u*0.2, y + h*0.01), e: p(ex + u*0.45, y) },
+    { s: p(ex - u*0.3, y + h*0.7), c1: p(ex + u*0.05, y + h*0.71), c2: p(ex + u*0.35, y + h*0.71), e: p(ex + u*0.6, y + h*0.7) },
 
-    // E letter (4 curves: vertical + 3 bars)
-    { s: p(ex - u*0.25, y - h*0.65), c1: p(ex - u*0.25, y - h*0.22), c2: p(ex - u*0.25, y + h*0.22), e: p(ex - u*0.25, y + h*0.65) },
-    { s: p(ex - u*0.25, y - h*0.65), c1: p(ex + u*0.05, y - h*0.66), c2: p(ex + u*0.3, y - h*0.66), e: p(ex + u*0.55, y - h*0.65) },
-    { s: p(ex - u*0.25, y), c1: p(ex, y - h*0.01), c2: p(ex + u*0.2, y + h*0.01), e: p(ex + u*0.4, y) },
-    { s: p(ex - u*0.25, y + h*0.65), c1: p(ex + u*0.05, y + h*0.66), c2: p(ex + u*0.3, y + h*0.66), e: p(ex + u*0.55, y + h*0.65) },
-
-    // / slash (1 curve)
-    { s: p(slx + u*0.25, y - h*0.7), c1: p(slx + u*0.1, y - h*0.23), c2: p(slx - u*0.1, y + h*0.23), e: p(slx - u*0.25, y + h*0.7) },
-
-    // > bracket (2 curves)
-    { s: p(rx - u*0.7, y - h*0.7), c1: p(rx - u*0.35, y - h*0.35), c2: p(rx - u*0.05, y - h*0.05), e: p(rx, y) },
-    { s: p(rx, y), c1: p(rx - u*0.05, y + h*0.05), c2: p(rx - u*0.35, y + h*0.35), e: p(rx - u*0.7, y + h*0.7) },
-
-    // decorative code accents (7 curves)
-    // top flow above letters
-    { s: p(lx - u*0.3, y - h*0.95), c1: p(ix, y - h*1.1), c2: p(ex, y - h*1.1), e: p(rx + u*0.3, y - h*0.95) },
-    // bottom flow below letters
-    { s: p(lx - u*0.3, y + h*0.95), c1: p(ix, y + h*1.1), c2: p(ex, y + h*1.1), e: p(rx + u*0.3, y + h*0.95) },
-    // left vertical accent
-    { s: p(lx - u*0.4, y - h*0.5), c1: p(lx - u*0.5, y - h*0.15), c2: p(lx - u*0.5, y + h*0.15), e: p(lx - u*0.4, y + h*0.5) },
-    // right vertical accent
-    { s: p(rx + u*0.4, y - h*0.5), c1: p(rx + u*0.5, y - h*0.15), c2: p(rx + u*0.5, y + h*0.15), e: p(rx + u*0.4, y + h*0.5) },
-    // center connector I-C
-    { s: p(ix + u*0.3, y), c1: p(ix + u*0.6, y - h*0.04), c2: p(ccx - u*0.4, y + h*0.04), e: p(ccx - u*0.2, y) },
-    // center connector C-E
-    { s: p(ccx + u*0.65, y), c1: p(ccx + u*0.9, y + h*0.04), c2: p(ex - u*0.6, y - h*0.04), e: p(ex - u*0.3, y) },
-    // cursor blink line after >
-    { s: p(rx + u*0.6, y - h*0.5), c1: p(rx + u*0.6, y - h*0.17), c2: p(rx + u*0.6, y + h*0.17), e: p(rx + u*0.6, y + h*0.5) },
+    // decorative accents (11 curves to reach N=20)
+    { s: p(ix - u*0.8, y - h*0.9), c1: p(ccx - u*0.3, y - h*1.1), c2: p(ccx + u*0.3, y - h*1.1), e: p(ex + u*0.8, y - h*0.9) },
+    { s: p(ix - u*0.8, y + h*0.9), c1: p(ccx - u*0.3, y + h*1.1), c2: p(ccx + u*0.3, y + h*1.1), e: p(ex + u*0.8, y + h*0.9) },
+    { s: p(ix - u*0.7, y - h*0.5), c1: p(ix - u*0.85, y - h*0.15), c2: p(ix - u*0.85, y + h*0.15), e: p(ix - u*0.7, y + h*0.5) },
+    { s: p(ex + u*0.75, y - h*0.5), c1: p(ex + u*0.9, y - h*0.15), c2: p(ex + u*0.9, y + h*0.15), e: p(ex + u*0.75, y + h*0.5) },
+    { s: p(ix + u*0.4, y - h*0.1), c1: p(ix + u*0.7, y - h*0.15), c2: p(ccx - u*0.5, y + h*0.05), e: p(ccx - u*0.35, y) },
+    { s: p(ccx + u*0.6, y), c1: p(ccx + u*0.85, y + h*0.05), c2: p(ex - u*0.65, y - h*0.05), e: p(ex - u*0.4, y) },
+    { s: p(ix - u*0.6, y - h*1.0), c1: p(ix - u*0.3, y - h*1.15), c2: p(ix + u*0.1, y - h*1.1), e: p(ix + u*0.4, y - h*0.95) },
+    { s: p(ex - u*0.3, y + h*0.95), c1: p(ex + u*0.1, y + h*1.1), c2: p(ex + u*0.5, y + h*1.15), e: p(ex + u*0.8, y + h*1.0) },
+    { s: p(ix, y - h*1.05), c1: p(ccx - u*0.5, y - h*1.2), c2: p(ccx + u*0.5, y - h*1.2), e: p(ex, y - h*1.05) },
+    { s: p(ix, y + h*1.05), c1: p(ccx - u*0.5, y + h*1.2), c2: p(ccx + u*0.5, y + h*1.2), e: p(ex, y + h*1.05) },
+    { s: p(ex + u*0.7, y - h*0.85), c1: p(ex + u*0.95, y - h*0.45), c2: p(ex + u*0.95, y + h*0.45), e: p(ex + u*0.7, y + h*0.85) },
   ];
 }
 
-function getNeuralNet(cx: number, cy: number, sc: number): Curve[] {
-  const s = sc;
+function getStar(cx: number, cy: number, sc: number): Curve[] {
+  const r = sc * 0.95;
+  const ri = r * 0.38;
+  const pts: Pt[] = [];
 
-  // 3-layer neural network: 3 input nodes -> 4 hidden nodes -> 3 output nodes
-  const layerGap = s * 0.9;
-  const inputY = [-s*0.6, 0, s*0.6];
-  const hiddenY = [-s*0.75, -s*0.25, s*0.25, s*0.75];
-  const outputY = [-s*0.6, 0, s*0.6];
-
-  const inX = cx - layerGap;
-  const hidX = cx;
-  const outX = cx + layerGap;
+  for (let i = 0; i < 10; i++) {
+    const angle = (Math.PI / 2) * -1 + (Math.PI / 5) * i;
+    const radius = i % 2 === 0 ? r : ri;
+    pts.push(p(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius));
+  }
 
   const curves: Curve[] = [];
 
-  // input -> hidden connections (3 * 4 = 12, but we need to pick best ones)
-  // We'll use 8 main connections
-  const connections: [number, number, number, number][] = [
-    [inX, inputY[0], hidX, hiddenY[0]],
-    [inX, inputY[0], hidX, hiddenY[1]],
-    [inX, inputY[1], hidX, hiddenY[1]],
-    [inX, inputY[1], hidX, hiddenY[2]],
-    [inX, inputY[2], hidX, hiddenY[2]],
-    [inX, inputY[2], hidX, hiddenY[3]],
-    [hidX, hiddenY[0], outX, outputY[0]],
-    [hidX, hiddenY[1], outX, outputY[0]],
-    [hidX, hiddenY[1], outX, outputY[1]],
-    [hidX, hiddenY[2], outX, outputY[1]],
-    [hidX, hiddenY[2], outX, outputY[2]],
-    [hidX, hiddenY[3], outX, outputY[2]],
-  ];
-
-  for (const [x1, y1, x2, y2] of connections) {
-    const mx = (x1 + x2) / 2;
+  for (let i = 0; i < 10; i++) {
+    const s = pts[i];
+    const e = pts[(i + 1) % 10];
+    const mx = (s.x + e.x) / 2;
+    const my = (s.y + e.y) / 2;
+    const dx = (e.x - s.x) * 0.15;
+    const dy = (e.y - s.y) * 0.15;
     curves.push({
-      s: p(x1, cy + y1),
-      c1: p(mx, cy + y1),
-      c2: p(mx, cy + y2),
-      e: p(x2, cy + y2),
+      s,
+      c1: p(mx - dy, my + dx),
+      c2: p(mx + dy, my - dx),
+      e,
     });
   }
 
-  // skip connections (input to output, through center - 2 curves)
-  curves.push({
-    s: p(inX, cy + inputY[0]),
-    c1: p(cx, cy + inputY[0] - s*0.3),
-    c2: p(cx, cy + outputY[0] - s*0.3),
-    e: p(outX, cy + outputY[0]),
-  });
-  curves.push({
-    s: p(inX, cy + inputY[2]),
-    c1: p(cx, cy + inputY[2] + s*0.3),
-    c2: p(cx, cy + outputY[2] + s*0.3),
-    e: p(outX, cy + outputY[2]),
-  });
+  for (let i = 0; i < 5; i++) {
+    const tip = pts[i * 2];
+    const opp = pts[((i * 2) + 5) % 10];
+    const mx = cx;
+    const my = cy;
+    curves.push({
+      s: tip,
+      c1: p(mx + (tip.x - mx) * 0.3, my + (tip.y - my) * 0.3),
+      c2: p(mx + (opp.x - mx) * 0.3, my + (opp.y - my) * 0.3),
+      e: opp,
+    });
+  }
 
-  // outer frame arcs (4 curves)
-  curves.push({
-    s: p(inX - s*0.4, cy - s*0.9),
-    c1: p(cx - s*0.2, cy - s*1.15),
-    c2: p(cx + s*0.2, cy - s*1.15),
-    e: p(outX + s*0.4, cy - s*0.9),
-  });
-  curves.push({
-    s: p(inX - s*0.4, cy + s*0.9),
-    c1: p(cx - s*0.2, cy + s*1.15),
-    c2: p(cx + s*0.2, cy + s*1.15),
-    e: p(outX + s*0.4, cy + s*0.9),
-  });
+  const orbitR = r * 1.15;
+  for (let i = 0; i < 3; i++) {
+    const a1 = (Math.PI * 2 / 3) * i;
+    const a2 = a1 + Math.PI * 2 / 3;
+    const cpR = orbitR * 0.55;
+    curves.push({
+      s: p(cx + Math.cos(a1) * orbitR, cy + Math.sin(a1) * orbitR),
+      c1: p(cx + Math.cos(a1 + 0.5) * cpR * 1.8, cy + Math.sin(a1 + 0.5) * cpR * 1.8),
+      c2: p(cx + Math.cos(a2 - 0.5) * cpR * 1.8, cy + Math.sin(a2 - 0.5) * cpR * 1.8),
+      e: p(cx + Math.cos(a2) * orbitR, cy + Math.sin(a2) * orbitR),
+    });
+  }
 
-  // 2 extra vertical accent curves on sides
   curves.push({
-    s: p(inX - s*0.45, cy - s*0.85),
-    c1: p(inX - s*0.55, cy - s*0.3),
-    c2: p(inX - s*0.55, cy + s*0.3),
-    e: p(inX - s*0.45, cy + s*0.85),
+    s: p(cx - r * 0.15, cy - r * 0.15),
+    c1: p(cx + r * 0.15, cy - r * 0.15),
+    c2: p(cx + r * 0.15, cy + r * 0.15),
+    e: p(cx - r * 0.15, cy + r * 0.15),
   });
   curves.push({
-    s: p(outX + s*0.45, cy - s*0.85),
-    c1: p(outX + s*0.55, cy - s*0.3),
-    c2: p(outX + s*0.55, cy + s*0.3),
-    e: p(outX + s*0.45, cy + s*0.85),
+    s: p(cx + r * 0.15, cy - r * 0.15),
+    c1: p(cx - r * 0.15, cy - r * 0.15),
+    c2: p(cx - r * 0.15, cy + r * 0.15),
+    e: p(cx + r * 0.15, cy + r * 0.15),
   });
 
   while (curves.length > N) curves.pop();
   while (curves.length < N) {
     curves.push({
       s: p(cx, cy),
-      c1: p(cx + s*0.1, cy + s*0.1),
-      c2: p(cx - s*0.1, cy - s*0.1),
+      c1: p(cx + r * 0.05, cy + r * 0.05),
+      c2: p(cx - r * 0.05, cy - r * 0.05),
       e: p(cx, cy),
     });
   }
@@ -195,8 +161,8 @@ function AnimatedLogo() {
       if (ctx) ctx.scale(dpr, dpr);
       const cy = h * 0.4;
       const sc = Math.min(w * 0.3, h * 0.25, 200);
-      netRef.current = getNeuralNet(w / 2, cy, sc);
-      codeRef.current = getCodeTag(w / 2, cy, sc);
+      netRef.current = getStar(w / 2, cy, sc);
+      codeRef.current = getICE(w / 2, cy, sc);
     };
     rebuild();
     window.addEventListener("resize", rebuild);
