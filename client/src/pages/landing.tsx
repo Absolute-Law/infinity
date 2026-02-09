@@ -220,21 +220,34 @@ function AnimatedLogo() {
           e: rotatePoint({ x: base.e.x - dx * 0.5, y: base.e.y + dy * 0.4 }),
         };
 
-        const isLetter = i < 13;
-        const baseAlpha = isLetter ? lerp(0.35, 0.8, morphT) : lerp(0.2, 0.45, morphT);
-        const alpha = baseAlpha + 0.05 * Math.sin(t * 0.3 + i);
+        const isICELetter = i >= 2 && i < 10;
+        const isBracket = i < 2 || i === 10 || i >= 11 && i < 13;
+        const isAccent = i >= 13;
+
+        let alpha: number, lw: number;
+        if (isICELetter) {
+          alpha = lerp(0.5, 0.95, morphT) + 0.03 * Math.sin(t * 0.3 + i);
+          lw = lerp(2.2, 3.5, morphT);
+        } else if (isBracket) {
+          alpha = lerp(0.3, 0.5, morphT) + 0.03 * Math.sin(t * 0.3 + i);
+          lw = lerp(1.8, 2.2, morphT);
+        } else {
+          alpha = lerp(0.2, 0.35, morphT) + 0.03 * Math.sin(t * 0.3 + i);
+          lw = lerp(1.4, 1.6, morphT);
+        }
+
         ctx.beginPath();
         ctx.moveTo(cur.s.x, cur.s.y);
         ctx.bezierCurveTo(cur.c1.x, cur.c1.y, cur.c2.x, cur.c2.y, cur.e.x, cur.e.y);
-        ctx.strokeStyle = `rgba(26, 26, 46, ${alpha})`;
-        ctx.lineWidth = isLetter ? lerp(2.0, 3.0, morphT) : lerp(1.5, 1.8, morphT);
+        ctx.strokeStyle = isICELetter ? `rgba(10, 10, 30, ${alpha})` : `rgba(80, 80, 110, ${alpha})`;
+        ctx.lineWidth = lw;
         ctx.lineCap = "round";
         ctx.stroke();
 
-        const r1 = isLetter ? lerp(5.5, 4.5, morphT) : lerp(3.5, 2.5, morphT);
-        const r2 = isLetter ? lerp(5, 4, morphT) : lerp(3, 2, morphT);
-        const dotAlpha = isLetter ? lerp(0.65, 0.95, morphT) : lerp(0.4, 0.6, morphT);
-        const dotCol = isLetter ? `rgba(26, 26, 46, ${dotAlpha})` : `rgba(120, 120, 140, ${dotAlpha})`;
+        const r1 = isICELetter ? lerp(5.5, 5, morphT) : isAccent ? lerp(3, 2, morphT) : lerp(4.5, 3.5, morphT);
+        const r2 = isICELetter ? lerp(5, 4.5, morphT) : isAccent ? lerp(2.5, 1.8, morphT) : lerp(4, 3, morphT);
+        const dotAlpha = isICELetter ? lerp(0.7, 0.95, morphT) : isBracket ? lerp(0.4, 0.55, morphT) : lerp(0.3, 0.45, morphT);
+        const dotCol = isICELetter ? `rgba(10, 10, 30, ${dotAlpha})` : `rgba(120, 120, 140, ${dotAlpha})`;
 
         ctx.beginPath();
         ctx.arc(cur.s.x, cur.s.y, r1, 0, Math.PI * 2);
