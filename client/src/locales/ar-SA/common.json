@@ -93,7 +93,19 @@
     "nvidiaPartnership": "مدعوم بنماذج NVIDIA Nemotron — نماذج ذكاء اصطناعي مجانية للتفكير والرؤية والوكلاء",
     "googlePartnership": "مدعوم بنماذج Google Gemma — ذكاء اصطناعي متعدد اللغات وترجمة وتحويل نص لكلام (140+ لغة)",
     "metaPartnership": "مدعوم بنماذج Meta Llama — ذكاء اصطناعي مفتوح المصدر للبرمجة والوكلاء والمهام متعددة اللغات",
-    "servicesPartnership": "ويكيبيديا + DuckDuckGo + Open-Meteo — معرفة وبحث وطقس مجاني"
+    "servicesPartnership": "ويكيبيديا + DuckDuckGo + Open-Meteo — معرفة وبحث وطقس مجاني",
+    "progress": "التقدم",
+    "roundOf": "الجولة {{current}} / {{max}}",
+    "stepsCompleted": "خطوات مكتملة",
+    "stepsRemaining": "متبقية",
+    "finishing": "جارٍ الإنهاء...",
+    "analyzing": "جارٍ التحليل...",
+    "shareConversation": "مشاركة المحادثة",
+    "shareWithUser": "معرّف المستخدم أو البريد",
+    "share": "مشاركة",
+    "shareSuccess": "تمت مشاركة المحادثة بنجاح",
+    "uploadFile": "رفع ملف (صورة، PDF، نص)",
+    "tryExamples": "أو جرّب أحد هذه الأمثلة"
   },
   "dashboard": {
     "title": "مركز القيادة",

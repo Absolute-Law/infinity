@@ -757,6 +757,8 @@ export function registerChatRoutes(app: Express): void {
               tool: fnName,
               args: fnArgs,
               id: toolCall.id,
+              round: toolRound,
+              maxRounds: MAX_TOOL_ROUNDS,
             })}\n\n`);
 
             allToolCalls.push({ id: toolCall.id, tool: fnName, args: fnArgs });

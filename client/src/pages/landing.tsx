@@ -29,32 +29,25 @@ function getICE(cx: number, cy: number, sc: number): Curve[] {
   const gx = cx + u * 4.1;
 
   return [
-    // < bracket (2 straight lines)
     straight(p(bx + u * 0.65, y - H), p(bx, y)),
     straight(p(bx, y), p(bx + u * 0.65, y + H)),
 
-    // I letter (2 straight lines: vertical stem + top serif)
     straight(p(iX, y - H), p(iX, y + H)),
     straight(p(iX - u * 0.25, y - H), p(iX + u * 0.25, y - H)),
 
-    // C letter (2 curves forming one continuous open arc)
     { s: p(cX + u * 0.55, y - H), c1: p(cX - u * 0.15, y - H * 1.05), c2: p(cX - u * 0.55, y - H * 0.45), e: p(cX - u * 0.55, y) },
     { s: p(cX - u * 0.55, y), c1: p(cX - u * 0.55, y + H * 0.45), c2: p(cX - u * 0.15, y + H * 1.05), e: p(cX + u * 0.55, y + H) },
 
-    // E letter (4 straight lines: stem + 3 horizontals)
     straight(p(eX - u * 0.25, y - H), p(eX - u * 0.25, y + H)),
     straight(p(eX - u * 0.25, y - H), p(eX + u * 0.5, y - H)),
     straight(p(eX - u * 0.25, y), p(eX + u * 0.35, y)),
     straight(p(eX - u * 0.25, y + H), p(eX + u * 0.5, y + H)),
 
-    // / slash (1 straight line)
     straight(p(sX + u * 0.2, y - H), p(sX - u * 0.2, y + H)),
 
-    // > bracket (2 straight lines)
     straight(p(gx - u * 0.65, y - H), p(gx, y)),
     straight(p(gx, y), p(gx - u * 0.65, y + H)),
 
-    // decorative accents (5 curves - subtle framing)
     { s: p(bx - u * 0.15, y - H * 1.2), c1: p(cx - u, y - H * 1.35), c2: p(cx + u, y - H * 1.35), e: p(gx + u * 0.15, y - H * 1.2) },
     { s: p(bx - u * 0.15, y + H * 1.2), c1: p(cx - u, y + H * 1.35), c2: p(cx + u, y + H * 1.35), e: p(gx + u * 0.15, y + H * 1.2) },
     straight(p(bx - u * 0.3, y - H * 0.6), p(bx - u * 0.3, y + H * 0.6)),
@@ -88,17 +81,14 @@ function getLogo(cx: number, cy: number, sc: number): Curve[] {
 
   const curves: Curve[] = [];
 
-  // outer hexagon edges (6)
   for (let i = 0; i < 6; i++) {
     curves.push(straight(outer[i], outer[(i + 1) % 6]));
   }
 
-  // neural spokes: center to each mid-ring node (6)
   for (let i = 0; i < 6; i++) {
     curves.push(straight(c, mid[i]));
   }
 
-  // cross connections: each mid node to its two neighboring outer vertices (6)
   for (let i = 0; i < 6; i++) {
     curves.push(straight(mid[i], outer[(i + 1) % 6]));
   }
@@ -138,7 +128,7 @@ function AnimatedLogo() {
       canvas.style.height = h + "px";
       const ctx = canvas.getContext("2d");
       if (ctx) ctx.scale(dpr, dpr);
-      const cy = h * 0.4;
+      const cy = h * 0.38;
       const sc = Math.min(w * 0.32, h * 0.26, 220);
       logoRef.current = getLogo(w / 2, cy, sc);
       iceRef.current = getICE(w / 2, cy, sc);
@@ -181,7 +171,7 @@ function AnimatedLogo() {
       const cosR = Math.cos(logoRot);
       const sinR = Math.sin(logoRot);
       const pivotX = w / 2;
-      const pivotY = h * 0.4;
+      const pivotY = h * 0.38;
 
       function rotatePoint(pt: Pt): Pt {
         const dx = pt.x - pivotX;
@@ -212,36 +202,92 @@ function AnimatedLogo() {
 
         let alpha: number, lw: number;
         if (isICELetter) {
-          alpha = lerp(0.5, 0.95, morphT) + 0.03 * Math.sin(t * 0.3 + i);
-          lw = lerp(2.2, 3.5, morphT);
+          alpha = lerp(0.6, 1.0, morphT) + 0.03 * Math.sin(t * 0.3 + i);
+          lw = lerp(2.5, 4.5, morphT);
         } else if (isBracket) {
-          alpha = lerp(0.3, 0.5, morphT) + 0.03 * Math.sin(t * 0.3 + i);
-          lw = lerp(1.8, 2.2, morphT);
+          alpha = lerp(0.35, 0.6, morphT) + 0.03 * Math.sin(t * 0.3 + i);
+          lw = lerp(2.0, 3.0, morphT);
         } else {
-          alpha = lerp(0.2, 0.35, morphT) + 0.03 * Math.sin(t * 0.3 + i);
-          lw = lerp(1.4, 1.6, morphT);
+          alpha = lerp(0.2, 0.4, morphT) + 0.03 * Math.sin(t * 0.3 + i);
+          lw = lerp(1.5, 2.0, morphT);
+        }
+
+        const shimmer = 0.15 * Math.sin(t * 2 + i * 0.8) * morphT;
+
+        const depthOffset = Math.sin(t * 0.4 + i * 1.1) * 1.5 * (1 - morphT);
+        const shadowCur: Curve = {
+          s: { x: cur.s.x + depthOffset, y: cur.s.y + depthOffset },
+          c1: { x: cur.c1.x + depthOffset, y: cur.c1.y + depthOffset },
+          c2: { x: cur.c2.x + depthOffset, y: cur.c2.y + depthOffset },
+          e: { x: cur.e.x + depthOffset, y: cur.e.y + depthOffset },
+        };
+
+        if (lw > 2) {
+          ctx.beginPath();
+          ctx.moveTo(shadowCur.s.x, shadowCur.s.y);
+          ctx.bezierCurveTo(shadowCur.c1.x, shadowCur.c1.y, shadowCur.c2.x, shadowCur.c2.y, shadowCur.e.x, shadowCur.e.y);
+          ctx.strokeStyle = `rgba(0, 0, 0, ${alpha * 0.15})`;
+          ctx.lineWidth = lw + 2;
+          ctx.lineCap = "round";
+          ctx.stroke();
         }
 
         ctx.beginPath();
         ctx.moveTo(cur.s.x, cur.s.y);
         ctx.bezierCurveTo(cur.c1.x, cur.c1.y, cur.c2.x, cur.c2.y, cur.e.x, cur.e.y);
-        ctx.strokeStyle = isICELetter ? `rgba(10, 10, 30, ${alpha})` : `rgba(80, 80, 110, ${alpha})`;
+
+        if (isICELetter) {
+          const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
+          grad.addColorStop(0, `rgba(120, 200, 255, ${alpha + shimmer})`);
+          grad.addColorStop(0.5, `rgba(200, 230, 255, ${Math.min(1, alpha + shimmer + 0.2)})`);
+          grad.addColorStop(1, `rgba(100, 180, 255, ${alpha + shimmer})`);
+          ctx.strokeStyle = grad;
+        } else if (isBracket) {
+          ctx.strokeStyle = `rgba(140, 180, 220, ${alpha + shimmer * 0.5})`;
+        } else {
+          ctx.strokeStyle = `rgba(80, 130, 180, ${alpha})`;
+        }
         ctx.lineWidth = lw;
         ctx.lineCap = "round";
         ctx.stroke();
 
-        const r1 = isICELetter ? lerp(5.5, 5, morphT) : isAccent ? lerp(3, 2, morphT) : lerp(4.5, 3.5, morphT);
-        const r2 = isICELetter ? lerp(5, 4.5, morphT) : isAccent ? lerp(2.5, 1.8, morphT) : lerp(4, 3, morphT);
-        const dotAlpha = isICELetter ? lerp(0.7, 0.95, morphT) : isBracket ? lerp(0.4, 0.55, morphT) : lerp(0.3, 0.45, morphT);
-        const dotCol = isICELetter ? `rgba(10, 10, 30, ${dotAlpha})` : `rgba(120, 120, 140, ${dotAlpha})`;
+        if (isICELetter && morphT > 0.3) {
+          ctx.beginPath();
+          ctx.moveTo(cur.s.x, cur.s.y);
+          ctx.bezierCurveTo(cur.c1.x, cur.c1.y, cur.c2.x, cur.c2.y, cur.e.x, cur.e.y);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.3 + shimmer * 0.5) * morphT})`;
+          ctx.lineWidth = lw * 0.3;
+          ctx.stroke();
+        }
+
+        const r1d = isICELetter ? lerp(5.5, 5.5, morphT) : isAccent ? lerp(3, 2.5, morphT) : lerp(4.5, 4, morphT);
+        const r2d = isICELetter ? lerp(5, 5, morphT) : isAccent ? lerp(2.5, 2, morphT) : lerp(4, 3.5, morphT);
+        const dotAlpha = isICELetter ? lerp(0.7, 1, morphT) : isBracket ? lerp(0.4, 0.6, morphT) : lerp(0.3, 0.45, morphT);
+
+        if (isICELetter) {
+          const glowR = r1d * 2;
+          const glow = ctx.createRadialGradient(cur.s.x, cur.s.y, 0, cur.s.x, cur.s.y, glowR);
+          glow.addColorStop(0, `rgba(120, 200, 255, ${dotAlpha * 0.5})`);
+          glow.addColorStop(1, `rgba(120, 200, 255, 0)`);
+          ctx.beginPath();
+          ctx.arc(cur.s.x, cur.s.y, glowR, 0, Math.PI * 2);
+          ctx.fillStyle = glow;
+          ctx.fill();
+        }
+
+        const dotCol = isICELetter
+          ? `rgba(180, 220, 255, ${dotAlpha})`
+          : isBracket
+            ? `rgba(140, 180, 220, ${dotAlpha})`
+            : `rgba(80, 130, 180, ${dotAlpha})`;
 
         ctx.beginPath();
-        ctx.arc(cur.s.x, cur.s.y, r1, 0, Math.PI * 2);
+        ctx.arc(cur.s.x, cur.s.y, r1d, 0, Math.PI * 2);
         ctx.fillStyle = dotCol;
         ctx.fill();
 
         ctx.beginPath();
-        ctx.arc(cur.e.x, cur.e.y, r2, 0, Math.PI * 2);
+        ctx.arc(cur.e.x, cur.e.y, r2d, 0, Math.PI * 2);
         ctx.fillStyle = dotCol;
         ctx.fill();
       }
@@ -268,26 +314,30 @@ export default function LandingPage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden" style={{
-      background: "linear-gradient(135deg, #f5cdd8 0%, #e4c0e4 20%, #d0b4e4 40%, #c0d0f0 60%, #b0e4e4 80%, #c0ece8 100%)",
+      background: "radial-gradient(ellipse 120% 80% at 50% 30%, #0a1628 0%, #0d1f3c 25%, #091428 50%, #060e1e 75%, #030812 100%)",
     }}>
+      <div className="absolute inset-0 pointer-events-none" style={{
+        background: "radial-gradient(circle at 30% 20%, rgba(56, 120, 200, 0.08) 0%, transparent 50%), radial-gradient(circle at 70% 60%, rgba(100, 60, 180, 0.06) 0%, transparent 40%), radial-gradient(circle at 50% 80%, rgba(40, 100, 160, 0.05) 0%, transparent 50%)",
+      }} />
+
       <AnimatedLogo />
 
       <nav className="fixed top-0 w-full z-50" data-testid="landing-nav">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-8 py-5">
-          <span className="text-sm font-medium tracking-wide text-[#1a1a2e]/60">
-            {t("app.subtitle", "Infinite · Control · Everywhere")}
+          <span className="text-sm font-medium tracking-wide text-white/30">
+            ICE
           </span>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="icon"
-              className="border-[#1a1a2e]/15 text-[#1a1a2e] bg-white/25 hover:bg-white/40 rounded-full"
+              className="border-white/10 text-white/70 bg-white/5 rounded-full"
               onClick={toggleLang}
               data-testid="button-lang-toggle"
             >
               <Languages className="w-4 h-4" />
             </Button>
-            <Button variant="outline" className="border-[#1a1a2e]/15 text-[#1a1a2e] bg-white/25 hover:bg-white/40 rounded-full" asChild data-testid="button-login">
+            <Button variant="outline" className="border-white/10 text-white/70 bg-white/5 rounded-full" asChild data-testid="button-login">
               <a href="/api/login">
                 {t("auth.login", "Sign In")}
                 <ArrowRight className="w-4 h-4" />
@@ -299,17 +349,21 @@ export default function LandingPage() {
 
       <section className="relative z-10 flex flex-col min-h-screen px-6" data-testid="landing-hero">
         <div className="flex-1" />
-        <div className="text-center pb-20 sm:pb-28 space-y-4">
-          <p className="text-lg sm:text-xl font-semibold tracking-[0.08em] text-[#1a1a2e]/80" data-testid="text-hero-subtitle">
+        <div className="text-center pb-20 sm:pb-28 space-y-5">
+          <p className="text-xl sm:text-2xl font-bold tracking-[0.12em] uppercase" data-testid="text-hero-subtitle" style={{
+            background: "linear-gradient(135deg, #78c8ff 0%, #a0d4ff 30%, #ffffff 50%, #a0d4ff 70%, #78c8ff 100%)",
+            WebkitBackgroundClip: "text",
+            WebkitTextFillColor: "transparent",
+            backgroundClip: "text",
+            textShadow: "none",
+            filter: "drop-shadow(0 0 20px rgba(120, 200, 255, 0.3))",
+          }}>
             {t("app.subtitle", "Infinite · Control · Everywhere")}
           </p>
-          <p className="text-sm sm:text-base tracking-[0.15em] uppercase text-[#1a1a2e] max-w-md mx-auto font-medium" data-testid="text-hero-tagline">
-            {t("landing.tagline", "Does Everything. Anything. Anytime. Anywhere.")}
-          </p>
-          <div className="pt-1">
+          <div className="pt-2">
             <Button
               size="lg"
-              className="bg-[#1a1a2e] text-white hover:bg-[#2a2a3e] rounded-full px-10"
+              className="bg-[#1a3a5c] text-white border border-[#2a5a8c]/40 rounded-full px-10"
               asChild
               data-testid="button-get-started"
             >
@@ -323,13 +377,13 @@ export default function LandingPage() {
       </section>
 
       <footer className="absolute bottom-0 w-full z-10 py-4 px-8">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-end justify-between gap-4 text-[10px] text-[#1a1a2e]/30">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-end justify-between gap-4 text-[10px] text-white/20">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[#1a1a2e]/40">Owned by Absolute</span>
+            <span className="text-white/25">Owned by Absolute</span>
             <span>
-              <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-[#1a1a2e]/60 transition-colors" data-testid="link-website">absoluteksa.com</a>
+              <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-white/40 transition-colors" data-testid="link-website">absoluteksa.com</a>
               {" | "}
-              <a href="mailto:office@absoluteksa.com" className="hover:text-[#1a1a2e]/60 transition-colors" data-testid="link-email">office@absoluteksa.com</a>
+              <a href="mailto:office@absoluteksa.com" className="hover:text-white/40 transition-colors" data-testid="link-email">office@absoluteksa.com</a>
             </span>
           </div>
           <span>{t("landing.allRights", "All rights reserved")} {new Date().getFullYear()}</span>

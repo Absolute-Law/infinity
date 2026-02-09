@@ -93,7 +93,19 @@
     "nvidiaPartnership": "Powered by NVIDIA Nemotron — free AI models for reasoning, vision & agents",
     "googlePartnership": "Powered by Google Gemma — multilingual AI, TTS & translation (140+ languages)",
     "metaPartnership": "Powered by Meta Llama — open-source AI for coding, agents & multilingual tasks",
-    "servicesPartnership": "Wikipedia + DuckDuckGo + Open-Meteo — free knowledge, search & weather"
+    "servicesPartnership": "Wikipedia + DuckDuckGo + Open-Meteo — free knowledge, search & weather",
+    "progress": "Progress",
+    "roundOf": "Round {{current}} / {{max}}",
+    "stepsCompleted": "steps done",
+    "stepsRemaining": "remaining",
+    "finishing": "Finishing...",
+    "analyzing": "Analyzing...",
+    "shareConversation": "Share Conversation",
+    "shareWithUser": "User ID or email",
+    "share": "Share",
+    "shareSuccess": "Conversation shared successfully",
+    "uploadFile": "Upload File (Image, PDF, Text)",
+    "tryExamples": "Or try one of these examples"
   },
   "dashboard": {
     "title": "Command Center",

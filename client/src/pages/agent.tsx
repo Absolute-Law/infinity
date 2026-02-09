@@ -401,6 +401,9 @@ export default function AgentPage() {
   const [liveToolCalls, setLiveToolCalls] = useState<ToolCallEvent[]>([]);
   const [liveToolResults, setLiveToolResults] = useState<ToolResultEvent[]>([]);
   const [agentStatus, setAgentStatus] = useState<string>("");
+  const [currentRound, setCurrentRound] = useState(0);
+  const [maxRounds, setMaxRounds] = useState(15);
+  const [completedSteps, setCompletedSteps] = useState(0);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showWebcam, setShowWebcam] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(true);
@@ -595,6 +598,9 @@ export default function AgentPage() {
     setStreamingContent("");
     setLiveToolCalls([]);
     setLiveToolResults([]);
+    setCurrentRound(0);
+    setMaxRounds(15);
+    setCompletedSteps(0);
     setAgentStatus(t("agent.thinking", "Thinking..."));
 
     try {
@@ -638,11 +644,14 @@ export default function AgentPage() {
                 if (event.type === "tool_call") {
                   setAgentStatus(t("agent.usingTool", "Using tool: {{tool}}", { tool: TOOL_LABELS[event.tool!] || event.tool }));
                   setLiveToolCalls(prev => [...prev, event as ToolCallEvent]);
+                  if ((event as any).round) setCurrentRound((event as any).round);
+                  if ((event as any).maxRounds) setMaxRounds((event as any).maxRounds);
                 }
 
                 if (event.type === "tool_result") {
                   setAgentStatus(t("agent.processing", "Processing results..."));
                   setLiveToolResults(prev => [...prev, event as ToolResultEvent]);
+                  setCompletedSteps(prev => prev + 1);
                 }
 
                 if (event.type === "done") {
@@ -703,6 +712,9 @@ export default function AgentPage() {
         videoRef={entity.videoRef as React.RefObject<HTMLVideoElement>}
         isProcessing={isStreaming}
         agentStatus={agentStatus}
+        currentRound={currentRound}
+        maxRounds={maxRounds}
+        completedSteps={completedSteps}
       />
       <div className="flex h-full flex-1" data-testid="agent-page">
       <div className="w-72 border-r border-border flex flex-col bg-card/50">
@@ -1036,6 +1048,35 @@ export default function AgentPage() {
                       <Bot className="w-4 h-4 text-primary animate-pulse" />
                     </div>
                     <div className="max-w-[80%] rounded-xl px-4 py-3 bg-card border border-border space-y-2">
+                      {isStreaming && (
+                        <div className="space-y-1.5 pb-2 border-b border-border" data-testid="progress-bar-container">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                              {t("agent.progress", "Progress")}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground" data-testid="text-step-counter">
+                              {currentRound > 0 ? (
+                                <>
+                                  {t("agent.roundOf", "Round {{current}} / {{max}}", { current: currentRound, max: maxRounds })}
+                                  {" · "}
+                                  {maxRounds - currentRound > 0
+                                    ? `${maxRounds - currentRound} ${t("agent.stepsRemaining", "remaining")}`
+                                    : t("agent.finishing", "Finishing...")}
+                                  {completedSteps > 0 && ` · ${completedSteps} ${t("agent.stepsCompleted", "steps done")}`}
+                                </>
+                              ) : (
+                                t("agent.analyzing", "Analyzing...")
+                              )}
+                            </span>
+                          </div>
+                          <div className="h-1.5 bg-muted rounded-full overflow-hidden" data-testid="progress-bar">
+                            <div
+                              className="h-full bg-primary rounded-full transition-all duration-500 ease-out"
+                              style={{ width: currentRound > 0 ? `${Math.min(100, (currentRound / Math.max(1, maxRounds)) * 100)}%` : "5%" }}
+                            />
+                          </div>
+                        </div>
+                      )}
                       {liveToolCalls.length > 0 && (
                         <div className="space-y-1">
                           {liveToolCalls.map((tc, i) => {

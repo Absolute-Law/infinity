@@ -32,6 +32,9 @@ interface IceEntityOverlayProps {
   onSendVoice?: (text: string) => void;
   isProcessing?: boolean;
   agentStatus?: string;
+  currentRound?: number;
+  maxRounds?: number;
+  completedSteps?: number;
 }
 
 export function IceEntityOverlay({
@@ -46,6 +49,9 @@ export function IceEntityOverlay({
   videoRef,
   isProcessing,
   agentStatus,
+  currentRound = 0,
+  maxRounds = 15,
+  completedSteps = 0,
 }: IceEntityOverlayProps) {
   const { t } = useTranslation();
   const [isMinimized, setIsMinimized] = useState(false);
@@ -283,6 +289,28 @@ export function IceEntityOverlay({
             <span className="text-[10px] text-primary truncate" data-testid="text-entity-status">
               {agentStatus}
             </span>
+          </div>
+        </div>
+      )}
+
+      {isProcessing && (
+        <div className="px-3 py-2 border-t border-border" data-testid="entity-progress-bar">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <span className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">
+              {t("agent.progress", "Progress")}
+            </span>
+            <span className="text-[9px] text-muted-foreground">
+              {currentRound > 0
+                ? `${currentRound}/${maxRounds} · ${maxRounds - currentRound} ${t("agent.stepsRemaining", "remaining")}`
+                : t("agent.analyzing", "Analyzing...")}
+              {completedSteps > 0 && ` · ${completedSteps} ${t("agent.stepsCompleted", "done")}`}
+            </span>
+          </div>
+          <div className="h-1 bg-muted rounded-full overflow-hidden">
+            <div
+              className="h-full bg-primary rounded-full transition-all duration-500 ease-out"
+              style={{ width: currentRound > 0 ? `${Math.min(100, (currentRound / Math.max(1, maxRounds)) * 100)}%` : "5%" }}
+            />
           </div>
         </div>
       )}
