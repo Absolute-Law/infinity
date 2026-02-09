@@ -394,7 +394,7 @@
     "high": "عالي"
   },
   "widget": {
-    "title": "مساعد ICE",
+    "title": "ICE",
     "autoModel": "اختيار تلقائي",
     "autoNote": "الاختيار التلقائي للنموذج مفعّل",
     "placeholder": "اسأل ICE...",

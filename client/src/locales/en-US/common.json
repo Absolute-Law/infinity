@@ -394,7 +394,7 @@
     "high": "HIGH"
   },
   "widget": {
-    "title": "ICE Assistant",
+    "title": "ICE",
     "autoModel": "Auto Select",
     "autoNote": "Auto model selection enabled",
     "placeholder": "Ask ICE...",

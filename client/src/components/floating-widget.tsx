@@ -368,7 +368,7 @@ export function FloatingWidget({ visible, onClose, onOpen }: FloatingWidgetProps
         <GripHorizontal className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
         <WidgetAvatar state={avatarState} size={32} />
         <div className="flex-1 min-w-0">
-          <div className="text-xs font-semibold truncate" data-testid="widget-title">{t("widget.title", "ICE Assistant")}</div>
+          <div className="text-xs font-semibold truncate" data-testid="widget-title">{t("widget.title", "ICE")}</div>
           <div className="text-[9px] text-muted-foreground flex items-center gap-1 flex-wrap">
             <Cpu className="w-2.5 h-2.5" />
             {lastModel ? (
