@@ -59,62 +59,37 @@ function getICE(cx: number, cy: number, sc: number): Curve[] {
 }
 
 function getLogo(cx: number, cy: number, sc: number): Curve[] {
-  const s = sc;
-  const r1 = s * 0.95;
-  const r2 = s * 0.55;
-  const r3 = s * 0.25;
-  const pts: Pt[] = [];
+  const r1 = sc * 0.95;
+  const r2 = r1 * 0.45;
 
-  for (let i = 0; i < 6; i++) {
-    const a = (Math.PI * 2 * i) / 6 - Math.PI / 2;
-    pts.push(p(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1));
-  }
-  const mid: Pt[] = [];
-  for (let i = 0; i < 6; i++) {
-    const a = (Math.PI * 2 * i) / 6 - Math.PI / 2 + Math.PI / 6;
-    mid.push(p(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2));
-  }
+  const outer: Pt[] = [];
   const inner: Pt[] = [];
   for (let i = 0; i < 6; i++) {
     const a = (Math.PI * 2 * i) / 6 - Math.PI / 2;
-    inner.push(p(cx + Math.cos(a) * r3, cy + Math.sin(a) * r3));
+    outer.push(p(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1));
+    inner.push(p(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2));
   }
 
   const c = p(cx, cy);
+  const straight = (a: Pt, b: Pt): Curve => ({
+    s: a,
+    c1: p(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
+    c2: p(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
+    e: b,
+  });
+
   const curves: Curve[] = [];
 
   for (let i = 0; i < 6; i++) {
-    const outer = pts[i];
-    const ctrl = mid[i];
-    curves.push({
-      s: c,
-      c1: p(c.x + (ctrl.x - c.x) * 0.5, c.y + (ctrl.y - c.y) * 0.5),
-      c2: p(ctrl.x + (outer.x - ctrl.x) * 0.4, ctrl.y + (outer.y - ctrl.y) * 0.4),
-      e: outer,
-    });
+    curves.push(straight(c, outer[i]));
   }
 
   for (let i = 0; i < 6; i++) {
-    const a = pts[i];
-    const b = pts[(i + 1) % 6];
-    const m = mid[i];
-    curves.push({
-      s: a,
-      c1: p(a.x + (m.x - a.x) * 0.6, a.y + (m.y - a.y) * 0.6),
-      c2: p(b.x + (m.x - b.x) * 0.6, b.y + (m.y - b.y) * 0.6),
-      e: b,
-    });
+    curves.push(straight(outer[i], outer[(i + 1) % 6]));
   }
 
   for (let i = 0; i < 6; i++) {
-    const a = inner[i];
-    const b = inner[(i + 2) % 6];
-    curves.push({
-      s: a,
-      c1: p(cx + (a.x - cx) * 0.3 + (b.x - cx) * 0.15, cy + (a.y - cy) * 0.3 + (b.y - cy) * 0.15),
-      c2: p(cx + (b.x - cx) * 0.3 + (a.x - cx) * 0.15, cy + (b.y - cy) * 0.3 + (a.y - cy) * 0.15),
-      e: b,
-    });
+    curves.push(straight(inner[i], inner[(i + 2) % 6]));
   }
 
   while (curves.length > N) curves.pop();
