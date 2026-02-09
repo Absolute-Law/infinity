@@ -14,12 +14,209 @@ import {
   Minimize2,
   Maximize2,
   X,
-  Zap,
   Eye,
   Ear,
   MessageSquare,
   Send,
 } from "lucide-react";
+
+interface Pt { x: number; y: number; }
+interface Curve { s: Pt; c1: Pt; c2: Pt; e: Pt; }
+
+function mp(x: number, y: number): Pt { return { x, y }; }
+
+function getMiniLogo(cx: number, cy: number, sc: number): Curve[] {
+  const r1 = sc * 0.95;
+  const r2 = r1 * 0.5;
+  const hexPt = (r: number, i: number, n: number, offset = 0): Pt => {
+    const a = (Math.PI * 2 * i) / n - Math.PI / 2 + offset;
+    return mp(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  };
+  const c = mp(cx, cy);
+  const outer: Pt[] = [];
+  for (let i = 0; i < 6; i++) outer.push(hexPt(r1, i, 6));
+  const mid: Pt[] = [];
+  for (let i = 0; i < 6; i++) mid.push(hexPt(r2, i, 6, Math.PI / 6));
+  const st = (a: Pt, b: Pt): Curve => ({
+    s: a, e: b,
+    c1: mp(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
+    c2: mp(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
+  });
+  const curves: Curve[] = [];
+  for (let i = 0; i < 6; i++) curves.push(st(outer[i], outer[(i + 1) % 6]));
+  for (let i = 0; i < 6; i++) curves.push(st(c, mid[i]));
+  for (let i = 0; i < 6; i++) curves.push(st(mid[i], outer[(i + 1) % 6]));
+  while (curves.length > 18) curves.pop();
+  return curves;
+}
+
+function getMiniICE(cx: number, cy: number, sc: number): Curve[] {
+  const u = sc * 0.42, H = sc * 0.65, y = cy;
+  const st = (a: Pt, b: Pt): Curve => ({
+    s: a, e: b,
+    c1: mp(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
+    c2: mp(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
+  });
+  const bx = cx - u * 3.6, iX = cx - u * 1.7, cX = cx + u * 0.1;
+  const eX = cx + u * 2.0, sX = cx + u * 3.3, gx = cx + u * 4.1;
+  return [
+    st(mp(bx + u * 0.65, y - H), mp(bx, y)),
+    st(mp(bx, y), mp(bx + u * 0.65, y + H)),
+    st(mp(iX, y - H), mp(iX, y + H)),
+    st(mp(iX - u * 0.25, y - H), mp(iX + u * 0.25, y - H)),
+    { s: mp(cX + u * 0.55, y - H), c1: mp(cX - u * 0.15, y - H * 1.05), c2: mp(cX - u * 0.55, y - H * 0.45), e: mp(cX - u * 0.55, y) },
+    { s: mp(cX - u * 0.55, y), c1: mp(cX - u * 0.55, y + H * 0.45), c2: mp(cX - u * 0.15, y + H * 1.05), e: mp(cX + u * 0.55, y + H) },
+    st(mp(eX - u * 0.25, y - H), mp(eX - u * 0.25, y + H)),
+    st(mp(eX - u * 0.25, y - H), mp(eX + u * 0.5, y - H)),
+    st(mp(eX - u * 0.25, y), mp(eX + u * 0.35, y)),
+    st(mp(eX - u * 0.25, y + H), mp(eX + u * 0.5, y + H)),
+    st(mp(sX + u * 0.2, y - H), mp(sX - u * 0.2, y + H)),
+    st(mp(gx - u * 0.65, y - H), mp(gx, y)),
+    st(mp(gx, y), mp(gx - u * 0.65, y + H)),
+    { s: mp(bx - u * 0.15, y - H * 1.2), c1: mp(cx - u, y - H * 1.35), c2: mp(cx + u, y - H * 1.35), e: mp(gx + u * 0.15, y - H * 1.2) },
+    { s: mp(bx - u * 0.15, y + H * 1.2), c1: mp(cx - u, y + H * 1.35), c2: mp(cx + u, y + H * 1.35), e: mp(gx + u * 0.15, y + H * 1.2) },
+    st(mp(bx - u * 0.3, y - H * 0.6), mp(bx - u * 0.3, y + H * 0.6)),
+    st(mp(gx + u * 0.3, y - H * 0.6), mp(gx + u * 0.3, y + H * 0.6)),
+    st(mp(gx + u * 0.45, y - H * 0.5), mp(gx + u * 0.45, y + H * 0.5)),
+  ];
+}
+
+function mLerp(a: number, b: number, t: number) { return a + (b - a) * t; }
+function mLPt(a: Pt, b: Pt, t: number): Pt { return { x: mLerp(a.x, b.x, t), y: mLerp(a.y, b.y, t) }; }
+function mLCv(a: Curve, b: Curve, t: number): Curve {
+  return { s: mLPt(a.s, b.s, t), c1: mLPt(a.c1, b.c1, t), c2: mLPt(a.c2, b.c2, t), e: mLPt(a.e, b.e, t) };
+}
+function mEase(t: number) {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function MiniAnimatedLogo({ size = 64, className = "" }: { size?: number; className?: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const frameRef = useRef(0);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    canvas.style.width = size + "px";
+    canvas.style.height = size + "px";
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.scale(dpr, dpr);
+
+    const cx = size / 2, cy = size / 2;
+    const sc = size * 0.35;
+    const logo = getMiniLogo(cx, cy, sc);
+    const ice = getMiniICE(cx, cy, sc);
+    let t = 0;
+    const PHASE = 16;
+
+    const render = () => {
+      ctx.clearRect(0, 0, size, size);
+      t += 0.005;
+      const pos = (t % PHASE) / PHASE;
+      let morphT: number;
+      if (pos < 0.20) morphT = 0;
+      else if (pos < 0.38) morphT = mEase((pos - 0.20) / 0.18);
+      else if (pos < 0.62) morphT = 1;
+      else if (pos < 0.80) morphT = 1 - mEase((pos - 0.62) / 0.18);
+      else morphT = 0;
+
+      const breath = Math.sin(t * 0.6) * 0.012 * (1 - morphT);
+      const rot = Math.sin(t * 0.15) * 0.04 * (1 - morphT);
+      const cosR = Math.cos(rot), sinR = Math.sin(rot);
+
+      function rPt(pt: Pt): Pt {
+        const dx = pt.x - cx, dy = pt.y - cy;
+        return { x: cx + dx * cosR - dy * sinR + dx * breath, y: cy + dx * sinR + dy * cosR + dy * breath };
+      }
+
+      const drifts: { dx: number; dy: number }[] = [];
+      const dAmt = 1 - morphT * 0.95;
+      for (let pi = 0; pi < 13; pi++) {
+        drifts.push({ dx: Math.sin(t * 0.35 + pi * 1.7) * 1.5 * dAmt, dy: Math.cos(t * 0.28 + pi * 1.3) * 1.2 * dAmt });
+      }
+
+      function pIdx(ci: number, isEnd: boolean): number {
+        if (ci < 6) return isEnd ? (ci + 1) % 6 : ci;
+        else if (ci < 12) return isEnd ? 7 + (ci - 6) : 12;
+        else return isEnd ? ((ci - 12) + 1) % 6 : 7 + (ci - 12);
+      }
+
+      for (let i = 0; i < 18; i++) {
+        const base = mLCv(logo[i], ice[i], morphT);
+        const sD = drifts[pIdx(i, false)], eD = drifts[pIdx(i, true)];
+        const c1D = { dx: mLerp(sD.dx, eD.dx, 0.333), dy: mLerp(sD.dy, eD.dy, 0.333) };
+        const c2D = { dx: mLerp(sD.dx, eD.dx, 0.667), dy: mLerp(sD.dy, eD.dy, 0.667) };
+        const cur: Curve = {
+          s: rPt({ x: base.s.x + sD.dx, y: base.s.y + sD.dy }),
+          c1: rPt({ x: base.c1.x + c1D.dx, y: base.c1.y + c1D.dy }),
+          c2: rPt({ x: base.c2.x + c2D.dx, y: base.c2.y + c2D.dy }),
+          e: rPt({ x: base.e.x + eD.dx, y: base.e.y + eD.dy }),
+        };
+
+        const isLetter = i >= 2 && i < 10;
+        const isBracket = i < 2 || i === 10 || (i >= 11 && i < 13);
+        let alpha: number, lw: number;
+        if (isLetter) { alpha = mLerp(0.6, 1.0, morphT) + 0.03 * Math.sin(t * 0.3 + i); lw = mLerp(1.2, 2.0, morphT); }
+        else if (isBracket) { alpha = mLerp(0.35, 0.6, morphT) + 0.03 * Math.sin(t * 0.3 + i); lw = mLerp(1.0, 1.5, morphT); }
+        else { alpha = mLerp(0.2, 0.4, morphT) + 0.03 * Math.sin(t * 0.3 + i); lw = mLerp(0.8, 1.0, morphT); }
+        const shimmer = 0.15 * Math.sin(t * 2 + i * 0.8) * morphT;
+
+        ctx.beginPath();
+        ctx.moveTo(cur.s.x, cur.s.y);
+        ctx.bezierCurveTo(cur.c1.x, cur.c1.y, cur.c2.x, cur.c2.y, cur.e.x, cur.e.y);
+        if (isLetter) {
+          const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
+          grad.addColorStop(0, `rgba(120, 200, 255, ${alpha + shimmer})`);
+          grad.addColorStop(0.5, `rgba(200, 230, 255, ${Math.min(1, alpha + shimmer + 0.2)})`);
+          grad.addColorStop(1, `rgba(100, 180, 255, ${alpha + shimmer})`);
+          ctx.strokeStyle = grad;
+        } else if (isBracket) {
+          ctx.strokeStyle = `rgba(140, 180, 220, ${alpha + shimmer * 0.5})`;
+        } else {
+          ctx.strokeStyle = `rgba(80, 130, 180, ${alpha})`;
+        }
+        ctx.lineWidth = lw;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        if (isLetter && morphT > 0.3) {
+          ctx.beginPath();
+          ctx.moveTo(cur.s.x, cur.s.y);
+          ctx.bezierCurveTo(cur.c1.x, cur.c1.y, cur.c2.x, cur.c2.y, cur.e.x, cur.e.y);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.3 + shimmer * 0.5) * morphT})`;
+          ctx.lineWidth = lw * 0.3;
+          ctx.stroke();
+        }
+
+        const r1d = isLetter ? 2.5 : isBracket ? 2 : 1.5;
+        const dotAlpha = isLetter ? mLerp(0.7, 1, morphT) : isBracket ? mLerp(0.4, 0.6, morphT) : mLerp(0.3, 0.45, morphT);
+        const dotCol = isLetter ? `rgba(180, 220, 255, ${dotAlpha})` : isBracket ? `rgba(140, 180, 220, ${dotAlpha})` : `rgba(80, 130, 180, ${dotAlpha})`;
+
+        if (isLetter) {
+          const glowR = r1d * 2.5;
+          const glow = ctx.createRadialGradient(cur.s.x, cur.s.y, 0, cur.s.x, cur.s.y, glowR);
+          glow.addColorStop(0, `rgba(120, 200, 255, ${dotAlpha * 0.4})`);
+          glow.addColorStop(1, `rgba(120, 200, 255, 0)`);
+          ctx.beginPath(); ctx.arc(cur.s.x, cur.s.y, glowR, 0, Math.PI * 2); ctx.fillStyle = glow; ctx.fill();
+        }
+
+        ctx.beginPath(); ctx.arc(cur.s.x, cur.s.y, r1d, 0, Math.PI * 2); ctx.fillStyle = dotCol; ctx.fill();
+        ctx.beginPath(); ctx.arc(cur.e.x, cur.e.y, r1d * 0.9, 0, Math.PI * 2); ctx.fillStyle = dotCol; ctx.fill();
+      }
+      frameRef.current = requestAnimationFrame(render);
+    };
+    render();
+    return () => cancelAnimationFrame(frameRef.current);
+  }, [size]);
+
+  return <canvas ref={canvasRef} className={className} style={{ width: size, height: size }} />;
+}
 
 function EntityTextInput({ onSend, isProcessing }: { onSend?: (text: string) => void; isProcessing?: boolean }) {
   const { t } = useTranslation();
@@ -152,13 +349,13 @@ export function IceEntityOverlay({
   if (isHidden) {
     return (
       <button
-        className="fixed z-[9999] bottom-6 right-6 w-14 h-14 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30 hover-elevate active-elevate-2"
+        className="fixed z-[9999] bottom-6 right-6 w-14 h-14 rounded-full flex items-center justify-center shadow-lg shadow-primary/30 hover-elevate active-elevate-2"
         onClick={() => setIsHidden(false)}
         data-testid="button-entity-show"
-        style={{ zIndex: 9999 }}
+        style={{ zIndex: 9999, background: "radial-gradient(circle, #0d1f3c 0%, #060e1e 100%)" }}
       >
         <div className="relative">
-          <Zap className="w-6 h-6 text-primary-foreground" />
+          <MiniAnimatedLogo size={40} />
           {(isMicOn || isCameraOn) && (
             <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
           )}
@@ -183,7 +380,7 @@ export function IceEntityOverlay({
           <GripHorizontal className="w-3.5 h-3.5 text-muted-foreground" />
         </div>
 
-        <div className="relative w-8 h-8 rounded-full overflow-hidden bg-muted border border-border shrink-0">
+        <div className="relative w-8 h-8 rounded-full overflow-hidden shrink-0" style={{ background: "radial-gradient(circle, #0d1f3c 0%, #060e1e 100%)" }}>
           {isCameraOn ? (
             <video
               ref={videoRef}
@@ -194,7 +391,7 @@ export function IceEntityOverlay({
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
-              <Zap className="w-4 h-4 text-primary" />
+              <MiniAnimatedLogo size={28} />
             </div>
           )}
           {isSpeaking && (
@@ -245,7 +442,7 @@ export function IceEntityOverlay({
         </div>
       </div>
 
-      <div className="relative w-full aspect-video bg-black/90 overflow-hidden">
+      <div className="relative w-full aspect-video overflow-hidden" style={{ background: "radial-gradient(ellipse at 50% 40%, #0d1f3c 0%, #060e1e 60%, #030812 100%)" }}>
         {isCameraOn ? (
           <video
             ref={videoRef}
@@ -255,13 +452,8 @@ export function IceEntityOverlay({
             className="w-full h-full object-cover scale-x-[-1]"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2">
-            <div className={`w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center ${isSpeaking ? "animate-pulse" : ""}`}>
-              <Zap className={`w-8 h-8 text-primary ${isProcessing ? "animate-spin" : ""}`} />
-            </div>
-            <span className="text-[10px] text-muted-foreground">
-              {t("entity.cameraOff", "Camera Off")}
-            </span>
+          <div className={`w-full h-full flex flex-col items-center justify-center gap-1 ${isSpeaking ? "animate-pulse" : ""}`}>
+            <MiniAnimatedLogo size={80} />
           </div>
         )}
 
