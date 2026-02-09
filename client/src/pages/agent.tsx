@@ -762,12 +762,19 @@ export default function AgentPage() {
                   <Zap className="w-10 h-10 text-primary animate-float" />
                 </div>
               </div>
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <h2 className="text-3xl font-bold tracking-tight" data-testid="text-agent-welcome">
                   {t("agent.title", "ICE Agent")}
                 </h2>
-                <p className="text-muted-foreground text-sm leading-relaxed max-w-md mx-auto">
-                  {t("agent.descriptionAdvanced", "Autonomous AI entity with full system access. Execute commands, analyze code, manage files, and build projects — all through natural conversation.")}
+                <div className="flex items-center justify-center gap-3 text-lg font-semibold tracking-wide" data-testid="text-ice-acronym">
+                  <span className="text-primary">{t("agent.iceI", "Infinite")}</span>
+                  <span className="text-muted-foreground/40">·</span>
+                  <span className="text-primary">{t("agent.iceC", "Control")}</span>
+                  <span className="text-muted-foreground/40">·</span>
+                  <span className="text-primary">{t("agent.iceE", "Everywhere")}</span>
+                </div>
+                <p className="text-muted-foreground text-xs leading-relaxed max-w-sm mx-auto">
+                  {t("agent.iceTagline", "Does everything, anytime, anywhere — 28 tools, 20 AI models, zero limits")}
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
