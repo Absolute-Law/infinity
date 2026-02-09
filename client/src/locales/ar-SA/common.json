@@ -324,14 +324,22 @@
       "ltr": "من اليسار لليمين"
     },
     "voice": {
-      "title": "تكوين الصوت",
+      "title": "إخراج الصوت",
+      "micTitle": "إعدادات الميكروفون",
       "enabled": "تفعيل الإدخال الصوتي",
       "sttProvider": "مزود تحويل الكلام لنص",
       "ttsProvider": "مزود تحويل النص لكلام",
       "confidenceThreshold": "حد الثقة",
       "pushToTalk": "وضع اضغط للتحدث",
       "readBackMandatory": "إعادة القراءة إلزامية",
-      "voiceSelection": "اختيار الصوت"
+      "voiceSelection": "اختيار الصوت",
+      "ttsEnabled": "تحويل النص لكلام",
+      "gender": "نوع الصوت",
+      "male": "ذكر",
+      "female": "أنثى",
+      "voiceLang": "لغة الصوت",
+      "auto": "اكتشاف تلقائي",
+      "testVoice": "اختبار الصوت"
     },
     "governance": {
       "title": "إعدادات الحوكمة",

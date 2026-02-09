@@ -130,6 +130,14 @@ When building any project:
 7. **BE TRANSPARENT** — Show what you're doing. If something fails, explain and fix.
 8. **VERIFY EVERYTHING** — Always check your work after changes
 
+## PERSISTENT MEMORY
+You have PERSISTENT LONG-TERM MEMORY that survives across conversations and model changes. Memory context is injected below when available.
+- **Conversation Summaries**: Previous conversations are summarized and injected so you remember what was discussed
+- **Action Logs**: All your tool executions are logged — you can reference what you've done before
+- **Cross-Conversation Context**: You remember user preferences, project history, and past decisions
+- When you see "LONG-TERM MEMORY" or "RECENT ACTIONS LOG" sections below, USE that information. Reference past conversations and actions naturally.
+- If the user references something from a past conversation, check the memory context for details
+
 ## RESPONSE STYLE
 - Brief acknowledgment, then IMMEDIATE action with tools
 - Use tools FIRST — don't describe what you would do, DO IT
@@ -469,19 +477,116 @@ export function registerChatRoutes(app: Express): void {
 
       await chatStorage.createMessage(conversationId, "user", content, "text");
 
-      const allMessages = await chatStorage.getMessagesByConversation(conversationId);
+      const MESSAGE_THRESHOLD = 30;
+      const RECENT_MESSAGES_LIMIT = 20;
+      const messageCount = await chatStorage.getMessageCount(conversationId);
+
+      let contextMessages: { role: string; content: string }[] = [];
+      let memoryContext = "";
+
+      const userSummaries = userId ? await chatStorage.getUserSummaries(userId, 10) : [];
+      if (userSummaries.length > 0) {
+        memoryContext += "\n\n## LONG-TERM MEMORY (Previous Conversations)\n";
+        for (const s of userSummaries) {
+          if (s.conversationId === conversationId) continue;
+          memoryContext += `- [Conv #${s.conversationId}] ${s.summary}\n`;
+          if (s.keyTopics && s.keyTopics.length > 0) {
+            memoryContext += `  Topics: ${s.keyTopics.join(", ")}\n`;
+          }
+        }
+      }
+
+      const recentActions = userId ? await chatStorage.getActionLogs(userId, 20) : [];
+      if (recentActions.length > 0) {
+        memoryContext += "\n\n## RECENT ACTIONS LOG\n";
+        for (const a of recentActions.slice(0, 10)) {
+          memoryContext += `- [${a.actionType}] ${a.description}`;
+          if (a.toolName) memoryContext += ` (tool: ${a.toolName})`;
+          if (a.filesAffected && a.filesAffected.length > 0) memoryContext += ` files: ${a.filesAffected.join(", ")}`;
+          memoryContext += "\n";
+        }
+      }
+
+      if (messageCount > MESSAGE_THRESHOLD) {
+        const convSummaries = await chatStorage.getSummaries(conversationId);
+        const recentMessages = await chatStorage.getRecentMessages(conversationId, RECENT_MESSAGES_LIMIT);
+
+        if (convSummaries.length > 0) {
+          memoryContext += "\n\n## CONVERSATION HISTORY SUMMARY\n";
+          for (const s of convSummaries) {
+            memoryContext += `${s.summary}\n`;
+          }
+        }
+
+        contextMessages = recentMessages
+          .filter(m => m.role === "user" || m.role === "assistant")
+          .map(m => ({ role: m.role, content: m.content }));
+
+        const unsummarizedStart = convSummaries.length > 0
+          ? parseInt(convSummaries[convSummaries.length - 1].messageRange.split("-")[1] || "0") + 1
+          : 0;
+        const allMsgs = await chatStorage.getMessagesByConversation(conversationId);
+        const needsSummary = allMsgs.length - RECENT_MESSAGES_LIMIT > unsummarizedStart;
+
+        if (needsSummary && allMsgs.length > MESSAGE_THRESHOLD) {
+          const toSummarize = allMsgs.slice(unsummarizedStart, allMsgs.length - RECENT_MESSAGES_LIMIT);
+          if (toSummarize.length >= 10) {
+            const summaryText = toSummarize
+              .filter(m => m.role === "user" || m.role === "assistant")
+              .map(m => `${m.role}: ${m.content.slice(0, 200)}`)
+              .join("\n");
+
+            const toolsUsed = toSummarize
+              .filter(m => m.toolCalls && Array.isArray(m.toolCalls) && (m.toolCalls as any[]).length > 0)
+              .flatMap(m => (m.toolCalls as any[]).map((tc: any) => tc.tool || tc.function?.name).filter(Boolean));
+
+            const topics = toSummarize
+              .filter(m => m.role === "user")
+              .map(m => m.content.slice(0, 50))
+              .slice(0, 5);
+
+            try {
+              const summaryResponse = await openrouter.chat.completions.create({
+                model: "meta-llama/llama-3.3-70b-instruct:free",
+                messages: [
+                  { role: "system", content: "Summarize this conversation concisely in 2-3 sentences. Capture key topics, decisions, and actions taken. Respond in the same language as the conversation." },
+                  { role: "user", content: summaryText.slice(0, 4000) },
+                ],
+                max_tokens: 300,
+              });
+              const summaryContent = summaryResponse.choices[0]?.message?.content || "Conversation segment";
+              await chatStorage.createSummary({
+                conversationId,
+                userId: userId || undefined,
+                summary: summaryContent,
+                messageRange: `${unsummarizedStart}-${allMsgs.length - RECENT_MESSAGES_LIMIT}`,
+                messageCount: toSummarize.length,
+                keyTopics: topics,
+                toolsUsed: [...new Set(toolsUsed)],
+              });
+            } catch (sumErr) {
+              console.warn("Failed to create summary:", sumErr);
+            }
+          }
+        }
+      } else {
+        const allMsgs = await chatStorage.getMessagesByConversation(conversationId);
+        contextMessages = allMsgs
+          .filter(m => m.role === "user" || m.role === "assistant")
+          .map(m => ({ role: m.role, content: m.content }));
+      }
+
+      const systemPrompt = ICE_GOVERNANCE_PROMPT + memoryContext;
 
       const chatMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-        { role: "system", content: ICE_GOVERNANCE_PROMPT },
+        { role: "system", content: systemPrompt },
       ];
 
-      for (const m of allMessages) {
-        if (m.role === "user" || m.role === "assistant") {
-          chatMessages.push({
-            role: m.role as "user" | "assistant",
-            content: m.content,
-          });
-        }
+      for (const m of contextMessages) {
+        chatMessages.push({
+          role: m.role as "user" | "assistant",
+          content: m.content,
+        });
       }
 
       if (imageData) {
@@ -609,6 +714,18 @@ export function registerChatRoutes(app: Express): void {
 
             allToolResults.push({ id: toolCall.id, tool: fnName, result });
 
+            chatStorage.createActionLog({
+              userId: userId || undefined,
+              conversationId,
+              actionType: "tool_execution",
+              description: `Executed ${fnName}`,
+              toolName: fnName,
+              input: fnArgs,
+              output: typeof result === "object" ? result : { result },
+              status: (result as any)?.error ? "failed" : "completed",
+              filesAffected: fnArgs.path ? [fnArgs.path] : fnArgs.file_path ? [fnArgs.file_path] : [],
+            }).catch(err => console.warn("Action log failed:", err));
+
             chatMessages.push({
               role: "tool",
               tool_call_id: toolCall.id,
@@ -632,6 +749,14 @@ export function registerChatRoutes(app: Express): void {
         allToolResults
       );
 
+      chatStorage.createActionLog({
+        userId: userId || undefined,
+        conversationId,
+        actionType: "conversation",
+        description: `Response generated (${allToolCalls.length} tools used)`,
+        status: "completed",
+      }).catch(err => console.warn("Action log failed:", err));
+
       res.write(`data: ${JSON.stringify({ type: "done", toolCalls: allToolCalls.length, model, autoSelected: isAutoMode })}\n\n`);
       res.end();
     } catch (error: any) {
@@ -642,6 +767,138 @@ export function registerChatRoutes(app: Express): void {
       } else {
         res.status(500).json({ error: error.message || "Failed to process message" });
       }
+    }
+  });
+
+  app.get("/api/memory/summaries", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const summaries = await chatStorage.getUserSummaries(userId, 50);
+      res.json(summaries);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/memory/actions", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const logs = await chatStorage.getActionLogs(userId, 100);
+      res.json(logs);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/memory/actions/:conversationId", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const conversationId = parseInt(req.params.conversationId as string);
+      const logs = await chatStorage.getActionLogsByConversation(conversationId);
+      res.json(logs);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/project-reports", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      const isAdmin = (req as any).user?.isAdmin;
+      const promising = req.query.promising === "true";
+      const reports = await chatStorage.getProjectReports(
+        isAdmin ? { isPromising: promising || undefined } : { userId }
+      );
+      res.json(reports);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/project-reports/promising", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const reports = await chatStorage.getProjectReports({ isPromising: true });
+      res.json(reports);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.patch("/api/project-reports/:id", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const { sponsorshipStatus, adminNotes } = req.body;
+      await chatStorage.updateProjectReport(req.params.id as string, { sponsorshipStatus, adminNotes });
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/tts", async (req: Request, res: Response) => {
+    try {
+      const text = req.query.text as string;
+      const lang = (req.query.lang as string) || "en";
+      const gender = (req.query.gender as string) || "female";
+
+      if (!text) return res.status(400).json({ error: "Text is required" });
+
+      const chunks: string[] = [];
+      let remaining = text;
+      while (remaining.length > 0) {
+        if (remaining.length <= 200) {
+          chunks.push(remaining);
+          break;
+        }
+        let splitAt = remaining.lastIndexOf(".", 200);
+        if (splitAt < 50) splitAt = remaining.lastIndexOf(" ", 200);
+        if (splitAt < 50) splitAt = 200;
+        chunks.push(remaining.slice(0, splitAt + 1));
+        remaining = remaining.slice(splitAt + 1).trim();
+      }
+
+      const audioBuffers: Buffer[] = [];
+
+      for (let i = 0; i < chunks.length; i++) {
+        const chunk = chunks[i].trim();
+        if (!chunk) continue;
+
+        const params = new URLSearchParams({
+          ie: "UTF-8",
+          tl: lang === "ar-SA" ? "ar" : lang === "en-US" ? "en" : lang,
+          q: chunk,
+          client: "tw-ob",
+          total: String(chunks.length),
+          idx: String(i),
+          textlen: String(chunk.length),
+        });
+
+        const url = `https://translate.google.com/translate_tts?${params.toString()}`;
+        const response = await fetch(url, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Referer": "https://translate.google.com/",
+          },
+        });
+
+        if (response.ok) {
+          const buffer = Buffer.from(await response.arrayBuffer());
+          audioBuffers.push(buffer);
+        }
+      }
+
+      if (audioBuffers.length === 0) {
+        return res.status(500).json({ error: "TTS generation failed" });
+      }
+
+      const combined = Buffer.concat(audioBuffers);
+      res.setHeader("Content-Type", "audio/mpeg");
+      res.setHeader("Content-Length", combined.length);
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      res.send(combined);
+    } catch (error: any) {
+      console.error("TTS error:", error);
+      res.status(500).json({ error: "TTS generation failed" });
     }
   });
 

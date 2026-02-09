@@ -324,14 +324,22 @@
       "ltr": "Left-to-Right"
     },
     "voice": {
-      "title": "Voice Configuration",
+      "title": "Voice Output",
+      "micTitle": "Microphone Settings",
       "enabled": "Voice Input Enabled",
       "sttProvider": "Speech-to-Text Provider",
       "ttsProvider": "Text-to-Speech Provider",
       "confidenceThreshold": "Confidence Threshold",
       "pushToTalk": "Push-to-Talk Mode",
       "readBackMandatory": "Read-back Mandatory",
-      "voiceSelection": "Voice Selection"
+      "voiceSelection": "Voice Selection",
+      "ttsEnabled": "Text-to-Speech",
+      "gender": "Voice Gender",
+      "male": "Male",
+      "female": "Female",
+      "voiceLang": "Voice Language",
+      "auto": "Auto-detect",
+      "testVoice": "Test Voice"
     },
     "governance": {
       "title": "Governance Settings",

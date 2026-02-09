@@ -4,6 +4,7 @@ interface UseIceEntityOptions {
   onVoiceInput?: (transcript: string) => void;
   autoStart?: boolean;
   language?: string;
+  voiceGender?: "male" | "female";
 }
 
 interface UseIceEntityReturn {
@@ -51,8 +52,23 @@ function cleanTextForSpeech(text: string): string {
   return cleaned;
 }
 
+function getVoiceSettings(): { gender: "male" | "female"; ttsEnabled: boolean; voiceLang: string } {
+  try {
+    const stored = localStorage.getItem("ice-settings");
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      return {
+        gender: parsed.voiceGender || "female",
+        ttsEnabled: parsed.ttsEnabled !== false,
+        voiceLang: parsed.voiceLang || "auto",
+      };
+    }
+  } catch {}
+  return { gender: "female", ttsEnabled: true, voiceLang: "auto" };
+}
+
 export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityReturn {
-  const { onVoiceInput, language } = options;
+  const { onVoiceInput, language, voiceGender } = options;
 
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [isCameraOn, setIsCameraOn] = useState(false);
@@ -66,9 +82,10 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
   const streamRef = useRef<MediaStream | null>(null);
   const recognitionRef = useRef<any>(null);
   const onVoiceInputRef = useRef(onVoiceInput);
-  const synthRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const micOnRef = useRef(false);
   const silenceTimerRef = useRef<any>(null);
+  const speakingRef = useRef(false);
 
   useEffect(() => {
     onVoiceInputRef.current = onVoiceInput;
@@ -76,6 +93,8 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
 
   const getLang = useCallback(() => {
     if (language) return language;
+    const settings = getVoiceSettings();
+    if (settings.voiceLang && settings.voiceLang !== "auto") return settings.voiceLang;
     return document.documentElement.dir === "rtl" ? "ar-SA" : "en-US";
   }, [language]);
 
@@ -206,41 +225,83 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     }
   }, [isMicOn, startMic, stopMic]);
 
-  const speak = useCallback((text: string, lang?: string) => {
-    if (!("speechSynthesis" in window)) return;
+  const stopSpeaking = useCallback(() => {
+    speakingRef.current = false;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+  }, []);
 
-    window.speechSynthesis.cancel();
+  const speak = useCallback((text: string, lang?: string) => {
+    const settings = getVoiceSettings();
+    if (!settings.ttsEnabled) return;
 
     const cleaned = cleanTextForSpeech(text);
     if (!cleaned) return;
 
-    const utterance = new SpeechSynthesisUtterance(cleaned);
-    utterance.lang = lang || getLang();
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0;
+    stopSpeaking();
 
-    const voices = window.speechSynthesis.getVoices();
-    const targetLang = utterance.lang;
-    const preferredVoice = voices.find(
-      (v) => v.lang.startsWith(targetLang.split("-")[0]) && v.localService
-    ) || voices.find((v) => v.lang.startsWith(targetLang.split("-")[0]));
-    if (preferredVoice) {
-      utterance.voice = preferredVoice;
-    }
+    const currentLang = lang || getLang();
+    const gender = voiceGender || settings.gender;
 
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
+    const params = new URLSearchParams({
+      text: cleaned,
+      lang: currentLang,
+      gender,
+    });
 
-    synthRef.current = utterance;
-    window.speechSynthesis.speak(utterance);
-  }, [getLang]);
+    speakingRef.current = true;
+    setIsSpeaking(true);
 
-  const stopSpeaking = useCallback(() => {
-    window.speechSynthesis.cancel();
-    setIsSpeaking(false);
-  }, []);
+    const audio = new Audio(`/api/tts?${params.toString()}`);
+    audioRef.current = audio;
+
+    audio.playbackRate = gender === "male" ? 0.92 : 1.0;
+
+    audio.onended = () => {
+      speakingRef.current = false;
+      setIsSpeaking(false);
+      audioRef.current = null;
+    };
+
+    audio.onerror = () => {
+      console.warn("Google TTS failed, falling back to Web Speech API");
+      speakingRef.current = false;
+      audioRef.current = null;
+
+      if ("speechSynthesis" in window) {
+        const utterance = new SpeechSynthesisUtterance(cleaned);
+        utterance.lang = currentLang;
+        utterance.rate = 1.0;
+        utterance.pitch = gender === "male" ? 0.8 : 1.1;
+
+        const voices = window.speechSynthesis.getVoices();
+        const langPrefix = currentLang.split("-")[0];
+        const preferredVoice = voices.find(
+          (v) => v.lang.startsWith(langPrefix) && v.localService
+        ) || voices.find((v) => v.lang.startsWith(langPrefix));
+        if (preferredVoice) utterance.voice = preferredVoice;
+
+        utterance.onstart = () => setIsSpeaking(true);
+        utterance.onend = () => setIsSpeaking(false);
+        utterance.onerror = () => setIsSpeaking(false);
+
+        window.speechSynthesis.speak(utterance);
+      } else {
+        setIsSpeaking(false);
+      }
+    };
+
+    audio.play().catch(() => {
+      audio.onerror?.(new Event("error"));
+    });
+  }, [getLang, voiceGender, stopSpeaking]);
 
   const requestPermissions = useCallback(async () => {
     try {
@@ -262,6 +323,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
   useEffect(() => {
     return () => {
       micOnRef.current = false;
+      speakingRef.current = false;
       if (silenceTimerRef.current) {
         clearTimeout(silenceTimerRef.current);
         silenceTimerRef.current = null;
@@ -272,6 +334,10 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       if (recognitionRef.current) {
         try { recognitionRef.current.stop(); } catch {}
         recognitionRef.current = null;
+      }
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
       }
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();

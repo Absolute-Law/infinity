@@ -1,14 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setLocale } from "@/lib/i18n";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Settings as SettingsIcon, Globe, Mic, Shield } from "lucide-react";
+import { Settings as SettingsIcon, Globe, Mic, Shield, Volume2 } from "lucide-react";
 
 interface IceSettings {
   voiceEnabled: boolean;
@@ -18,6 +18,9 @@ interface IceSettings {
   manualOnly: boolean;
   highRiskTyped: boolean;
   dualControl: boolean;
+  voiceGender: "male" | "female";
+  voiceLang: string;
+  ttsEnabled: boolean;
 }
 
 const defaultSettings: IceSettings = {
@@ -28,6 +31,9 @@ const defaultSettings: IceSettings = {
   manualOnly: true,
   highRiskTyped: true,
   dualControl: true,
+  voiceGender: "female",
+  voiceLang: "auto",
+  ttsEnabled: true,
 };
 
 function loadSettings(): IceSettings {
@@ -60,6 +66,27 @@ export default function Settings() {
     toast({
       title: t("common.success"),
       description: t("settings.saved"),
+    });
+  }
+
+  function handleTestVoice() {
+    const lang = settings.voiceLang === "auto" ? currentLocale : settings.voiceLang;
+    const isArabic = lang.startsWith("ar");
+    const testText = isArabic
+      ? "مرحباً، أنا آيس، كيانك الذكي. أنا جاهز لخدمتك."
+      : "Hello, I am ICE, your intelligent entity. I am ready to serve you.";
+    const gender = settings.voiceGender;
+
+    const params = new URLSearchParams({
+      text: testText,
+      lang,
+      gender,
+    });
+
+    const audio = new Audio(`/api/tts?${params.toString()}`);
+    audio.playbackRate = gender === "male" ? 0.92 : 1.0;
+    audio.play().catch(() => {
+      toast({ title: t("common.error"), description: "TTS failed", variant: "destructive" });
     });
   }
 
@@ -103,8 +130,76 @@ export default function Settings() {
       <Card data-testid="card-voice-settings">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Mic className="w-4 h-4" />
+            <Volume2 className="w-4 h-4" />
             {t("settings.voice.title")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <Label htmlFor="tts-enabled" data-testid="label-tts-enabled">
+              {t("settings.voice.ttsEnabled", "Text-to-Speech")}
+            </Label>
+            <Switch
+              id="tts-enabled"
+              checked={settings.ttsEnabled}
+              onCheckedChange={(v) => updateSetting("ttsEnabled", v)}
+              data-testid="switch-tts-enabled"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <Label data-testid="label-voice-gender">
+              {t("settings.voice.gender", "Voice Gender")}
+            </Label>
+            <Select value={settings.voiceGender} onValueChange={(v) => updateSetting("voiceGender", v as "male" | "female")}>
+              <SelectTrigger className="w-48" data-testid="select-voice-gender-trigger">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="female" data-testid="select-voice-female">
+                  {t("settings.voice.female", "Female")}
+                </SelectItem>
+                <SelectItem value="male" data-testid="select-voice-male">
+                  {t("settings.voice.male", "Male")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <Label data-testid="label-voice-lang">
+              {t("settings.voice.voiceLang", "Voice Language")}
+            </Label>
+            <Select value={settings.voiceLang} onValueChange={(v) => updateSetting("voiceLang", v)}>
+              <SelectTrigger className="w-48" data-testid="select-voice-lang-trigger">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto" data-testid="select-voice-lang-auto">
+                  {t("settings.voice.auto", "Auto-detect")}
+                </SelectItem>
+                <SelectItem value="ar-SA" data-testid="select-voice-lang-ar">
+                  العربية
+                </SelectItem>
+                <SelectItem value="en-US" data-testid="select-voice-lang-en">
+                  English
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Button variant="outline" onClick={handleTestVoice} className="w-full gap-2" data-testid="button-test-voice">
+            <Volume2 className="w-4 h-4" />
+            {t("settings.voice.testVoice", "Test Voice")}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card data-testid="card-mic-settings">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Mic className="w-4 h-4" />
+            {t("settings.voice.micTitle", "Microphone Settings")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">

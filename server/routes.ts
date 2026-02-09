@@ -17,6 +17,7 @@ const OPEN_ROUTES = [
   "/api/auth/analytics",
   "/api/auth/verify-code",
   "/api/showcase",
+  "/api/tts",
 ];
 
 export async function registerRoutes(
@@ -29,7 +30,7 @@ export async function registerRoutes(
 
   app.use("/api", (req, res, next) => {
     const path = req.path;
-    if (OPEN_ROUTES.some(r => path === r || req.originalUrl === r)) {
+    if (OPEN_ROUTES.some(r => path === r || req.originalUrl === r || req.originalUrl.startsWith(r + "?") || req.originalUrl.startsWith(r + "/"))) {
       return next();
     }
     if (req.originalUrl.startsWith("/api/admin/")) {

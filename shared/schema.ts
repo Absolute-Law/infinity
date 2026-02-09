@@ -219,6 +219,72 @@ export const memoryEntries = pgTable("memory_entries", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const conversationSummaries = pgTable("conversation_summaries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: integer("conversation_id").notNull(),
+  userId: text("user_id"),
+  summary: text("summary").notNull(),
+  messageRange: text("message_range").notNull(),
+  messageCount: integer("message_count").notNull().default(0),
+  keyTopics: text("key_topics").array().default(sql`'{}'::text[]`),
+  toolsUsed: text("tools_used").array().default(sql`'{}'::text[]`),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const actionLogs = pgTable("action_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id"),
+  conversationId: integer("conversation_id"),
+  actionType: text("action_type").notNull(),
+  description: text("description").notNull(),
+  toolName: text("tool_name"),
+  input: jsonb("input").default(sql`'{}'::jsonb`),
+  output: jsonb("output").default(sql`'{}'::jsonb`),
+  status: text("status").notNull().default("completed"),
+  filesAffected: text("files_affected").array().default(sql`'{}'::text[]`),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const projectReports = pgTable("project_reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id").notNull(),
+  userEmail: text("user_email"),
+  projectName: text("project_name").notNull(),
+  projectPath: text("project_path"),
+  category: text("category").notNull().default("general"),
+  evaluation: text("evaluation").notNull(),
+  score: integer("score").notNull().default(0),
+  strengths: text("strengths").array().default(sql`'{}'::text[]`),
+  challenges: text("challenges").array().default(sql`'{}'::text[]`),
+  recommendation: text("recommendation"),
+  isPromising: boolean("is_promising").notNull().default(false),
+  sponsorshipStatus: text("sponsorship_status").notNull().default("pending"),
+  adminNotes: text("admin_notes"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertConversationSummarySchema = createInsertSchema(conversationSummaries).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertActionLogSchema = createInsertSchema(actionLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertProjectReportSchema = createInsertSchema(projectReports).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type ConversationSummary = typeof conversationSummaries.$inferSelect;
+export type InsertConversationSummary = z.infer<typeof insertConversationSummarySchema>;
+export type ActionLog = typeof actionLogs.$inferSelect;
+export type InsertActionLog = z.infer<typeof insertActionLogSchema>;
+export type ProjectReport = typeof projectReports.$inferSelect;
+export type InsertProjectReport = z.infer<typeof insertProjectReportSchema>;
+
 export const insertVoiceSessionSchema = createInsertSchema(voiceSessions).omit({
   id: true,
   createdAt: true,
