@@ -31,7 +31,6 @@ import Memory from "@/pages/memory";
 import Analytics from "@/pages/analytics";
 import ProjectsPage from "@/pages/projects";
 import AgentPage from "@/pages/agent";
-import Changelog from "@/pages/changelog";
 
 function Router() {
   return (
@@ -49,7 +48,6 @@ function Router() {
       <Route path="/memory" component={Memory} />
       <Route path="/analytics" component={Analytics} />
       <Route path="/projects" component={ProjectsPage} />
-      <Route path="/changelog" component={Changelog} />
       <Route component={NotFound} />
     </Switch>
   );
