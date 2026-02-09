@@ -418,6 +418,7 @@ export default function AgentPage() {
   const webcamStreamRef = useRef<MediaStream | null>(null);
   const pendingVoiceRef = useRef<string | null>(null);
   const greetedRef = useRef(false);
+  const startedRef = useRef(false);
 
   const sendMessageRef = useRef<(() => void) | null>(null);
 
@@ -433,33 +434,37 @@ export default function AgentPage() {
     onVoiceInput: handleVoiceInput,
   });
 
-  const startEntitySystems = useCallback(async () => {
-    if (entityStarted) return;
-    setEntityStarted(true);
-    await entity.startCamera();
-    entity.startMic();
+  const entityRef = useRef(entity);
+  entityRef.current = entity;
+  const ttsEnabledRef = useRef(ttsEnabled);
+  ttsEnabledRef.current = ttsEnabled;
 
-    if (!greetedRef.current && ttsEnabled) {
+  const startEntitySystems = useCallback(async () => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    setEntityStarted(true);
+    await entityRef.current.startCamera();
+    entityRef.current.startMic();
+
+    if (!greetedRef.current && ttsEnabledRef.current) {
       greetedRef.current = true;
       setTimeout(() => {
         const lang = document.documentElement.dir === "rtl" ? "ar" : "en";
         if (lang === "ar") {
-          entity.speak("مرحبا، أنا ICE. كيانك الذكي. أنا أراك وأسمعك. تكلم وسأنفذ.", "ar-SA");
+          entityRef.current.speak("مرحبا، أنا ICE. كيانك الذكي. أنا أراك وأسمعك. تكلم وسأنفذ.", "ar-SA");
         } else {
-          entity.speak("Hello. I am ICE, your intelligent entity. I can see you and hear you. Speak, and I will execute.", "en-US");
+          entityRef.current.speak("Hello. I am ICE, your intelligent entity. I can see you and hear you. Speak, and I will execute.", "en-US");
         }
       }, 1000);
     }
-  }, [entityStarted, entity, ttsEnabled]);
+  }, []);
 
   useEffect(() => {
-    if (!entityStarted) {
-      const timer = setTimeout(() => {
-        startEntitySystems();
-      }, 1500);
-      return () => clearTimeout(timer);
-    }
-  }, [entityStarted, startEntitySystems]);
+    const timer = setTimeout(() => {
+      startEntitySystems();
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [startEntitySystems]);
 
   useEffect(() => {
     return () => {
@@ -467,9 +472,9 @@ export default function AgentPage() {
         webcamStreamRef.current.getTracks().forEach(t => t.stop());
         webcamStreamRef.current = null;
       }
-      entity.stopCamera();
-      entity.stopMic();
-      entity.stopSpeaking();
+      entityRef.current.stopCamera();
+      entityRef.current.stopMic();
+      entityRef.current.stopSpeaking();
     };
   }, []);
 
