@@ -65,8 +65,9 @@ const navItems = [
 export function AppSidebar() {
   const [location] = useLocation();
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { isAdmin } = useAuth();
+  const isRTL = i18n.language === "ar-SA" || document.documentElement.dir === "rtl";
 
   const { data: allIncidents } = useQuery<Incident[]>({
     queryKey: ["/api/incidents"],
@@ -89,7 +90,7 @@ export function AppSidebar() {
   });
 
   return (
-    <Sidebar>
+    <Sidebar side={isRTL ? "right" : "left"}>
       <SidebarHeader className="p-4 pb-6">
         <Link href="/">
           <div className="flex items-center gap-3 cursor-pointer" data-testid="link-home">
