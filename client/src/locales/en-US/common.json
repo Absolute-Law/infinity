@@ -19,6 +19,7 @@
     "analytics": "Analytics",
     "projects": "Projects",
     "showcase": "Showcase",
+    "admin": "User Management",
     "settings": "Settings",
     "agent": "ICE Agent"
   },
@@ -398,5 +399,43 @@
     "feature3Title": "Auto Model Selection",
     "feature3Desc": "ICE automatically picks the best AI model for each task — coding, vision, or general intelligence.",
     "allRights": "All rights reserved"
+  },
+  "admin": {
+    "title": "User Management",
+    "subtitle": "Approve or reject user registrations and manage access codes.",
+    "totalUsers": "Total Users",
+    "pendingCount": "Pending",
+    "approvedCount": "Approved",
+    "rejectedCount": "Rejected",
+    "pendingApprovals": "Pending Approvals",
+    "awaitingCodeEntry": "Awaiting Code Entry",
+    "allUsers": "All Users",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approved": "Approved",
+    "pending": "Pending",
+    "awaitingCode": "Code Sent",
+    "rejected": "Rejected",
+    "adminBadge": "Admin",
+    "logins": "Logins",
+    "approvedSuccess": "User approved! Code: {{code}}",
+    "rejectedSuccess": "User rejected",
+    "approveError": "Failed to approve user",
+    "rejectError": "Failed to reject user"
+  },
+  "approval": {
+    "pendingTitle": "Awaiting Approval",
+    "pendingMessage": "Hello {{name}}, your registration is being reviewed by the administrator. You will receive an access code once approved.",
+    "enterCodeTitle": "Enter Your Access Code",
+    "enterCodeMessage": "The administrator has approved your request. Enter the access code you received to activate your account.",
+    "rejectedTitle": "Access Denied",
+    "rejectedMessage": "Your registration request has been declined by the administrator.",
+    "codePlaceholder": "Enter 8-character code",
+    "verifyCode": "Verify Code",
+    "codeAccepted": "Code accepted! Welcome to ICE.",
+    "invalidCode": "Invalid code. Please try again.",
+    "error": "Error verifying code",
+    "waitingNote": "This page will update automatically once you are approved",
+    "logout": "Sign Out"
   }
 }

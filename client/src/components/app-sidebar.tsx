@@ -1,5 +1,6 @@
 import { useLocation, Link } from "wouter";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/hooks/use-auth";
 import {
   LayoutDashboard,
   ScrollText,
@@ -16,6 +17,7 @@ import {
   Users,
   FolderOpen,
   Trophy,
+  UserCog,
 } from "lucide-react";
 import {
   Sidebar,
@@ -57,6 +59,7 @@ export function AppSidebar() {
   const [location] = useLocation();
   const { toast } = useToast();
   const { t } = useTranslation();
+  const { isAdmin } = useAuth();
 
   const { data: allIncidents } = useQuery<Incident[]>({
     queryKey: ["/api/incidents"],
@@ -126,6 +129,16 @@ export function AppSidebar() {
                   </SidebarMenuItem>
                 );
               })}
+              {isAdmin && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={location === "/admin"}>
+                    <Link href="/admin" data-testid="link-nav-admin">
+                      <UserCog className="w-4 h-4" />
+                      <span>{t("nav.admin", "User Management")}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

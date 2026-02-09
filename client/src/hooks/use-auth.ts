@@ -58,6 +58,13 @@ export function useAuth() {
     queryFn: fetchUser,
     retry: false,
     staleTime: 1000 * 60 * 5,
+    refetchInterval: (query) => {
+      const u = query.state.data;
+      if (u && (u.status === "pending" || u.status === "approved_pending_code")) {
+        return 5000;
+      }
+      return false;
+    },
   });
 
   useEffect(() => {
@@ -78,6 +85,11 @@ export function useAuth() {
     user,
     isLoading,
     isAuthenticated: !!user,
+    isApproved: !!user && user.status === "approved",
+    isPending: !!user && (user.status === "pending" || user.status === "approved_pending_code"),
+    isRejected: !!user && user.status === "rejected",
+    isAdmin: !!user && !!user.isAdmin,
+    needsCode: !!user && user.status === "approved_pending_code",
     logout: logoutMutation.mutate,
     isLoggingOut: logoutMutation.isPending,
   };

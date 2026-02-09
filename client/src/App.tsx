@@ -17,6 +17,7 @@ import { setLocale } from "@/lib/i18n";
 import { usePWA } from "@/hooks/use-pwa";
 import { useAuth } from "@/hooks/use-auth";
 import LandingPage from "@/pages/landing";
+import PendingApproval from "@/pages/pending-approval";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import TaskDetail from "@/pages/task-detail";
@@ -32,6 +33,7 @@ import Analytics from "@/pages/analytics";
 import ProjectsPage from "@/pages/projects";
 import AgentPage from "@/pages/agent";
 import ShowcasePage from "@/pages/showcase";
+import AdminPage from "@/pages/admin";
 
 function Router() {
   return (
@@ -50,6 +52,7 @@ function Router() {
       <Route path="/analytics" component={Analytics} />
       <Route path="/projects" component={ProjectsPage} />
       <Route path="/showcase" component={ShowcasePage} />
+      <Route path="/admin" component={AdminPage} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -164,7 +167,7 @@ function AuthenticatedApp() {
 }
 
 function AppContent() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, isApproved, isPending, isRejected, needsCode } = useAuth();
 
   if (isLoading) {
     return (
@@ -179,6 +182,16 @@ function AppContent() {
 
   if (!user) {
     return <LandingPage />;
+  }
+
+  if (!isApproved) {
+    return (
+      <PendingApproval
+        status={user.status || "pending"}
+        needsCode={needsCode}
+        userName={user.firstName || user.email || "User"}
+      />
+    );
   }
 
   return <AuthenticatedApp />;

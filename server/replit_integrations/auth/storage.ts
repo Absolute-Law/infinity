@@ -1,6 +1,11 @@
 import { users, type User, type UpsertUser } from "@shared/models/auth";
 import { db } from "../../db";
 import { eq, sql, count, isNotNull } from "drizzle-orm";
+import crypto from "crypto";
+
+function generateApprovalCode(): string {
+  return crypto.randomBytes(4).toString("hex").toUpperCase();
+}
 
 export interface IAuthStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -8,6 +13,11 @@ export interface IAuthStorage {
   updateUserAnalytics(id: string, data: { locale?: string; timezone?: string; country?: string; city?: string }): Promise<void>;
   updateUserInterests(id: string, interests: string[]): Promise<void>;
   getAllUsers(): Promise<User[]>;
+  getPendingUsers(): Promise<User[]>;
+  approveUser(id: string): Promise<{ code: string }>;
+  rejectUser(id: string): Promise<void>;
+  verifyApprovalCode(userId: string, code: string): Promise<boolean>;
+  isUserApproved(id: string): Promise<boolean>;
   getUserStats(): Promise<{
     totalUsers: number;
     activeToday: number;
@@ -24,17 +34,36 @@ class AuthStorage implements IAuthStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
-    const [user] = await db
-      .insert(users)
-      .values(userData)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
-          ...userData,
+    const existing = await this.getUser(userData.id!);
+
+    if (existing) {
+      const [user] = await db
+        .update(users)
+        .set({
+          email: userData.email,
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          profileImageUrl: userData.profileImageUrl,
           loginCount: sql`COALESCE(${users.loginCount}, 0) + 1`,
           lastLoginAt: new Date(),
           updatedAt: new Date(),
-        },
+        })
+        .where(eq(users.id, userData.id!))
+        .returning();
+      return user;
+    }
+
+    const adminExists = await db.select().from(users).where(eq(users.isAdmin, true));
+    const hasAdmin = adminExists.length > 0;
+
+    const [user] = await db
+      .insert(users)
+      .values({
+        ...userData,
+        status: hasAdmin ? "pending" : "approved",
+        isAdmin: hasAdmin ? false : true,
+        loginCount: 1,
+        lastLoginAt: new Date(),
       })
       .returning();
     return user;
@@ -55,6 +84,47 @@ class AuthStorage implements IAuthStorage {
 
   async getAllUsers(): Promise<User[]> {
     return db.select().from(users).orderBy(users.createdAt);
+  }
+
+  async getPendingUsers(): Promise<User[]> {
+    return db.select().from(users).where(eq(users.status, "pending"));
+  }
+
+  async approveUser(id: string): Promise<{ code: string }> {
+    const code = generateApprovalCode();
+    await db.update(users).set({
+      status: "approved_pending_code",
+      approvalCode: code,
+      updatedAt: new Date(),
+    }).where(eq(users.id, id));
+    return { code };
+  }
+
+  async rejectUser(id: string): Promise<void> {
+    await db.update(users).set({
+      status: "rejected",
+      updatedAt: new Date(),
+    }).where(eq(users.id, id));
+  }
+
+  async verifyApprovalCode(userId: string, code: string): Promise<boolean> {
+    const user = await this.getUser(userId);
+    if (!user) return false;
+    if (user.status !== "approved_pending_code") return false;
+    if (user.approvalCode !== code.toUpperCase()) return false;
+
+    await db.update(users).set({
+      status: "approved",
+      approvalCode: null,
+      updatedAt: new Date(),
+    }).where(eq(users.id, userId));
+    return true;
+  }
+
+  async isUserApproved(id: string): Promise<boolean> {
+    const user = await this.getUser(id);
+    if (!user) return false;
+    return user.status === "approved";
   }
 
   async getUserStats() {

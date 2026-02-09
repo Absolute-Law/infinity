@@ -158,3 +158,20 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     return;
   }
 };
+
+export const isApproved: RequestHandler = async (req, res, next) => {
+  const user = req.user as any;
+  if (!user?.claims?.sub) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  try {
+    const dbUser = await authStorage.getUser(user.claims.sub);
+    if (!dbUser || dbUser.status !== "approved") {
+      return res.status(403).json({ message: "Account not approved" });
+    }
+    return next();
+  } catch {
+    return res.status(500).json({ message: "Error checking approval status" });
+  }
+};

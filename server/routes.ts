@@ -4,10 +4,20 @@ import { storage } from "./storage";
 import type { TaskStep, RiskLevel } from "@shared/schema";
 import { randomUUID, createHash, createHmac } from "crypto";
 import { registerChatRoutes } from "./replit_integrations/chat";
-import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import { setupAuth, registerAuthRoutes, isAuthenticated, isApproved } from "./replit_integrations/auth";
 
 const HMAC_SECRET = process.env.SESSION_SECRET || "ice-default-secret-change-me";
 const TOKEN_TTL_SECONDS = 300;
+
+const OPEN_ROUTES = [
+  "/api/login",
+  "/api/callback",
+  "/api/logout",
+  "/api/auth/user",
+  "/api/auth/analytics",
+  "/api/auth/verify-code",
+  "/api/showcase",
+];
 
 export async function registerRoutes(
   httpServer: Server,
@@ -16,6 +26,21 @@ export async function registerRoutes(
 
   await setupAuth(app);
   registerAuthRoutes(app);
+
+  app.use("/api", (req, res, next) => {
+    const path = req.path;
+    if (OPEN_ROUTES.some(r => path === r || req.originalUrl === r)) {
+      return next();
+    }
+    if (req.originalUrl.startsWith("/api/admin/")) {
+      return next();
+    }
+    isAuthenticated(req, res, (err?: any) => {
+      if (err) return next(err);
+      isApproved(req, res, next);
+    });
+  });
+
   registerChatRoutes(app);
 
   // === TASKS ===

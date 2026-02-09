@@ -98,15 +98,23 @@ client/src/components/ - StatusBadge, AppSidebar (with i18n labels + incident co
 - Full/Mini variants used in FAB, minimized pill, expanded header, and message bubbles
 - CSS keyframe animations in `client/src/index.css` (ice-breathe, ice-think, ice-process, etc.)
 
-## Authentication
+## Authentication & Admin Approval
 - **Provider**: Replit Auth (OpenID Connect) with Google, GitHub, email/password support
 - **Session**: express-session backed by connect-pg-simple (PostgreSQL sessions table)
 - **Auth files**: `server/replit_integrations/auth/` (replitAuth.ts, routes.ts, storage.ts, index.ts)
-- **Hook**: `client/src/hooks/use-auth.ts` — useAuth() returns { user, isLoading, isAuthenticated, logout }
-- **User model**: `shared/models/auth.ts` — users table (id, email, firstName, lastName, profileImageUrl)
-- **Flow**: Unauthenticated users see landing page → click Sign In → OIDC login → redirect back → authenticated app
+- **Hook**: `client/src/hooks/use-auth.ts` — useAuth() returns { user, isLoading, isAuthenticated, isApproved, isPending, isRejected, isAdmin, needsCode, logout }
+- **User model**: `shared/models/auth.ts` — users table (id, email, firstName, lastName, profileImageUrl, status, approvalCode, isAdmin)
+- **Approval Flow**: 
+  1. First user to register becomes admin (auto-approved)
+  2. Subsequent users start with status "pending" and see PendingApproval page
+  3. Admin approves → generates 8-char hex code, status becomes "approved_pending_code"
+  4. User enters code → status becomes "approved", gains full access
+  5. Admin can reject → status becomes "rejected", user sees Access Denied page
+- **Server-side enforcement**: Global middleware checks isAuthenticated + isApproved on all API routes except auth/login/showcase
+- **Admin panel**: /admin page (admin-only) for user management with approve/reject/code-display
+- **Auto-polling**: Pending users' page polls /api/auth/user every 5s to detect status changes
 - **Data isolation**: conversations.userId column, all chat API routes verify ownership before access
-- **Protected routes**: All /api/conversations/* routes require isAuthenticated middleware
+- **Protected routes**: All /api routes require isAuthenticated + isApproved middleware (except open routes)
 - **User menu**: Avatar + name + logout button in app header
 
 ## Landing Page Animation
