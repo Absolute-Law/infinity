@@ -268,7 +268,7 @@ export default function AgentPage() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const [selectedConversation, setSelectedConversation] = useState<number | null>(null);
-  const [selectedModel, setSelectedModel] = useState("deepseek/deepseek-chat-v3-0324");
+  const [selectedModel, setSelectedModel] = useState("auto");
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState("");
@@ -532,6 +532,12 @@ export default function AgentPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="auto" data-testid="select-model-auto">
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-3 h-3 text-primary" />
+                    <span>{t("agent.autoSelect", "Auto Select")}</span>
+                  </div>
+                </SelectItem>
                 {models?.map((m) => (
                   <SelectItem key={m.id} value={m.id}>
                     <div className="flex items-center gap-2">
@@ -543,13 +549,20 @@ export default function AgentPage() {
               </SelectContent>
             </Select>
           </div>
-          {currentModel && (
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <Badge variant="outline" className="text-[10px] font-mono" data-testid="badge-model-provider">{currentModel.provider}</Badge>
-              {currentModel.vision && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-vision">{t("agent.vision", "Vision")}</Badge>}
-              {currentModel.tools && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-tools">{t("agent.tools", "Tools")}</Badge>}
-            </div>
-          )}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {selectedModel === "auto" ? (
+              <Badge variant="outline" className="text-[10px] font-mono" data-testid="badge-model-provider">
+                <Zap className="w-2.5 h-2.5 text-primary mr-1" />
+                {t("agent.autoSelect", "Auto Select")}
+              </Badge>
+            ) : currentModel ? (
+              <>
+                <Badge variant="outline" className="text-[10px] font-mono" data-testid="badge-model-provider">{currentModel.provider}</Badge>
+                {currentModel.vision && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-vision">{t("agent.vision", "Vision")}</Badge>}
+                {currentModel.tools && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-tools">{t("agent.tools", "Tools")}</Badge>}
+              </>
+            ) : null}
+          </div>
         </div>
       </div>
 

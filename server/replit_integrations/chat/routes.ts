@@ -76,6 +76,50 @@ You have direct access to these tools — use them whenever they help answer a q
 
 const MAX_TOOL_ROUNDS = 8;
 
+function autoSelectModel(content: string, hasImage: boolean): string {
+  if (hasImage) {
+    return "qwen/qwen3-vl-32b-instruct";
+  }
+
+  const lowerContent = content.toLowerCase();
+
+  const codeKeywords = [
+    "code", "كود", "برمج", "script", "function", "class", "bug", "fix", "debug",
+    "refactor", "implement", "compile", "build", "deploy", "test", "api",
+    "endpoint", "database", "query", "sql", "html", "css", "javascript",
+    "typescript", "python", "react", "node", "express", "import", "export",
+    "error", "exception", "syntax", "variable", "loop", "array", "object",
+    "npm", "pip", "git", "commit", "push", "pull", "merge", "branch",
+    "dockerfile", "yaml", "json", "config", "server", "client", "frontend",
+    "backend", "fullstack", "algorithm", "data structure", "regex",
+    "اكتب كود", "أنشئ", "برمجة", "تطوير", "ملف", "مشروع", "خطأ", "إصلاح",
+    "write_file", "read_file", "execute_shell", "analyze_code", "search_files",
+  ];
+
+  const analysisKeywords = [
+    "analyze", "explain", "review", "audit", "inspect", "examine", "evaluate",
+    "understand", "architecture", "design", "pattern", "structure", "optimize",
+    "performance", "security", "vulnerability", "حلل", "اشرح", "راجع", "افحص",
+    "تحسين", "أداء", "أمان", "هيكل",
+  ];
+
+  const codeScore = codeKeywords.filter(k => lowerContent.includes(k)).length;
+  const analysisScore = analysisKeywords.filter(k => lowerContent.includes(k)).length;
+
+  if (codeScore >= 2) {
+    return "qwen/qwen3-coder-plus";
+  }
+  if (analysisScore >= 2) {
+    return "deepseek/deepseek-chat-v3-0324";
+  }
+
+  if (content.includes("```") || /\.(ts|js|py|go|rs|java|cpp|c|rb|php|sh|bash|sql|html|css)/.test(lowerContent)) {
+    return "qwen/qwen3-coder-plus";
+  }
+
+  return "deepseek/deepseek-chat-v3-0324";
+}
+
 export function registerChatRoutes(app: Express): void {
   app.get("/api/agent/models", (_req: Request, res: Response) => {
     res.json(AVAILABLE_MODELS);
@@ -131,11 +175,14 @@ export function registerChatRoutes(app: Express): void {
   app.post("/api/conversations/:id/messages", async (req: Request, res: Response) => {
     try {
       const conversationId = parseInt(req.params.id as string);
-      const { content, model = "deepseek/deepseek-chat-v3-0324", imageData } = req.body;
+      const { content, model: requestedModel, imageData } = req.body;
 
       if (!content || typeof content !== "string") {
         return res.status(400).json({ error: "Message content is required" });
       }
+
+      const isAutoMode = !requestedModel || requestedModel === "auto";
+      const model = isAutoMode ? autoSelectModel(content, !!imageData) : requestedModel;
 
       await chatStorage.createMessage(conversationId, "user", content, "text");
 
@@ -261,7 +308,7 @@ export function registerChatRoutes(app: Express): void {
         allToolResults
       );
 
-      res.write(`data: ${JSON.stringify({ type: "done", toolCalls: allToolCalls.length })}\n\n`);
+      res.write(`data: ${JSON.stringify({ type: "done", toolCalls: allToolCalls.length, model, autoSelected: isAutoMode })}\n\n`);
       res.end();
     } catch (error: any) {
       console.error("Agent error:", error);

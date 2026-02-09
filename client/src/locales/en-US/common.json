@@ -50,7 +50,9 @@
     "toolError": "Error",
     "noOutput": "(no output)",
     "stderr": "Stderr",
-    "executing": "Executing..."
+    "executing": "Executing...",
+    "autoSelect": "Auto Select",
+    "autoModelNote": "ICE automatically selects the best model for each task"
   },
   "dashboard": {
     "title": "Command Center",
@@ -304,6 +306,14 @@
     "low": "LOW",
     "medium": "MEDIUM",
     "high": "HIGH"
+  },
+  "widget": {
+    "title": "ICE Assistant",
+    "autoModel": "Auto Select",
+    "autoNote": "Auto model selection enabled",
+    "placeholder": "Ask ICE...",
+    "emptyMessage": "Ask ICE anything. Auto model selection is enabled.",
+    "newSession": "New Session"
   },
   "common": {
     "save": "Save",

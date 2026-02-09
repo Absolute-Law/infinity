@@ -50,7 +50,9 @@
     "toolError": "خطأ",
     "noOutput": "(لا مخرجات)",
     "stderr": "مخرجات الأخطاء",
-    "executing": "جارٍ التنفيذ..."
+    "executing": "جارٍ التنفيذ...",
+    "autoSelect": "اختيار تلقائي",
+    "autoModelNote": "ICE يختار النموذج الأنسب تلقائياً لكل مهمة"
   },
   "dashboard": {
     "title": "مركز القيادة",
@@ -304,6 +306,14 @@
     "low": "منخفض",
     "medium": "متوسط",
     "high": "عالي"
+  },
+  "widget": {
+    "title": "مساعد ICE",
+    "autoModel": "اختيار تلقائي",
+    "autoNote": "الاختيار التلقائي للنموذج مفعّل",
+    "placeholder": "اسأل ICE...",
+    "emptyMessage": "اسأل ICE أي شيء. الاختيار التلقائي للنموذج مفعّل.",
+    "newSession": "جلسة جديدة"
   },
   "common": {
     "save": "حفظ",
