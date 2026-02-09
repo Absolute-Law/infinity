@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import OpenAI from "openai";
 import { chatStorage } from "./storage";
 import { executeTool, TOOL_DEFINITIONS } from "./tools";
+import { isAuthenticated } from "../auth";
 
 const openrouter = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
@@ -125,9 +126,10 @@ export function registerChatRoutes(app: Express): void {
     res.json(AVAILABLE_MODELS);
   });
 
-  app.get("/api/conversations", async (_req: Request, res: Response) => {
+  app.get("/api/conversations", isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const convs = await chatStorage.getAllConversations();
+      const userId = (req as any).user?.claims?.sub;
+      const convs = await chatStorage.getAllConversations(userId);
       res.json(convs);
     } catch (error) {
       console.error("Error fetching conversations:", error);
@@ -135,11 +137,12 @@ export function registerChatRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/conversations/:id", async (req: Request, res: Response) => {
+  app.get("/api/conversations/:id", isAuthenticated, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id as string);
+      const userId = (req as any).user?.claims?.sub;
       const conversation = await chatStorage.getConversation(id);
-      if (!conversation) {
+      if (!conversation || (conversation.userId && conversation.userId !== userId)) {
         return res.status(404).json({ error: "Conversation not found" });
       }
       const msgList = await chatStorage.getMessagesByConversation(id);
@@ -150,10 +153,11 @@ export function registerChatRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/conversations", async (req: Request, res: Response) => {
+  app.post("/api/conversations", isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { title } = req.body;
-      const conversation = await chatStorage.createConversation(title || "New Chat");
+      const userId = (req as any).user?.claims?.sub;
+      const conversation = await chatStorage.createConversation(title || "New Chat", userId);
       res.status(201).json(conversation);
     } catch (error) {
       console.error("Error creating conversation:", error);
@@ -161,9 +165,14 @@ export function registerChatRoutes(app: Express): void {
     }
   });
 
-  app.delete("/api/conversations/:id", async (req: Request, res: Response) => {
+  app.delete("/api/conversations/:id", isAuthenticated, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id as string);
+      const userId = (req as any).user?.claims?.sub;
+      const conversation = await chatStorage.getConversation(id);
+      if (!conversation || (conversation.userId && conversation.userId !== userId)) {
+        return res.status(404).json({ error: "Conversation not found" });
+      }
       await chatStorage.deleteConversation(id);
       res.status(204).send();
     } catch (error) {
@@ -172,9 +181,14 @@ export function registerChatRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/conversations/:id/messages", async (req: Request, res: Response) => {
+  app.post("/api/conversations/:id/messages", isAuthenticated, async (req: Request, res: Response) => {
     try {
       const conversationId = parseInt(req.params.id as string);
+      const userId = (req as any).user?.claims?.sub;
+      const conv = await chatStorage.getConversation(conversationId);
+      if (!conv || (conv.userId && conv.userId !== userId)) {
+        return res.status(404).json({ error: "Conversation not found" });
+      }
       const { content, model: requestedModel, imageData } = req.body;
 
       if (!content || typeof content !== "string") {

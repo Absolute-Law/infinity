@@ -11,10 +11,12 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { FloatingWidget } from "@/components/floating-widget";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Languages, Download } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Languages, Download, LogOut, Loader2 } from "lucide-react";
 import { setLocale } from "@/lib/i18n";
 import { usePWA } from "@/hooks/use-pwa";
+import { useAuth } from "@/hooks/use-auth";
+import LandingPage from "@/pages/landing";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import TaskDetail from "@/pages/task-detail";
@@ -89,7 +91,36 @@ function InstallButton() {
   );
 }
 
-function App() {
+function UserMenu() {
+  const { user } = useAuth();
+  if (!user) return null;
+
+  const initials = [user.firstName?.[0], user.lastName?.[0]].filter(Boolean).join("").toUpperCase() || "U";
+
+  return (
+    <div className="flex items-center gap-2">
+      <Avatar className="w-7 h-7">
+        <AvatarImage src={user.profileImageUrl || undefined} alt={user.firstName || "User"} />
+        <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
+      </Avatar>
+      <span className="text-xs font-medium hidden sm:inline max-w-[100px] truncate" data-testid="text-user-name">
+        {user.firstName || user.email || "User"}
+      </span>
+      <Button
+        size="icon"
+        variant="ghost"
+        asChild
+        data-testid="button-logout"
+      >
+        <a href="/api/logout" title="Logout">
+          <LogOut className="w-3.5 h-3.5" />
+        </a>
+      </Button>
+    </div>
+  );
+}
+
+function AuthenticatedApp() {
   const [showFloatingWidget, setShowFloatingWidget] = useState(true);
   const style = {
     "--sidebar-width": "16rem",
@@ -97,32 +128,62 @@ function App() {
   };
 
   return (
+    <>
+      <SidebarProvider style={style as React.CSSProperties}>
+        <div className="flex h-screen w-full">
+          <AppSidebar />
+          <div className="flex flex-col flex-1 min-w-0">
+            <header className="flex items-center justify-between gap-2 px-3 py-2 border-b sticky top-0 z-50 bg-background/80 glass-effect">
+              <SidebarTrigger data-testid="button-sidebar-toggle" />
+              <div className="flex items-center gap-1">
+                <InstallButton />
+                <LanguageToggle />
+                <ThemeToggle />
+                <UserMenu />
+              </div>
+            </header>
+            <main className="flex-1 overflow-hidden">
+              <Router />
+            </main>
+          </div>
+        </div>
+      </SidebarProvider>
+      <FloatingWidget
+        visible={showFloatingWidget}
+        onClose={() => setShowFloatingWidget(false)}
+        onOpen={() => setShowFloatingWidget(true)}
+      />
+    </>
+  );
+}
+
+function AppContent() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <span className="text-sm text-muted-foreground">Loading...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LandingPage />;
+  }
+
+  return <AuthenticatedApp />;
+}
+
+function App() {
+  return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <SidebarProvider style={style as React.CSSProperties}>
-            <div className="flex h-screen w-full">
-              <AppSidebar />
-              <div className="flex flex-col flex-1 min-w-0">
-                <header className="flex items-center justify-between gap-2 px-3 py-2 border-b sticky top-0 z-50 bg-background/80 glass-effect">
-                  <SidebarTrigger data-testid="button-sidebar-toggle" />
-                  <div className="flex items-center gap-1">
-                    <InstallButton />
-                    <LanguageToggle />
-                    <ThemeToggle />
-                  </div>
-                </header>
-                <main className="flex-1 overflow-hidden">
-                  <Router />
-                </main>
-              </div>
-            </div>
-          </SidebarProvider>
-          <FloatingWidget
-            visible={showFloatingWidget}
-            onClose={() => setShowFloatingWidget(false)}
-            onOpen={() => setShowFloatingWidget(true)}
-          />
+          <AppContent />
           <Toaster />
         </TooltipProvider>
       </QueryClientProvider>

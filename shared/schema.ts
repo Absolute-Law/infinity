@@ -271,3 +271,4 @@ export type UpgradeStatus = "DRAFT" | "PLANNED" | "APPROVED" | "APPLIED" | "REJE
 export type MemoryType = "episodic" | "semantic" | "procedural" | "decision";
 
 export * from "./models/chat";
+export * from "./models/auth";

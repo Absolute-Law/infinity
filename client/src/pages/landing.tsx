@@ -1,0 +1,133 @@
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { WidgetAvatar } from "@/components/widget-avatar";
+import {
+  Terminal,
+  Shield,
+  Brain,
+  Zap,
+  Globe,
+  Lock,
+  ArrowRight,
+} from "lucide-react";
+import heroImage from "@assets/hero-ice.png";
+
+export default function LandingPage() {
+  const { t } = useTranslation();
+
+  return (
+    <div className="min-h-screen bg-background">
+      <nav className="fixed top-0 w-full z-50 border-b bg-background/80 glass-effect" data-testid="landing-nav">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-6 py-3">
+          <div className="flex items-center gap-3">
+            <WidgetAvatar state="idle" size={36} />
+            <div>
+              <span className="text-lg font-bold tracking-tight">ICE</span>
+              <span className="text-xs text-muted-foreground block leading-none">
+                {t("app.subtitle", "Intelligent Command Executor")}
+              </span>
+            </div>
+          </div>
+          <Button asChild data-testid="button-login">
+            <a href="/api/login">
+              {t("auth.login", "Sign In")}
+              <ArrowRight className="w-4 h-4" />
+            </a>
+          </Button>
+        </div>
+      </nav>
+
+      <section className="pt-24 pb-16 px-6" data-testid="landing-hero">
+        <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
+          <div className="space-y-6">
+            <h1 className="text-4xl lg:text-5xl font-serif font-bold leading-tight" data-testid="text-hero-title">
+              {t("landing.heroTitle", "Your Autonomous AI Command Center")}
+            </h1>
+            <p className="text-lg text-muted-foreground leading-relaxed max-w-lg">
+              {t("landing.heroDesc", "ICE is an intelligent execution system with full tool access. Give it commands in Arabic or English and watch it plan, execute, and verify — all with safety controls and audit trails.")}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button size="lg" asChild data-testid="button-get-started">
+                <a href="/api/login">
+                  {t("landing.getStarted", "Get Started")}
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-4 pt-2 text-sm text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-primary" />
+                {t("landing.secure", "Secure & Private")}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5 text-primary" />
+                {t("landing.bilingual", "Arabic & English")}
+              </span>
+            </div>
+          </div>
+
+          <div className="relative">
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10 rounded-xl" />
+            <img
+              src={heroImage}
+              alt="ICE Command Center"
+              className="rounded-xl shadow-2xl ring-1 ring-border transition-transform duration-500 hover:scale-[1.02] w-full"
+              data-testid="img-hero"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="py-16 px-6" data-testid="landing-features">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-2xl font-serif font-bold text-center mb-10">
+            {t("landing.featuresTitle", "Built for Power Users")}
+          </h2>
+          <div className="grid md:grid-cols-3 gap-6">
+            <Card className="p-6 space-y-3">
+              <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center">
+                <Terminal className="w-5 h-5 text-primary" />
+              </div>
+              <h3 className="font-semibold">
+                {t("landing.feature1Title", "7 Execution Tools")}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {t("landing.feature1Desc", "Shell commands, file operations, code analysis, search — ICE has direct system access with safety controls.")}
+              </p>
+            </Card>
+            <Card className="p-6 space-y-3">
+              <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center">
+                <Shield className="w-5 h-5 text-primary" />
+              </div>
+              <h3 className="font-semibold">
+                {t("landing.feature2Title", "Two-Phase Approval")}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {t("landing.feature2Desc", "Every action goes through plan review and execution approval with cryptographic signing and audit trails.")}
+              </p>
+            </Card>
+            <Card className="p-6 space-y-3">
+              <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center">
+                <Brain className="w-5 h-5 text-primary" />
+              </div>
+              <h3 className="font-semibold">
+                {t("landing.feature3Title", "Auto Model Selection")}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {t("landing.feature3Desc", "ICE automatically picks the best AI model for each task — coding, vision, or general intelligence.")}
+              </p>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t py-8 px-6">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
+          <span>ICE - Intelligent Command Executor</span>
+          <span>{t("landing.allRights", "All rights reserved")} {new Date().getFullYear()}</span>
+        </div>
+      </footer>
+    </div>
+  );
+}

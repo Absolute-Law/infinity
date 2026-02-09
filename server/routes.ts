@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import type { TaskStep, RiskLevel } from "@shared/schema";
 import { randomUUID, createHash, createHmac } from "crypto";
 import { registerChatRoutes } from "./replit_integrations/chat";
+import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 
 const HMAC_SECRET = process.env.SESSION_SECRET || "ice-default-secret-change-me";
 const TOKEN_TTL_SECONDS = 300;
@@ -13,6 +14,8 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
 
+  await setupAuth(app);
+  registerAuthRoutes(app);
   registerChatRoutes(app);
 
   // === TASKS ===
