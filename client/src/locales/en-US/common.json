@@ -1,7 +1,7 @@
 {
   "app": {
     "title": "ICE",
-    "subtitle": "Intelligent Command Executor",
+    "subtitle": "Infinite · Control · Everywhere",
     "mode": "MANUAL_ONLY mode",
     "modeDesc": "All actions require explicit two-phase approval"
   },
