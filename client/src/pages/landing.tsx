@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Languages } from "lucide-react";
+import { MiniAnimatedLogo } from "@/components/ice-entity-overlay";
 
 interface Pt { x: number; y: number; }
 interface Curve { s: Pt; c1: Pt; c2: Pt; e: Pt; }
@@ -371,6 +372,9 @@ export default function LandingPage() {
       <section className="relative z-10 flex flex-col min-h-screen px-6" data-testid="landing-hero">
         <div className="flex-1" />
         <div className="text-center pb-20 sm:pb-28 space-y-5">
+          <div className="flex justify-center mb-4" data-testid="landing-logo">
+            <MiniAnimatedLogo size={120} />
+          </div>
           <p className="text-xl sm:text-2xl font-bold tracking-[0.12em] uppercase" data-testid="text-hero-subtitle" style={{
             background: "linear-gradient(135deg, #78c8ff 0%, #a0d4ff 30%, #ffffff 50%, #a0d4ff 70%, #78c8ff 100%)",
             WebkitBackgroundClip: "text",

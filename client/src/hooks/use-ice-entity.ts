@@ -325,7 +325,6 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
 
   const speak = useCallback((text: string, lang?: string) => {
     if (!isTtsEnabled) return;
-    if (!("speechSynthesis" in window)) return;
 
     const cleaned = cleanTextForSpeech(text);
     if (!cleaned) return;
@@ -333,8 +332,50 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     stopSpeaking();
 
     const currentLang = lang || getLang();
-    const gender = voiceGender || getVoiceSettings().gender;
+    const userVoiceId = selectedVoiceId || getVoiceSettings().voiceId;
 
+    speakingRef.current = true;
+    setIsSpeaking(true);
+
+    const ttsLang = currentLang.startsWith("ar") ? "ar" : "en";
+    const voiceParam = userVoiceId ? `&voice=${encodeURIComponent(userVoiceId)}` : "";
+    const url = `/api/tts?text=${encodeURIComponent(cleaned)}&lang=${ttsLang}${voiceParam}`;
+    const audio = new Audio(url);
+    audioRef.current = audio;
+
+    audio.onplay = () => {
+      console.log("[ICE TTS] Server audio playing");
+      setIsSpeaking(true);
+    };
+    audio.onended = () => {
+      console.log("[ICE TTS] Server audio ended");
+      speakingRef.current = false;
+      setIsSpeaking(false);
+      audioRef.current = null;
+    };
+    audio.onerror = (e) => {
+      console.warn("[ICE TTS] Server audio error, trying browser fallback", e);
+      audioRef.current = null;
+      speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
+    };
+
+    audio.play().catch((err) => {
+      console.warn("[ICE TTS] Server audio play failed, trying browser fallback", err);
+      audioRef.current = null;
+      speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
+    });
+  }, [getLang, stopSpeaking, isTtsEnabled, selectedVoiceId]);
+
+  const speakViaBrowserRef = useRef((cleaned: string, currentLang: string, userVoiceId: string) => {});
+
+  speakViaBrowserRef.current = (cleaned: string, currentLang: string, userVoiceId: string) => {
+    if (!("speechSynthesis" in window)) {
+      speakingRef.current = false;
+      setIsSpeaking(false);
+      return;
+    }
+
+    const gender = voiceGender || getVoiceSettings().gender;
     const utterance = new SpeechSynthesisUtterance(cleaned);
     utterance.lang = currentLang;
     utterance.volume = 1.0;
@@ -342,16 +383,13 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     const voices = window.speechSynthesis.getVoices();
     const langPrefix = currentLang.split("-")[0];
     const isArabic = langPrefix === "ar";
-    const userVoiceId = selectedVoiceId || getVoiceSettings().voiceId;
 
-    if (userVoiceId) {
-      if (userVoiceId.includes("|")) {
-        const [vName, vLang] = userVoiceId.split("|");
-        const exact = voices.find((v) => v.name === vName && v.lang === vLang);
-        if (exact) {
-          utterance.voice = exact;
-          console.log(`[ICE TTS] Using browser voice: "${exact.name}" (${exact.lang})`);
-        }
+    if (userVoiceId && userVoiceId.includes("|")) {
+      const [vName, vLang] = userVoiceId.split("|");
+      const exact = voices.find((v) => v.name === vName && v.lang === vLang);
+      if (exact) {
+        utterance.voice = exact;
+        console.log(`[ICE TTS] Browser voice: "${exact.name}" (${exact.lang})`);
       }
     }
 
@@ -365,24 +403,18 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
         if (/wavenet|neural|natural|premium|enhanced|studio/i.test(name)) score += 100;
         if (/microsoft.*online.*natural|microsoft.*natural/i.test(name)) score += 90;
         if (/google/i.test(name)) score += 80;
-        if (/microsoft.*online/i.test(name)) score += 75;
         if (/microsoft/i.test(name)) score += 40;
-        if (/apple/i.test(name)) score += 50;
 
         if (isArabic) {
           if (vLang === "ar-sa") score += 150;
-          if (/saudi|سعود/i.test(name)) score += 140;
           if (/hala/i.test(name)) score += 200;
           if (/naayf|fahad|noura|maha|salma/i.test(name)) score += 130;
-          if (/majed|maged/i.test(name)) score += 90;
-          if (/laila|leila|amina|zayd|tarik/i.test(name)) score += 80;
         } else {
-          if (/samantha|karen|daniel|fiona|moira|tessa|alex/i.test(name)) score += 60;
-          if (/jenny|aria|guy|ryan|zira|david|mark|eva/i.test(name)) score += 65;
+          if (/samantha|karen|daniel|jenny|aria|guy|ryan/i.test(name)) score += 65;
         }
 
         if (gender === "female" && /female|woman/i.test(name)) score += 15;
-        if (gender === "male" && /male(?!.)|\\bman\\b/i.test(name)) score += 15;
+        if (gender === "male" && /male(?!.)/i.test(name)) score += 15;
         if (v.lang === currentLang) score += 30;
         if (!v.localService) score += 10;
         return score;
@@ -395,16 +427,10 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
 
       if (scored.length > 0) {
         utterance.voice = scored[0].voice;
-        console.log(
-          `[ICE TTS] Auto-selected: "${scored[0].voice.name}" (${scored[0].voice.lang}) score=${scored[0].score}`,
-          scored.slice(0, 5).map((s) => `${s.voice.name}: ${s.score}`)
-        );
       }
     }
 
-    const userVoiceIdForDef = userVoiceId || getVoiceSettings().voiceId;
-    const voiceDef = userVoiceIdForDef ? voiceDefsRef.current[userVoiceIdForDef] : undefined;
-
+    const voiceDef = userVoiceId ? voiceDefsRef.current[userVoiceId] : undefined;
     if (voiceDef) {
       utterance.pitch = voiceDef.pitch;
       utterance.rate = voiceDef.rate;
@@ -416,49 +442,12 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       utterance.pitch = gender === "male" ? 0.9 : (isPremium ? 1.0 : 1.05);
     }
 
-    speakingRef.current = true;
-
-    const speakViaServer = () => {
-      const ttsLang = currentLang.startsWith("ar") ? "ar" : "en";
-      const voiceParam = userVoiceId ? `&voice=${encodeURIComponent(userVoiceId)}` : "";
-      const url = `/api/tts?text=${encodeURIComponent(cleaned)}&lang=${ttsLang}${voiceParam}`;
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      audio.onplay = () => { setIsSpeaking(true); };
-      audio.onended = () => { speakingRef.current = false; setIsSpeaking(false); audioRef.current = null; };
-      audio.onerror = () => { speakingRef.current = false; setIsSpeaking(false); audioRef.current = null; };
-      audio.play().catch(() => { speakingRef.current = false; setIsSpeaking(false); });
-    };
-
-    const hasVoices = voices.length > 0 && utterance.voice;
-
-    if (!hasVoices) {
-      speakViaServer();
-      return;
-    }
-
-    let didStart = false;
-    utterance.onstart = () => { didStart = true; setIsSpeaking(true); };
+    utterance.onstart = () => { setIsSpeaking(true); };
     utterance.onend = () => { speakingRef.current = false; setIsSpeaking(false); };
-    utterance.onerror = (e) => {
-      if (!didStart) {
-        speakViaServer();
-      } else {
-        speakingRef.current = false;
-        setIsSpeaking(false);
-      }
-    };
+    utterance.onerror = () => { speakingRef.current = false; setIsSpeaking(false); };
 
-    setIsSpeaking(true);
     window.speechSynthesis.speak(utterance);
-
-    setTimeout(() => {
-      if (!didStart && speakingRef.current) {
-        try { window.speechSynthesis.cancel(); } catch {}
-        speakViaServer();
-      }
-    }, 1500);
-  }, [getLang, voiceGender, stopSpeaking, isTtsEnabled, selectedVoiceId]);
+  };
 
   const requestPermissions = useCallback(async () => {
     try {

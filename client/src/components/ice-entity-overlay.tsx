@@ -56,33 +56,34 @@ function getMiniLogo(cx: number, cy: number, sc: number): Curve[] {
 }
 
 function getMiniICE(cx: number, cy: number, sc: number): Curve[] {
-  const u = sc * 0.42, H = sc * 0.65, y = cy;
+  const u = sc * 0.32, H = sc * 0.55, y = cy;
   const st = (a: Pt, b: Pt): Curve => ({
     s: a, e: b,
     c1: mp(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
     c2: mp(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
   });
-  const bx = cx - u * 3.6, iX = cx - u * 1.7, cX = cx + u * 0.1;
-  const eX = cx + u * 2.0, sX = cx + u * 3.3, gx = cx + u * 4.1;
+  const iX = cx - u * 2.5;
+  const cX = cx;
+  const eX = cx + u * 2.5;
   return [
-    st(mp(bx + u * 0.65, y - H), mp(bx, y)),
-    st(mp(bx, y), mp(bx + u * 0.65, y + H)),
     st(mp(iX, y - H), mp(iX, y + H)),
-    st(mp(iX - u * 0.25, y - H), mp(iX + u * 0.25, y - H)),
-    { s: mp(cX + u * 0.55, y - H), c1: mp(cX - u * 0.15, y - H * 1.05), c2: mp(cX - u * 0.55, y - H * 0.45), e: mp(cX - u * 0.55, y) },
-    { s: mp(cX - u * 0.55, y), c1: mp(cX - u * 0.55, y + H * 0.45), c2: mp(cX - u * 0.15, y + H * 1.05), e: mp(cX + u * 0.55, y + H) },
-    st(mp(eX - u * 0.25, y - H), mp(eX - u * 0.25, y + H)),
-    st(mp(eX - u * 0.25, y - H), mp(eX + u * 0.5, y - H)),
-    st(mp(eX - u * 0.25, y), mp(eX + u * 0.35, y)),
-    st(mp(eX - u * 0.25, y + H), mp(eX + u * 0.5, y + H)),
-    st(mp(sX + u * 0.2, y - H), mp(sX - u * 0.2, y + H)),
-    st(mp(gx - u * 0.65, y - H), mp(gx, y)),
-    st(mp(gx, y), mp(gx - u * 0.65, y + H)),
-    { s: mp(bx - u * 0.15, y - H * 1.2), c1: mp(cx - u, y - H * 1.35), c2: mp(cx + u, y - H * 1.35), e: mp(gx + u * 0.15, y - H * 1.2) },
-    { s: mp(bx - u * 0.15, y + H * 1.2), c1: mp(cx - u, y + H * 1.35), c2: mp(cx + u, y + H * 1.35), e: mp(gx + u * 0.15, y + H * 1.2) },
-    st(mp(bx - u * 0.3, y - H * 0.6), mp(bx - u * 0.3, y + H * 0.6)),
-    st(mp(gx + u * 0.3, y - H * 0.6), mp(gx + u * 0.3, y + H * 0.6)),
-    st(mp(gx + u * 0.45, y - H * 0.5), mp(gx + u * 0.45, y + H * 0.5)),
+    st(mp(iX - u * 0.4, y - H), mp(iX + u * 0.4, y - H)),
+    st(mp(iX - u * 0.4, y + H), mp(iX + u * 0.4, y + H)),
+    { s: mp(cX + u * 0.7, y - H), c1: mp(cX - u * 0.2, y - H * 1.1), c2: mp(cX - u * 0.7, y - H * 0.4), e: mp(cX - u * 0.7, y) },
+    { s: mp(cX - u * 0.7, y), c1: mp(cX - u * 0.7, y + H * 0.4), c2: mp(cX - u * 0.2, y + H * 1.1), e: mp(cX + u * 0.7, y + H) },
+    st(mp(eX - u * 0.5, y - H), mp(eX - u * 0.5, y + H)),
+    st(mp(eX - u * 0.5, y - H), mp(eX + u * 0.5, y - H)),
+    st(mp(eX - u * 0.5, y), mp(eX + u * 0.35, y)),
+    st(mp(eX - u * 0.5, y + H), mp(eX + u * 0.5, y + H)),
+    { s: mp(cx - u * 3.5, y - H * 1.15), c1: mp(cx - u * 1.5, y - H * 1.3), c2: mp(cx + u * 1.5, y - H * 1.3), e: mp(cx + u * 3.5, y - H * 1.15) },
+    { s: mp(cx - u * 3.5, y + H * 1.15), c1: mp(cx - u * 1.5, y + H * 1.3), c2: mp(cx + u * 1.5, y + H * 1.3), e: mp(cx + u * 3.5, y + H * 1.15) },
+    st(mp(cx - u * 3.7, y - H * 0.6), mp(cx - u * 3.7, y + H * 0.6)),
+    st(mp(cx + u * 3.7, y - H * 0.6), mp(cx + u * 3.7, y + H * 0.6)),
+    st(mp(iX - u * 0.3, y - H * 0.3), mp(iX + u * 0.3, y - H * 0.3)),
+    st(mp(cX - u * 0.3, y - H * 0.6), mp(cX + u * 0.3, y + H * 0.6)),
+    st(mp(eX - u * 0.2, y - H * 0.3), mp(eX + u * 0.2, y - H * 0.3)),
+    st(mp(cx - u * 3.2, y - H * 0.9), mp(cx - u * 3.2, y + H * 0.9)),
+    st(mp(cx + u * 3.2, y - H * 0.9), mp(cx + u * 3.2, y + H * 0.9)),
   ];
 }
 
