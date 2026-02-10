@@ -18,49 +18,49 @@ interface VoiceDef {
 }
 
 const ARABIC_VOICES: VoiceDef[] = [
-  { id: "ar-female-1", name: "ليلى", gender: "female", pitch: 1.15, rate: 0.95, style: "warm" },
-  { id: "ar-female-2", name: "فاطمة", gender: "female", pitch: 1.05, rate: 1.0, style: "calm" },
-  { id: "ar-female-3", name: "نورة", gender: "female", pitch: 1.25, rate: 1.05, style: "bright" },
-  { id: "ar-female-4", name: "سارة", gender: "female", pitch: 1.0, rate: 0.9, style: "gentle" },
-  { id: "ar-female-5", name: "مريم", gender: "female", pitch: 1.1, rate: 1.0, style: "clear" },
-  { id: "ar-female-6", name: "هند", gender: "female", pitch: 0.95, rate: 1.05, style: "confident" },
-  { id: "ar-female-7", name: "أمل", gender: "female", pitch: 1.2, rate: 0.95, style: "cheerful" },
-  { id: "ar-female-8", name: "دانة", gender: "female", pitch: 1.08, rate: 1.1, style: "energetic" },
-  { id: "ar-female-9", name: "ريم", gender: "female", pitch: 1.12, rate: 0.88, style: "soft" },
-  { id: "ar-female-10", name: "جوري", gender: "female", pitch: 1.18, rate: 1.02, style: "friendly" },
-  { id: "ar-female-11", name: "لمى", gender: "female", pitch: 1.03, rate: 0.92, style: "elegant" },
-  { id: "ar-female-12", name: "عائشة", gender: "female", pitch: 1.22, rate: 0.98, style: "expressive" },
-  { id: "ar-male-1", name: "أحمد", gender: "male", pitch: 0.85, rate: 1.0, style: "professional" },
-  { id: "ar-male-2", name: "محمد", gender: "male", pitch: 0.75, rate: 0.95, style: "deep" },
-  { id: "ar-male-3", name: "خالد", gender: "male", pitch: 0.9, rate: 1.05, style: "strong" },
-  { id: "ar-male-4", name: "عبدالله", gender: "male", pitch: 0.8, rate: 0.9, style: "calm" },
-  { id: "ar-male-5", name: "سلطان", gender: "male", pitch: 0.7, rate: 1.0, style: "authoritative" },
-  { id: "ar-male-6", name: "فهد", gender: "male", pitch: 0.88, rate: 1.08, style: "energetic" },
-  { id: "ar-male-7", name: "سعود", gender: "male", pitch: 0.78, rate: 0.92, style: "warm" },
-  { id: "ar-male-8", name: "تركي", gender: "male", pitch: 0.92, rate: 1.0, style: "clear" },
-  { id: "ar-male-9", name: "عمر", gender: "male", pitch: 0.82, rate: 1.05, style: "confident" },
-  { id: "ar-male-10", name: "ياسر", gender: "male", pitch: 0.95, rate: 0.95, style: "friendly" },
-  { id: "ar-male-11", name: "ناصر", gender: "male", pitch: 0.72, rate: 0.88, style: "deep" },
-  { id: "ar-male-12", name: "بندر", gender: "male", pitch: 0.88, rate: 1.02, style: "natural" },
+  { id: "ar-female-1", name: "ليلى", gender: "female", pitch: 1.15, rate: 1.12, style: "warm" },
+  { id: "ar-female-2", name: "فاطمة", gender: "female", pitch: 1.05, rate: 1.15, style: "calm" },
+  { id: "ar-female-3", name: "نورة", gender: "female", pitch: 1.25, rate: 1.2, style: "bright" },
+  { id: "ar-female-4", name: "سارة", gender: "female", pitch: 1.0, rate: 1.08, style: "gentle" },
+  { id: "ar-female-5", name: "مريم", gender: "female", pitch: 1.1, rate: 1.15, style: "clear" },
+  { id: "ar-female-6", name: "هند", gender: "female", pitch: 0.95, rate: 1.2, style: "confident" },
+  { id: "ar-female-7", name: "أمل", gender: "female", pitch: 1.2, rate: 1.12, style: "cheerful" },
+  { id: "ar-female-8", name: "دانة", gender: "female", pitch: 1.08, rate: 1.25, style: "energetic" },
+  { id: "ar-female-9", name: "ريم", gender: "female", pitch: 1.12, rate: 1.05, style: "soft" },
+  { id: "ar-female-10", name: "جوري", gender: "female", pitch: 1.18, rate: 1.18, style: "friendly" },
+  { id: "ar-female-11", name: "لمى", gender: "female", pitch: 1.03, rate: 1.08, style: "elegant" },
+  { id: "ar-female-12", name: "عائشة", gender: "female", pitch: 1.22, rate: 1.15, style: "expressive" },
+  { id: "ar-male-1", name: "أحمد", gender: "male", pitch: 0.85, rate: 1.15, style: "professional" },
+  { id: "ar-male-2", name: "محمد", gender: "male", pitch: 0.75, rate: 1.1, style: "deep" },
+  { id: "ar-male-3", name: "خالد", gender: "male", pitch: 0.9, rate: 1.2, style: "strong" },
+  { id: "ar-male-4", name: "عبدالله", gender: "male", pitch: 0.8, rate: 1.08, style: "calm" },
+  { id: "ar-male-5", name: "سلطان", gender: "male", pitch: 0.7, rate: 1.15, style: "authoritative" },
+  { id: "ar-male-6", name: "فهد", gender: "male", pitch: 0.88, rate: 1.22, style: "energetic" },
+  { id: "ar-male-7", name: "سعود", gender: "male", pitch: 0.78, rate: 1.1, style: "warm" },
+  { id: "ar-male-8", name: "تركي", gender: "male", pitch: 0.92, rate: 1.15, style: "clear" },
+  { id: "ar-male-9", name: "عمر", gender: "male", pitch: 0.82, rate: 1.2, style: "confident" },
+  { id: "ar-male-10", name: "ياسر", gender: "male", pitch: 0.95, rate: 1.12, style: "friendly" },
+  { id: "ar-male-11", name: "ناصر", gender: "male", pitch: 0.72, rate: 1.05, style: "deep" },
+  { id: "ar-male-12", name: "بندر", gender: "male", pitch: 0.88, rate: 1.18, style: "natural" },
 ];
 
 const ENGLISH_VOICES: VoiceDef[] = [
-  { id: "en-female-1", name: "Sarah", gender: "female", pitch: 1.1, rate: 1.0, style: "warm" },
-  { id: "en-female-2", name: "Emily", gender: "female", pitch: 1.2, rate: 0.95, style: "gentle" },
-  { id: "en-female-3", name: "Jessica", gender: "female", pitch: 1.0, rate: 1.05, style: "clear" },
-  { id: "en-female-4", name: "Olivia", gender: "female", pitch: 1.15, rate: 0.92, style: "elegant" },
-  { id: "en-female-5", name: "Sophia", gender: "female", pitch: 1.25, rate: 1.0, style: "bright" },
-  { id: "en-female-6", name: "Emma", gender: "female", pitch: 1.05, rate: 1.08, style: "energetic" },
-  { id: "en-female-7", name: "Isabella", gender: "female", pitch: 1.18, rate: 0.88, style: "soft" },
-  { id: "en-female-8", name: "Ava", gender: "female", pitch: 1.08, rate: 1.02, style: "friendly" },
-  { id: "en-male-1", name: "James", gender: "male", pitch: 0.85, rate: 1.0, style: "professional" },
-  { id: "en-male-2", name: "David", gender: "male", pitch: 0.75, rate: 0.95, style: "deep" },
-  { id: "en-male-3", name: "Michael", gender: "male", pitch: 0.9, rate: 1.05, style: "confident" },
-  { id: "en-male-4", name: "William", gender: "male", pitch: 0.8, rate: 0.9, style: "calm" },
-  { id: "en-male-5", name: "Alexander", gender: "male", pitch: 0.7, rate: 1.0, style: "authoritative" },
-  { id: "en-male-6", name: "Daniel", gender: "male", pitch: 0.92, rate: 1.08, style: "energetic" },
-  { id: "en-male-7", name: "Benjamin", gender: "male", pitch: 0.82, rate: 0.92, style: "warm" },
-  { id: "en-male-8", name: "Lucas", gender: "male", pitch: 0.88, rate: 1.02, style: "natural" },
+  { id: "en-female-1", name: "Sarah", gender: "female", pitch: 1.1, rate: 1.15, style: "warm" },
+  { id: "en-female-2", name: "Emily", gender: "female", pitch: 1.2, rate: 1.1, style: "gentle" },
+  { id: "en-female-3", name: "Jessica", gender: "female", pitch: 1.0, rate: 1.2, style: "clear" },
+  { id: "en-female-4", name: "Olivia", gender: "female", pitch: 1.15, rate: 1.08, style: "elegant" },
+  { id: "en-female-5", name: "Sophia", gender: "female", pitch: 1.25, rate: 1.15, style: "bright" },
+  { id: "en-female-6", name: "Emma", gender: "female", pitch: 1.05, rate: 1.22, style: "energetic" },
+  { id: "en-female-7", name: "Isabella", gender: "female", pitch: 1.18, rate: 1.05, style: "soft" },
+  { id: "en-female-8", name: "Ava", gender: "female", pitch: 1.08, rate: 1.18, style: "friendly" },
+  { id: "en-male-1", name: "James", gender: "male", pitch: 0.85, rate: 1.15, style: "professional" },
+  { id: "en-male-2", name: "David", gender: "male", pitch: 0.75, rate: 1.1, style: "deep" },
+  { id: "en-male-3", name: "Michael", gender: "male", pitch: 0.9, rate: 1.2, style: "confident" },
+  { id: "en-male-4", name: "William", gender: "male", pitch: 0.8, rate: 1.08, style: "calm" },
+  { id: "en-male-5", name: "Alexander", gender: "male", pitch: 0.7, rate: 1.15, style: "authoritative" },
+  { id: "en-male-6", name: "Daniel", gender: "male", pitch: 0.92, rate: 1.22, style: "energetic" },
+  { id: "en-male-7", name: "Benjamin", gender: "male", pitch: 0.82, rate: 1.1, style: "warm" },
+  { id: "en-male-8", name: "Lucas", gender: "male", pitch: 0.88, rate: 1.18, style: "natural" },
 ];
 
 const ALL_VOICES: Record<string, VoiceDef[]> = {
@@ -1123,7 +1123,7 @@ export function registerChatRoutes(app: Express): void {
       const voiceDef = voiceId ? findVoiceDef(voiceId) : undefined;
       const ttsLang = lang.startsWith("ar") ? "ar" : "en";
 
-      const speed = voiceDef ? voiceDef.rate : 1.0;
+      const speed = voiceDef ? voiceDef.rate : 1.15;
       const ttSpeed = Math.max(0.5, Math.min(speed, 1.5));
 
       const maxChunkLen = 200;

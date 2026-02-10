@@ -438,7 +438,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       const selectedName = utterance.voice?.name?.toLowerCase() || "";
       const isPremium = /wavenet|neural|natural|premium|enhanced|studio|google|hala|samantha|daniel|karen/i.test(selectedName);
       const isSaudi = /hala|saudi|ar-sa/i.test(selectedName + utterance.voice?.lang);
-      utterance.rate = isSaudi ? 1.05 : (isPremium ? 1.05 : 1.1);
+      utterance.rate = isSaudi ? 1.2 : (isPremium ? 1.2 : 1.25);
       utterance.pitch = gender === "male" ? 0.9 : (isPremium ? 1.0 : 1.05);
     }
 
