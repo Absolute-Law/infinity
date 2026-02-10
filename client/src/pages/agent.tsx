@@ -778,9 +778,9 @@ export default function AgentPage() {
                   const metaModels = models?.filter(m => m.provider === "Meta") || [];
                   const otherModels = models?.filter(m => m.provider !== "NVIDIA" && m.provider !== "Google" && m.provider !== "Meta") || [];
                   const partnerGroups = [
-                    { name: "NVIDIA", color: "text-green-500", borderColor: "border-green-500/30", dotColor: "bg-green-500", models: nvidiaModels },
-                    { name: "Google", color: "text-blue-400", borderColor: "border-blue-400/30", dotColor: "bg-blue-400", models: googleModels },
-                    { name: "Meta", color: "text-indigo-400", borderColor: "border-indigo-400/30", dotColor: "bg-indigo-400", models: metaModels },
+                    { name: t("agent.nvidiaModels", "NVIDIA models"), color: "text-green-500", borderColor: "border-green-500/30", dotColor: "bg-green-500", models: nvidiaModels },
+                    { name: t("agent.googleModels", "Google models"), color: "text-blue-400", borderColor: "border-blue-400/30", dotColor: "bg-blue-400", models: googleModels },
+                    { name: t("agent.metaModels", "Meta models"), color: "text-indigo-400", borderColor: "border-indigo-400/30", dotColor: "bg-indigo-400", models: metaModels },
                   ];
                   return (
                     <>
@@ -877,53 +877,21 @@ export default function AgentPage() {
 
       <div className="flex-1 flex flex-col min-h-0" data-testid="agent-page">
         {!selectedConversation ? (
-          <div className="flex-1 flex items-center justify-center bg-background">
-            <div className="text-center space-y-8 max-w-lg px-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-center gap-3 text-lg font-semibold tracking-wide" data-testid="text-ice-acronym">
-                  <span className="text-primary">{t("agent.iceI", "Infinite")}</span>
-                  <span className="text-muted-foreground/40">·</span>
-                  <span className="text-primary">{t("agent.iceC", "Control")}</span>
-                  <span className="text-muted-foreground/40">·</span>
-                  <span className="text-primary">{t("agent.iceE", "Everywhere")}</span>
+          <div className="flex-1 flex flex-col bg-background">
+            <div className="flex-1 flex items-center justify-center">
+              <div className="text-center space-y-6 max-w-md px-6">
+                <div className="space-y-3">
+                  <div className="w-14 h-14 mx-auto rounded-xl bg-primary/10 flex items-center justify-center" data-testid="icon-ice-logo">
+                    <Sparkles className="w-7 h-7 text-primary" />
+                  </div>
+                  <h1 className="text-xl font-semibold text-foreground" data-testid="text-ice-title">
+                    {t("agent.welcomeTitle", "What can I help you with?")}
+                  </h1>
+                  <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto">
+                    {t("agent.welcomeSubtitle", "I can build projects, write code, analyze data, search the web, and much more.")}
+                  </p>
                 </div>
-                <p className="text-muted-foreground text-xs leading-relaxed max-w-sm mx-auto">
-                  {t("agent.iceTagline", "Does everything, anytime, anywhere — 28 tools, 20 AI models, zero limits")}
-                </p>
-              </div>
-              <div className="flex flex-wrap justify-center gap-2">
-                {[
-                  { icon: Terminal, label: t("agent.capShell", "Shell"), color: "text-emerald-400" },
-                  { icon: FileCode, label: t("agent.capCode", "Code"), color: "text-blue-400" },
-                  { icon: FolderOpen, label: t("agent.capFiles", "Files"), color: "text-amber-400" },
-                  { icon: Search, label: t("agent.capSearch", "Search"), color: "text-purple-400" },
-                  { icon: BarChart3, label: t("agent.capAnalysis", "Analysis"), color: "text-pink-400" },
-                  { icon: Eye, label: t("agent.capVision", "Vision"), color: "text-cyan-400" },
-                ].map(({ icon: I, label, color }) => (
-                  <Badge key={label} variant="outline" className="text-xs gap-1.5 py-1.5 px-3" data-testid={`badge-cap-${label.toLowerCase()}`}>
-                    <I className={`w-3.5 h-3.5 ${color}`} /> {label}
-                  </Badge>
-                ))}
-              </div>
-              <div className="flex flex-col items-center gap-1.5" data-testid="text-partnerships">
-                <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-nvidia-partnership">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500" />
-                  {t("agent.nvidiaPartnership", "Powered by NVIDIA Nemotron — free AI models for reasoning, vision & agents")}
-                </div>
-                <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-google-partnership">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-400" />
-                  {t("agent.googlePartnership", "Powered by Google Gemma — multilingual AI, TTS & translation (140+ languages)")}
-                </div>
-                <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-meta-partnership">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-indigo-400" />
-                  {t("agent.metaPartnership", "Powered by Meta Llama — open-source AI for coding, agents & multilingual tasks")}
-                </div>
-                <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground/70" data-testid="text-services-partnership">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-muted-foreground/50" />
-                  {t("agent.servicesPartnership", "Wikipedia + DuckDuckGo + Open-Meteo — free knowledge, search & weather")}
-                </div>
-              </div>
-              <div className="flex flex-col items-center gap-3">
+
                 <Button
                   size="lg"
                   onClick={async () => {
@@ -934,15 +902,30 @@ export default function AgentPage() {
                   className="gap-2 px-8"
                   data-testid="button-start-conversation"
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <Plus className="w-4 h-4" />
                   {t("agent.newChat", "New Conversation")}
                 </Button>
-                {!entityStarted && (
-                  <p className="text-[11px] text-muted-foreground/60">
-                    {t("entity.willActivate", "Camera, mic & voice will activate automatically")}
-                  </p>
-                )}
+
+                <div className="flex items-center justify-center gap-4 pt-2" data-testid="text-partnerships">
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60" data-testid="text-nvidia-partnership">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500" />
+                    {t("agent.nvidiaModels", "NVIDIA models")}
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60" data-testid="text-google-partnership">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-400" />
+                    {t("agent.googleModels", "Google models")}
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60" data-testid="text-meta-partnership">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                    {t("agent.metaModels", "Meta models")}
+                  </div>
+                </div>
               </div>
+            </div>
+            <div className="px-6 py-3 border-t border-border flex items-center justify-center">
+              <p className="text-[11px] text-muted-foreground/50" data-testid="text-stats-footer">
+                {t("agent.statsFooter", "28 tools · 21 AI models · unlimited usage")}
+              </p>
             </div>
           </div>
         ) : (

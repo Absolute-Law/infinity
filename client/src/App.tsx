@@ -144,7 +144,7 @@ function AuthenticatedApp() {
       <div className="flex w-full" style={{ height: "100dvh" }}>
         <AppSidebar />
         <div className="flex flex-col flex-1 min-w-0">
-          <header className="flex items-center justify-between gap-2 px-3 py-2 border-b sticky top-0 z-50 bg-background/80 glass-effect">
+          <header className="flex items-center justify-between gap-2 px-3 py-1.5 border-b sticky top-0 z-50 bg-background">
             <SidebarTrigger data-testid="button-sidebar-toggle" />
             <div className="flex items-center gap-1">
               <InstallButton />

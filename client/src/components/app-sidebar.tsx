@@ -2,26 +2,16 @@ import { useLocation, Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
 import {
+  Sparkles,
+  FolderOpen,
   LayoutDashboard,
   ScrollText,
   ShieldCheck,
+  AlertTriangle,
+  Settings,
+  UserCog,
   Zap,
   OctagonX,
-  AlertTriangle,
-  Mic,
-  Settings,
-  Shield,
-  ArrowUpCircle,
-  Brain,
-  Sparkles,
-  Users,
-  FolderOpen,
-  Trophy,
-  UserCog,
-  BarChart3,
-  Clock,
-  Puzzle,
-  Share2,
 } from "lucide-react";
 import {
   Sidebar,
@@ -43,23 +33,16 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import type { Incident } from "@shared/schema";
 
-const navItems = [
+const mainNavItems = [
   { titleKey: "nav.agent", url: "/", icon: Sparkles },
   { titleKey: "nav.projects", url: "/projects", icon: FolderOpen },
-  { titleKey: "nav.showcase", url: "/showcase", icon: Trophy },
+];
+
+const opsNavItems = [
   { titleKey: "nav.commandCenter", url: "/dashboard", icon: LayoutDashboard },
   { titleKey: "nav.auditLogs", url: "/audit", icon: ScrollText },
   { titleKey: "nav.policies", url: "/policies", icon: ShieldCheck },
   { titleKey: "nav.incidents", url: "/incidents", icon: AlertTriangle },
-  { titleKey: "nav.voiceConsole", url: "/voice", icon: Mic },
-  { titleKey: "nav.authority", url: "/authority", icon: Shield },
-  { titleKey: "nav.upgrades", url: "/upgrades", icon: ArrowUpCircle },
-  { titleKey: "nav.memory", url: "/memory", icon: Brain },
-  { titleKey: "nav.analytics", url: "/analytics", icon: Users },
-  { titleKey: "nav.aiDashboard", url: "/ai-dashboard", icon: BarChart3 },
-  { titleKey: "nav.scheduledTasks", url: "/scheduled-tasks", icon: Clock },
-  { titleKey: "nav.plugins", url: "/plugins", icon: Puzzle },
-  { titleKey: "nav.settings", url: "/settings", icon: Settings },
 ];
 
 export function AppSidebar() {
@@ -89,19 +72,36 @@ export function AppSidebar() {
     },
   });
 
+  const renderNavItem = (item: { titleKey: string; url: string; icon: any }) => {
+    const isActive = location === item.url || (item.url !== "/" && location.startsWith(item.url));
+    const title = t(item.titleKey);
+    return (
+      <SidebarMenuItem key={item.titleKey}>
+        <SidebarMenuButton asChild isActive={isActive}>
+          <Link href={item.url} data-testid={`link-nav-${item.url.replace("/", "") || "agent"}`}>
+            <item.icon className="w-4 h-4" />
+            <span>{title}</span>
+            {item.titleKey === "nav.incidents" && incidentCount > 0 && (
+              <Badge variant="destructive" className="ml-auto text-[10px]">
+                {incidentCount}
+              </Badge>
+            )}
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  };
+
   return (
     <Sidebar side={isRTL ? "right" : "left"}>
-      <SidebarHeader className="p-4 pb-6">
+      <SidebarHeader className="p-4 pb-4">
         <Link href="/">
           <div className="flex items-center gap-3 cursor-pointer" data-testid="link-home">
-            <div className="relative">
-              <div className="flex items-center justify-center w-9 h-9 rounded-md bg-primary">
-                <Zap className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-sidebar" />
+            <div className="flex items-center justify-center w-8 h-8 rounded-md bg-primary">
+              <Zap className="w-4 h-4 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-sm font-bold tracking-wider font-mono text-sidebar-foreground">{t("app.title")}</h1>
+              <h1 className="text-sm font-semibold text-sidebar-foreground">{t("app.title")}</h1>
               <p className="text-[10px] text-sidebar-foreground/50 leading-none">{t("app.subtitle")}</p>
             </div>
           </div>
@@ -110,33 +110,31 @@ export function AppSidebar() {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="text-[10px] uppercase tracking-widest text-sidebar-foreground/40 font-semibold">
-            {t("nav.navigation")}
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {mainNavItems.map(renderNavItem)}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-widest text-sidebar-foreground/40 font-medium">
+            {t("nav.operations", "Operations")}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.map((item) => {
-                const isActive = location === item.url || (item.url !== "/" && location.startsWith(item.url));
-                const title = t(item.titleKey);
-                return (
-                  <SidebarMenuItem key={item.titleKey}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive}
-                    >
-                      <Link href={item.url} data-testid={`link-nav-${item.url.replace("/", "") || "agent"}`}>
-                        <item.icon className="w-4 h-4" />
-                        <span>{title}</span>
-                        {item.titleKey === "nav.incidents" && incidentCount > 0 && (
-                          <Badge variant="destructive" className="ml-auto text-[10px]">
-                            {incidentCount}
-                          </Badge>
-                        )}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
+              {opsNavItems.map(renderNavItem)}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-widest text-sidebar-foreground/40 font-medium">
+            {t("nav.system")}
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {renderNavItem({ titleKey: "nav.settings", url: "/settings", icon: Settings })}
               {isAdmin && (
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={location === "/admin"}>
@@ -147,27 +145,6 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               )}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-[10px] uppercase tracking-widest text-sidebar-foreground/40 font-semibold">
-            {t("nav.system")}
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <div className="px-2 py-2">
-                  <div className="flex items-center gap-2 text-xs text-sidebar-foreground/70 mb-1">
-                    <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-glow" />
-                    {t("app.mode")}
-                  </div>
-                  <p className="text-[10px] text-sidebar-foreground/40">
-                    {t("app.modeDesc")}
-                  </p>
-                </div>
-              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
