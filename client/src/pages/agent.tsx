@@ -569,7 +569,6 @@ export default function AgentPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pendingVoiceRef = useRef<string | null>(null);
   const greetedRef = useRef(false);
-  const startedRef = useRef(false);
 
   const sendMessageRef = useRef<(() => void) | null>(null);
 
@@ -591,32 +590,41 @@ export default function AgentPage() {
   const ttsEnabledRef = useRef(ttsEnabled);
   ttsEnabledRef.current = ttsEnabled;
 
-  const startEntitySystems = useCallback(async () => {
-    if (startedRef.current) return;
-    startedRef.current = true;
-    setEntityStarted(true);
-    await entityRef.current.startCamera();
-    entityRef.current.startMic();
-
-    if (!greetedRef.current && ttsEnabledRef.current) {
-      greetedRef.current = true;
-      setTimeout(() => {
-        const lang = document.documentElement.dir === "rtl" ? "ar" : "en";
-        if (lang === "ar") {
-          entityRef.current.speak("أهلاً بك في لا نهاية، من هنا نبدأ كل شيء.", "ar-SA");
-        } else {
-          entityRef.current.speak("Welcome to Infinity. From here, we start everything.", "en-US");
-        }
-      }, 1000);
+  const tabIdRef = useRef(() => {
+    let id = sessionStorage.getItem("ice-tab-id");
+    if (!id) {
+      id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      sessionStorage.setItem("ice-tab-id", id);
     }
+    return id;
+  });
+
+  const playGreeting = useCallback(() => {
+    if (greetedRef.current || !ttsEnabledRef.current) return;
+    greetedRef.current = true;
+    const lastGreetTab = localStorage.getItem("ice-last-greet-tab");
+    const lastGreetTime = parseInt(localStorage.getItem("ice-last-greet-time") || "0", 10);
+    const now = Date.now();
+    const thisTab = tabIdRef.current();
+    if (lastGreetTab !== thisTab && now - lastGreetTime < 30000) {
+      return;
+    }
+    localStorage.setItem("ice-last-greet-tab", thisTab);
+    localStorage.setItem("ice-last-greet-time", String(now));
+    setTimeout(() => {
+      const lang = document.documentElement.dir === "rtl" ? "ar" : "en";
+      if (lang === "ar") {
+        entityRef.current.speak("أهلاً بك في لا نهاية، من هنا نبدأ كل شيء.", "ar-SA");
+      } else {
+        entityRef.current.speak("Welcome to Infinity. From here, we start everything.", "en-US");
+      }
+    }, 800);
   }, []);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      startEntitySystems();
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, [startEntitySystems]);
+  const startEntitySystems = useCallback(async () => {
+    setEntityStarted(true);
+    playGreeting();
+  }, [playGreeting]);
 
   useEffect(() => {
     return () => {

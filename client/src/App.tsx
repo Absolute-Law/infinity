@@ -141,7 +141,7 @@ function AuthenticatedApp() {
 
   return (
     <SidebarProvider defaultOpen={false} style={style as React.CSSProperties}>
-      <div className="flex h-screen w-full">
+      <div className="flex w-full" style={{ height: "100dvh" }}>
         <AppSidebar />
         <div className="flex flex-col flex-1 min-w-0">
           <header className="flex items-center justify-between gap-2 px-3 py-2 border-b sticky top-0 z-50 bg-background/80 glass-effect">
@@ -167,7 +167,7 @@ function AppContent() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-background">
+      <div className="flex items-center justify-center min-h-screen bg-background" style={{ minHeight: "100dvh" }}>
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
           <span className="text-sm text-muted-foreground">Loading...</span>

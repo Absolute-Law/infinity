@@ -79,6 +79,42 @@ function getVoiceSettings(): { gender: "male" | "female"; ttsEnabled: boolean; v
   return { gender: "female", ttsEnabled: true, voiceLang: "auto", voiceId: "" };
 }
 
+const TAB_ID = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+let ttsChannel: BroadcastChannel | null = null;
+try {
+  ttsChannel = new BroadcastChannel("ice-tts-coordination");
+} catch {}
+
+function notifyTtsStart() {
+  try {
+    ttsChannel?.postMessage({ type: "tts-start", tabId: TAB_ID });
+    localStorage.setItem("ice-tts-active-tab", TAB_ID);
+    localStorage.setItem("ice-tts-active-time", String(Date.now()));
+  } catch {}
+}
+
+function notifyTtsStop() {
+  try {
+    ttsChannel?.postMessage({ type: "tts-stop", tabId: TAB_ID });
+    if (localStorage.getItem("ice-tts-active-tab") === TAB_ID) {
+      localStorage.removeItem("ice-tts-active-tab");
+      localStorage.removeItem("ice-tts-active-time");
+    }
+  } catch {}
+}
+
+function isAnotherTabSpeaking(): boolean {
+  try {
+    const activeTab = localStorage.getItem("ice-tts-active-tab");
+    const activeTime = parseInt(localStorage.getItem("ice-tts-active-time") || "0", 10);
+    if (activeTab && activeTab !== TAB_ID && Date.now() - activeTime < 60000) {
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
 export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityReturn {
   const { onVoiceInput, language, voiceGender } = options;
 
@@ -104,15 +140,42 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
   const speakingRef = useRef(false);
 
   useEffect(() => {
+    const handleTtsMessage = (event: MessageEvent) => {
+      if (event.data?.type === "tts-start" && event.data?.tabId !== TAB_ID) {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current.currentTime = 0;
+          audioRef.current = null;
+        }
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+        speakingRef.current = false;
+        setIsSpeaking(false);
+      }
+    };
+    ttsChannel?.addEventListener("message", handleTtsMessage);
+    return () => {
+      ttsChannel?.removeEventListener("message", handleTtsMessage);
+      notifyTtsStop();
+    };
+  }, []);
+
+  useEffect(() => {
     onVoiceInputRef.current = onVoiceInput;
   }, [onVoiceInput]);
 
   useEffect(() => {
     fetch("/api/tts/voices")
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) return {};
+        return r.json();
+      })
       .then((data: Record<string, { id: string; pitch?: number; rate?: number }[]>) => {
+        if (!data || typeof data !== "object") return;
         const defs: Record<string, { pitch: number; rate: number }> = {};
         for (const voices of Object.values(data)) {
+          if (!Array.isArray(voices)) continue;
           for (const v of voices) {
             if (v.pitch !== undefined && v.rate !== undefined) {
               defs[v.id] = { pitch: v.pitch, rate: v.rate };
@@ -138,11 +201,15 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
         if (enVoices.length > 0) console.log("[ICE TTS] Top English voices:", enVoices.slice(0, 10).map((v) => `${v.name} (${v.lang})`));
 
         const relevant = voices.filter((v) => v.lang.startsWith("ar") || v.lang.startsWith("en"));
-        const voiceInfos: VoiceInfo[] = relevant.map((v) => ({
-          name: v.name,
-          lang: v.lang,
-          id: `${v.name}|${v.lang}`,
-        }));
+        const seen = new Set<string>();
+        const voiceInfos: VoiceInfo[] = [];
+        for (const v of relevant) {
+          const id = `${v.name}|${v.lang}`;
+          if (!seen.has(id)) {
+            seen.add(id);
+            voiceInfos.push({ name: v.name, lang: v.lang, id });
+          }
+        }
         setAvailableVoices(voiceInfos);
         const savedId = getVoiceSettings().voiceId;
         if (savedId && !voiceInfos.find((v) => v.id === savedId)) {
@@ -164,14 +231,18 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
 
   const startCamera = useCallback(async () => {
     try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        console.warn("[ICE] Camera not supported on this device");
+        return;
+      }
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
       });
       streamRef.current = stream;
       setCameraStream(stream);
       setIsCameraOn(true);
-    } catch {
-      console.warn("Camera access denied");
+    } catch (err) {
+      console.warn("[ICE] Camera access denied:", err);
     }
   }, []);
 
@@ -201,7 +272,10 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
   const startMic = useCallback(() => {
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) return;
+    if (!SpeechRecognition) {
+      console.warn("[ICE] Speech recognition not available on this device");
+      return;
+    }
 
     if (recognitionRef.current) {
       try { recognitionRef.current.stop(); } catch {}
@@ -324,6 +398,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       window.speechSynthesis.cancel();
     }
     setIsSpeaking(false);
+    notifyTtsStop();
   }, []);
 
   const speak = useCallback((text: string, lang?: string) => {
@@ -332,6 +407,11 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     const cleaned = cleanTextForSpeech(text);
     if (!cleaned) return;
 
+    if (isAnotherTabSpeaking()) {
+      console.log("[ICE TTS] Another tab is speaking, skipping");
+      return;
+    }
+
     stopSpeaking();
 
     const currentLang = lang || getLang();
@@ -339,6 +419,15 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
 
     speakingRef.current = true;
     setIsSpeaking(true);
+    notifyTtsStart();
+
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    if (isIOS) {
+      speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
+      return;
+    }
 
     const ttsLang = currentLang.startsWith("ar") ? "ar" : "en";
     const voiceParam = userVoiceId ? `&voice=${encodeURIComponent(userVoiceId)}` : "";
@@ -355,6 +444,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       speakingRef.current = false;
       setIsSpeaking(false);
       audioRef.current = null;
+      notifyTtsStop();
     };
     audio.onerror = (e) => {
       console.warn("[ICE TTS] Server audio error, trying browser fallback", e);
@@ -375,6 +465,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     if (!("speechSynthesis" in window)) {
       speakingRef.current = false;
       setIsSpeaking(false);
+      notifyTtsStop();
       return;
     }
 
@@ -446,19 +537,25 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     }
 
     utterance.onstart = () => { setIsSpeaking(true); };
-    utterance.onend = () => { speakingRef.current = false; setIsSpeaking(false); };
-    utterance.onerror = () => { speakingRef.current = false; setIsSpeaking(false); };
+    utterance.onend = () => { speakingRef.current = false; setIsSpeaking(false); notifyTtsStop(); };
+    utterance.onerror = () => { speakingRef.current = false; setIsSpeaking(false); notifyTtsStop(); };
 
     window.speechSynthesis.speak(utterance);
   };
 
   const requestPermissions = useCallback(async () => {
     try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        console.warn("[ICE] MediaDevices API not available");
+        setPermissionsGranted(false);
+        return false;
+      }
       const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
       stream.getTracks().forEach((t) => t.stop());
       setPermissionsGranted(true);
       return true;
     } catch {
+      setPermissionsGranted(false);
       return false;
     }
   }, []);

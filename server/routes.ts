@@ -21,8 +21,6 @@ const OPEN_ROUTES = [
   "/api/auth/analytics",
   "/api/auth/verify-code",
   "/api/showcase",
-  "/api/tts",
-  "/api/tts/voices",
 ];
 
 export async function registerRoutes(
