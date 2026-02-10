@@ -69,12 +69,17 @@ import {
   Share2,
   Users,
   FileText,
+  Video,
+  VideoOff,
+  Volume2,
+  VolumeX,
+  AudioLines,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import type { Conversation, Message } from "@shared/schema";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useIceEntity } from "@/hooks/use-ice-entity";
-import { IceEntityOverlay } from "@/components/ice-entity-overlay";
+import { MiniAnimatedLogo } from "@/components/ice-entity-overlay";
 
 interface AgentModel {
   id: string;
@@ -363,6 +368,186 @@ function SavedToolBlocks({ toolCalls, toolResults }: { toolCalls: any[]; toolRes
           />
         );
       })}
+    </div>
+  );
+}
+
+function EntityControlBar({
+  isCameraOn,
+  isMicOn,
+  isSpeaking,
+  isListening,
+  isTtsEnabled,
+  currentTranscript,
+  onToggleCamera,
+  onToggleMic,
+  onStopSpeaking,
+  onToggleTts,
+  videoRef,
+  availableVoices,
+  selectedVoiceId,
+  onSelectVoice,
+  isStreaming,
+  agentStatus,
+  currentRound,
+  maxRounds,
+}: {
+  isCameraOn: boolean;
+  isMicOn: boolean;
+  isSpeaking: boolean;
+  isListening: boolean;
+  isTtsEnabled: boolean;
+  currentTranscript: string;
+  onToggleCamera: () => void;
+  onToggleMic: () => void;
+  onStopSpeaking: () => void;
+  onToggleTts: () => void;
+  videoRef: React.RefObject<HTMLVideoElement>;
+  availableVoices: { name: string; lang: string; id: string }[];
+  selectedVoiceId: string;
+  onSelectVoice?: (id: string) => void;
+  isStreaming: boolean;
+  agentStatus: string;
+  currentRound: number;
+  maxRounds: number;
+}) {
+  const { t } = useTranslation();
+  const [showCamera, setShowCamera] = useState(false);
+
+  return (
+    <div className="border-b border-border bg-card/30 px-4 py-2" data-testid="entity-control-bar">
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-1.5">
+          <MiniAnimatedLogo size={24} />
+          <span className="text-xs font-semibold text-foreground">ICE</span>
+        </div>
+
+        <div className="h-4 w-px bg-border" />
+
+        <div className="flex items-center gap-1">
+          <Button
+            size="icon"
+            variant={isCameraOn ? "default" : "ghost"}
+            onClick={() => {
+              onToggleCamera();
+              if (!isCameraOn) setShowCamera(true);
+              else setShowCamera(false);
+            }}
+            title={isCameraOn ? t("entity.cameraOff", "Turn off camera") : t("entity.cameraOn", "Turn on camera")}
+            data-testid="button-entity-camera"
+          >
+            {isCameraOn ? <Video className="w-3.5 h-3.5" /> : <VideoOff className="w-3.5 h-3.5" />}
+          </Button>
+
+          <Button
+            size="icon"
+            variant={isMicOn ? "default" : "ghost"}
+            onClick={onToggleMic}
+            title={isMicOn ? t("entity.micOff", "Mute microphone") : t("entity.micOn", "Unmute microphone")}
+            data-testid="button-entity-mic"
+          >
+            {isMicOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
+          </Button>
+
+          <Button
+            size="icon"
+            variant={isTtsEnabled ? "default" : "ghost"}
+            onClick={onToggleTts}
+            title={isTtsEnabled ? t("entity.ttsOff", "Disable voice") : t("entity.ttsOn", "Enable voice")}
+            data-testid="button-entity-tts"
+          >
+            {isTtsEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+          </Button>
+
+          {isSpeaking && (
+            <Button
+              size="icon"
+              variant="destructive"
+              onClick={onStopSpeaking}
+              title={t("entity.stopSpeaking", "Stop speaking")}
+              data-testid="button-entity-stop-speaking"
+            >
+              <X className="w-3.5 h-3.5" />
+            </Button>
+          )}
+        </div>
+
+        <div className="h-4 w-px bg-border" />
+
+        <div className="flex items-center gap-2 text-[11px] text-muted-foreground flex-1 min-w-0">
+          {isSpeaking && (
+            <div className="flex items-center gap-1.5">
+              <AudioLines className="w-3.5 h-3.5 text-primary animate-pulse" />
+              <span className="text-primary text-[11px]">{t("entity.speaking", "Speaking...")}</span>
+            </div>
+          )}
+          {isListening && !isSpeaking && (
+            <div className="flex items-center gap-1.5">
+              <Mic className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+              <span className="text-emerald-400 text-[11px]">{t("entity.listening", "Listening...")}</span>
+            </div>
+          )}
+          {currentTranscript && (
+            <span className="truncate text-[11px] italic text-muted-foreground/80 max-w-[200px]">
+              "{currentTranscript}"
+            </span>
+          )}
+          {isStreaming && agentStatus && (
+            <div className="flex items-center gap-1.5 ml-auto">
+              <Loader2 className="w-3 h-3 animate-spin text-primary" />
+              <span className="text-[11px]">{agentStatus}</span>
+              {currentRound > 0 && (
+                <Badge variant="outline" className="text-[9px] font-mono">
+                  {currentRound}/{maxRounds}
+                </Badge>
+              )}
+            </div>
+          )}
+        </div>
+
+        {availableVoices.length > 0 && (
+          <Select value={selectedVoiceId} onValueChange={(v) => onSelectVoice?.(v)}>
+            <SelectTrigger className="w-[130px] text-[10px] h-7" data-testid="select-entity-voice">
+              <SelectValue placeholder={t("entity.selectVoice", "Voice")} />
+            </SelectTrigger>
+            <SelectContent>
+              {availableVoices.map((v) => (
+                <SelectItem key={v.id} value={v.id} className="text-[11px]">
+                  {v.name} ({v.lang})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+
+        {isCameraOn && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setShowCamera(!showCamera)}
+            className="text-[10px] gap-1"
+            data-testid="button-toggle-camera-preview"
+          >
+            <Eye className="w-3 h-3" />
+            {showCamera ? t("entity.hideCamera", "Hide") : t("entity.showCamera", "Show")}
+          </Button>
+        )}
+      </div>
+
+      {isCameraOn && showCamera && (
+        <div className="mt-2 flex justify-center">
+          <div className="w-48 h-36 rounded-lg overflow-hidden border border-border bg-black">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className="w-full h-full object-cover"
+              data-testid="video-entity-camera"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -691,8 +876,8 @@ export default function AgentPage() {
   const allMessages = activeConversation?.messages || [];
 
   return (
-    <div className="relative flex h-full" data-testid="agent-page-wrapper">
-      <IceEntityOverlay
+    <div className="flex flex-col h-full" data-testid="agent-page-wrapper">
+      <EntityControlBar
         isCameraOn={entity.isCameraOn}
         isMicOn={entity.isMicOn}
         isSpeaking={entity.isSpeaking}
@@ -704,528 +889,527 @@ export default function AgentPage() {
         onStopSpeaking={entity.stopSpeaking}
         onToggleTts={entity.toggleTts}
         videoRef={entity.videoRef as React.RefObject<HTMLVideoElement>}
-        onSendVoice={handleVoiceInput}
-        isProcessing={isStreaming}
-        agentStatus={agentStatus}
-        currentRound={currentRound}
-        maxRounds={maxRounds}
-        completedSteps={completedSteps}
         availableVoices={entity.availableVoices}
         selectedVoiceId={entity.selectedVoiceId}
         onSelectVoice={entity.setSelectedVoiceId}
+        isStreaming={isStreaming}
+        agentStatus={agentStatus}
+        currentRound={currentRound}
+        maxRounds={maxRounds}
       />
-      <div className="flex h-full flex-1" data-testid="agent-page">
-      <div className="w-72 border-r border-border flex flex-col bg-card/50">
-        <div className="p-3 border-b border-border flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-primary/10 flex items-center justify-center">
-              <MessageSquare className="w-3.5 h-3.5 text-primary" />
-            </div>
-            <h3 className="text-sm font-semibold truncate" data-testid="text-conversations-title">
-              {t("agent.conversations", "Conversations")}
-            </h3>
-          </div>
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={() => createConversation.mutate()}
-            disabled={createConversation.isPending}
-            data-testid="button-new-conversation"
-          >
-            <Plus className="w-4 h-4" />
-          </Button>
-        </div>
-        <ScrollArea className="flex-1">
-          <div className="p-2 space-y-0.5">
-            {convLoading ? (
-              Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-10 w-full rounded-md" />
-              ))
-            ) : conversations?.length === 0 ? (
-              <div className="text-center py-12 px-4">
-                <MessageSquare className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
-                <p className="text-xs text-muted-foreground">{t("agent.noConversations", "No conversations yet")}</p>
-              </div>
-            ) : (
-              conversations?.map((conv) => (
-                <div
-                  key={conv.id}
-                  className={`flex items-center gap-2 rounded-md px-3 py-2.5 cursor-pointer group hover-elevate transition-colors ${
-                    selectedConversation === conv.id ? "bg-accent" : ""
-                  }`}
-                  onClick={() => setSelectedConversation(conv.id)}
-                  data-testid={`conversation-item-${conv.id}`}
-                >
-                  <MessageSquare className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                  <span className="text-sm truncate flex-1">{conv.title}</span>
-                  <div className="invisible group-hover:visible shrink-0 flex gap-0.5">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedConversation(conv.id);
-                        setShareDialogOpen(true);
-                      }}
-                      data-testid={`button-share-conversation-${conv.id}`}
-                    >
-                      <Share2 className="w-3 h-3" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteConversation.mutate(conv.id);
-                      }}
-                      data-testid={`button-delete-conversation-${conv.id}`}
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </Button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </ScrollArea>
-        <div className="p-3 border-t border-border space-y-3">
-          <div className="flex items-center gap-2">
-            <Cpu className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            <Select value={selectedModel} onValueChange={setSelectedModel}>
-              <SelectTrigger className="text-xs" data-testid="select-model">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="auto" data-testid="select-model-auto">
-                  <div className="flex items-center gap-2">
-                    <Zap className="w-3 h-3 text-primary" />
-                    <span>{t("agent.autoSelect", "Auto Select")}</span>
-                  </div>
-                </SelectItem>
-                {(() => {
-                  const nvidiaModels = models?.filter(m => m.provider === "NVIDIA") || [];
-                  const googleModels = models?.filter(m => m.provider === "Google") || [];
-                  const metaModels = models?.filter(m => m.provider === "Meta") || [];
-                  const otherModels = models?.filter(m => m.provider !== "NVIDIA" && m.provider !== "Google" && m.provider !== "Meta") || [];
-                  const partnerGroups = [
-                    { name: "NVIDIA", color: "text-green-500", borderColor: "border-green-500/30", dotColor: "bg-green-500", models: nvidiaModels },
-                    { name: "Google", color: "text-blue-400", borderColor: "border-blue-400/30", dotColor: "bg-blue-400", models: googleModels },
-                    { name: "Meta", color: "text-indigo-400", borderColor: "border-indigo-400/30", dotColor: "bg-indigo-400", models: metaModels },
-                  ];
-                  return (
-                    <>
-                      {partnerGroups.map((group) => group.models.length > 0 && (
-                        <div key={group.name}>
-                          <div className={`px-2 py-1.5 text-[10px] font-semibold ${group.color} uppercase tracking-wider flex items-center gap-1.5`}>
-                            <span className={`inline-block w-1.5 h-1.5 rounded-full ${group.dotColor}`} />
-                            {group.name}
-                          </div>
-                          {group.models.map((m) => (
-                            <SelectItem key={m.id} value={m.id}>
-                              <div className="flex flex-col gap-0.5">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-medium">{m.name}</span>
-                                  {m.vision && <Eye className="w-3 h-3 text-blue-400" />}
-                                  <Badge variant="outline" className={`text-[9px] px-1 py-0 ${group.borderColor} ${group.color} no-default-hover-elevate no-default-active-elevate`}>{group.name}</Badge>
-                                </div>
-                                {m.description && <span className="text-[10px] text-muted-foreground">{m.description}</span>}
-                              </div>
-                            </SelectItem>
-                          ))}
-                          <div className="mx-2 my-1 border-t border-border" />
-                        </div>
-                      ))}
-                      {otherModels.map((m) => (
-                        <SelectItem key={m.id} value={m.id}>
-                          <div className="flex flex-col gap-0.5">
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium">{m.name}</span>
-                              {m.vision && <Eye className="w-3 h-3 text-blue-400" />}
-                              <Badge variant="outline" className="text-[9px] px-1 py-0 no-default-hover-elevate no-default-active-elevate">{m.provider}</Badge>
-                            </div>
-                            {m.description && <span className="text-[10px] text-muted-foreground">{m.description}</span>}
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </>
-                  );
-                })()}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {selectedModel === "auto" ? (
-              <Badge variant="outline" className="text-[10px] font-mono" data-testid="badge-model-provider">
-                <Zap className="w-2.5 h-2.5 text-primary mr-1" />
-                {t("agent.autoSelect", "Auto Select")}
-              </Badge>
-            ) : currentModel ? (
-              <>
-                <Badge variant="outline" className={`text-[10px] font-mono ${currentModel.provider === "NVIDIA" ? "border-green-500/30 text-green-500" : currentModel.provider === "Google" ? "border-blue-400/30 text-blue-400" : currentModel.provider === "Meta" ? "border-indigo-400/30 text-indigo-400" : ""}`} data-testid="badge-model-provider">{currentModel.provider}</Badge>
-                {currentModel.vision && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-vision">{t("agent.vision", "Vision")}</Badge>}
-                {currentModel.tools && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-tools">{t("agent.tools", "Tools")}</Badge>}
-              </>
-            ) : null}
-            {isSupported && (
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={() => {
-                  if (!isGranted) requestPermission();
-                }}
-                title={isGranted ? t("agent.notificationsOn", "Notifications enabled") : t("agent.notificationsOff", "Enable notifications")}
-                data-testid="button-notifications-toggle"
-              >
-                {isGranted ? <Bell className="w-4 h-4 text-primary" /> : <BellOff className="w-4 h-4 text-muted-foreground" />}
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        {!selectedConversation ? (
-          <div className="flex-1 flex items-center justify-center bg-background">
-            <div className="text-center space-y-8 max-w-lg px-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-center gap-3 text-lg font-semibold tracking-wide" data-testid="text-ice-acronym">
-                  <span className="text-primary">{t("agent.iceI", "Infinite")}</span>
-                  <span className="text-muted-foreground/40">·</span>
-                  <span className="text-primary">{t("agent.iceC", "Control")}</span>
-                  <span className="text-muted-foreground/40">·</span>
-                  <span className="text-primary">{t("agent.iceE", "Everywhere")}</span>
-                </div>
-                <p className="text-muted-foreground text-xs leading-relaxed max-w-sm mx-auto">
-                  {t("agent.iceTagline", "Does everything, anytime, anywhere — 28 tools, 20 AI models, zero limits")}
-                </p>
+      <div className="flex flex-1 min-h-0" data-testid="agent-page">
+        <div className="w-72 border-r border-border flex flex-col bg-card/50">
+          <div className="p-3 border-b border-border flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="w-6 h-6 rounded bg-primary/10 flex items-center justify-center">
+                <MessageSquare className="w-3.5 h-3.5 text-primary" />
               </div>
-              <div className="flex flex-wrap justify-center gap-2">
-                {[
-                  { icon: Terminal, label: t("agent.capShell", "Shell"), color: "text-emerald-400" },
-                  { icon: FileCode, label: t("agent.capCode", "Code"), color: "text-blue-400" },
-                  { icon: FolderOpen, label: t("agent.capFiles", "Files"), color: "text-amber-400" },
-                  { icon: Search, label: t("agent.capSearch", "Search"), color: "text-purple-400" },
-                  { icon: BarChart3, label: t("agent.capAnalysis", "Analysis"), color: "text-pink-400" },
-                  { icon: Eye, label: t("agent.capVision", "Vision"), color: "text-cyan-400" },
-                ].map(({ icon: I, label, color }) => (
-                  <Badge key={label} variant="outline" className="text-xs gap-1.5 py-1.5 px-3" data-testid={`badge-cap-${label.toLowerCase()}`}>
-                    <I className={`w-3.5 h-3.5 ${color}`} /> {label}
-                  </Badge>
-                ))}
-              </div>
-              <div className="flex flex-col items-center gap-1.5" data-testid="text-partnerships">
-                <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-nvidia-partnership">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500" />
-                  {t("agent.nvidiaPartnership", "Powered by NVIDIA Nemotron — free AI models for reasoning, vision & agents")}
-                </div>
-                <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-google-partnership">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-400" />
-                  {t("agent.googlePartnership", "Powered by Google Gemma — multilingual AI, TTS & translation (140+ languages)")}
-                </div>
-                <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-meta-partnership">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-indigo-400" />
-                  {t("agent.metaPartnership", "Powered by Meta Llama — open-source AI for coding, agents & multilingual tasks")}
-                </div>
-                <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground/70" data-testid="text-services-partnership">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-muted-foreground/50" />
-                  {t("agent.servicesPartnership", "Wikipedia + DuckDuckGo + Open-Meteo — free knowledge, search & weather")}
-                </div>
-              </div>
-              <div className="flex flex-col items-center gap-3">
-                <Button
-                  size="lg"
-                  onClick={async () => {
-                    await startEntitySystems();
-                    createConversation.mutate();
-                  }}
-                  disabled={createConversation.isPending}
-                  className="gap-2 px-8"
-                  data-testid="button-start-conversation"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  {t("agent.newChat", "New Conversation")}
-                </Button>
-                {!entityStarted && (
-                  <p className="text-[11px] text-muted-foreground/60">
-                    {t("entity.willActivate", "Camera, mic & voice will activate automatically")}
-                  </p>
-                )}
-              </div>
+              <h3 className="text-sm font-semibold truncate" data-testid="text-conversations-title">
+                {t("agent.conversations", "Conversations")}
+              </h3>
             </div>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => createConversation.mutate()}
+              disabled={createConversation.isPending}
+              data-testid="button-new-conversation"
+            >
+              <Plus className="w-4 h-4" />
+            </Button>
           </div>
-        ) : (
-          <>
-            <ScrollArea className="flex-1">
-              <div className="max-w-3xl mx-auto p-6 space-y-6">
-                {allMessages.length === 0 && !isStreaming && (
-                  <div className="py-10 space-y-8">
-                    <div className="text-center">
-                      <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 flex items-center justify-center mb-4">
-                        <Sparkles className="w-6 h-6 text-primary" />
-                      </div>
-                      <p className="text-muted-foreground text-sm mb-1">
-                        {t("agent.startPrompt", "Send a message to start the conversation")}
-                      </p>
-                      <p className="text-muted-foreground/60 text-xs">
-                        {t("agent.tryExamples", "Or try one of these examples")}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto">
-                      {[
-                        { icon: Zap, text: t("agent.ex1", "Build me a Snake game with HTML/CSS/JS"), color: "text-emerald-400" },
-                        { icon: Globe, text: t("agent.ex2", "Create a portfolio website with modern design"), color: "text-blue-400" },
-                        { icon: Database, text: t("agent.ex3", "Build a to-do app with database storage"), color: "text-amber-400" },
-                        { icon: FileCode, text: t("agent.ex4", "Write a Python script that analyzes CSV data"), color: "text-purple-400" },
-                        { icon: Terminal, text: t("agent.ex5", "Create a REST API with Express.js"), color: "text-cyan-400" },
-                        { icon: Package, text: t("agent.ex6", "Build a calculator app with React"), color: "text-pink-400" },
-                      ].map(({ icon: Icon, text, color }) => (
-                        <button
-                          key={text}
-                          className="flex items-start gap-3 p-3 rounded-lg border border-border text-left text-sm hover-elevate active-elevate-2 transition-colors"
-                          onClick={() => { setInput(text); textareaRef.current?.focus(); }}
-                          data-testid={`button-example-prompt`}
-                        >
-                          <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${color}`} />
-                          <span className="text-foreground/80">{text}</span>
-                        </button>
-                      ))}
+          <ScrollArea className="flex-1">
+            <div className="p-2 space-y-0.5">
+              {convLoading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-10 w-full rounded-md" />
+                ))
+              ) : conversations?.length === 0 ? (
+                <div className="text-center py-12 px-4">
+                  <MessageSquare className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+                  <p className="text-xs text-muted-foreground">{t("agent.noConversations", "No conversations yet")}</p>
+                </div>
+              ) : (
+                conversations?.map((conv) => (
+                  <div
+                    key={conv.id}
+                    className={`flex items-center gap-2 rounded-md px-3 py-2.5 cursor-pointer group hover-elevate transition-colors ${
+                      selectedConversation === conv.id ? "bg-accent" : ""
+                    }`}
+                    onClick={() => setSelectedConversation(conv.id)}
+                    data-testid={`conversation-item-${conv.id}`}
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                    <span className="text-sm truncate flex-1">{conv.title}</span>
+                    <div className="invisible group-hover:visible shrink-0 flex gap-0.5">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedConversation(conv.id);
+                          setShareDialogOpen(true);
+                        }}
+                        data-testid={`button-share-conversation-${conv.id}`}
+                      >
+                        <Share2 className="w-3 h-3" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteConversation.mutate(conv.id);
+                        }}
+                        data-testid={`button-delete-conversation-${conv.id}`}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
                     </div>
                   </div>
-                )}
-                {allMessages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                    data-testid={`message-${msg.role}-${msg.id}`}
+                ))
+              )}
+            </div>
+          </ScrollArea>
+          <div className="p-3 border-t border-border space-y-3">
+            <div className="flex items-center gap-2">
+              <Cpu className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <Select value={selectedModel} onValueChange={setSelectedModel}>
+                <SelectTrigger className="text-xs" data-testid="select-model">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto" data-testid="select-model-auto">
+                    <div className="flex items-center gap-2">
+                      <Zap className="w-3 h-3 text-primary" />
+                      <span>{t("agent.autoSelect", "Auto Select")}</span>
+                    </div>
+                  </SelectItem>
+                  {(() => {
+                    const nvidiaModels = models?.filter(m => m.provider === "NVIDIA") || [];
+                    const googleModels = models?.filter(m => m.provider === "Google") || [];
+                    const metaModels = models?.filter(m => m.provider === "Meta") || [];
+                    const otherModels = models?.filter(m => m.provider !== "NVIDIA" && m.provider !== "Google" && m.provider !== "Meta") || [];
+                    const partnerGroups = [
+                      { name: "NVIDIA", color: "text-green-500", borderColor: "border-green-500/30", dotColor: "bg-green-500", models: nvidiaModels },
+                      { name: "Google", color: "text-blue-400", borderColor: "border-blue-400/30", dotColor: "bg-blue-400", models: googleModels },
+                      { name: "Meta", color: "text-indigo-400", borderColor: "border-indigo-400/30", dotColor: "bg-indigo-400", models: metaModels },
+                    ];
+                    return (
+                      <>
+                        {partnerGroups.map((group) => group.models.length > 0 && (
+                          <div key={group.name}>
+                            <div className={`px-2 py-1.5 text-[10px] font-semibold ${group.color} uppercase tracking-wider flex items-center gap-1.5`}>
+                              <span className={`inline-block w-1.5 h-1.5 rounded-full ${group.dotColor}`} />
+                              {group.name}
+                            </div>
+                            {group.models.map((m) => (
+                              <SelectItem key={m.id} value={m.id}>
+                                <div className="flex flex-col gap-0.5">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium">{m.name}</span>
+                                    {m.vision && <Eye className="w-3 h-3 text-blue-400" />}
+                                    <Badge variant="outline" className={`text-[9px] px-1 py-0 ${group.borderColor} ${group.color} no-default-hover-elevate no-default-active-elevate`}>{group.name}</Badge>
+                                  </div>
+                                  {m.description && <span className="text-[10px] text-muted-foreground">{m.description}</span>}
+                                </div>
+                              </SelectItem>
+                            ))}
+                            <div className="mx-2 my-1 border-t border-border" />
+                          </div>
+                        ))}
+                        {otherModels.map((m) => (
+                          <SelectItem key={m.id} value={m.id}>
+                            <div className="flex flex-col gap-0.5">
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium">{m.name}</span>
+                                {m.vision && <Eye className="w-3 h-3 text-blue-400" />}
+                                <Badge variant="outline" className="text-[9px] px-1 py-0 no-default-hover-elevate no-default-active-elevate">{m.provider}</Badge>
+                              </div>
+                              {m.description && <span className="text-[10px] text-muted-foreground">{m.description}</span>}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </>
+                    );
+                  })()}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {selectedModel === "auto" ? (
+                <Badge variant="outline" className="text-[10px] font-mono" data-testid="badge-model-provider">
+                  <Zap className="w-2.5 h-2.5 text-primary mr-1" />
+                  {t("agent.autoSelect", "Auto Select")}
+                </Badge>
+              ) : currentModel ? (
+                <>
+                  <Badge variant="outline" className={`text-[10px] font-mono ${currentModel.provider === "NVIDIA" ? "border-green-500/30 text-green-500" : currentModel.provider === "Google" ? "border-blue-400/30 text-blue-400" : currentModel.provider === "Meta" ? "border-indigo-400/30 text-indigo-400" : ""}`} data-testid="badge-model-provider">{currentModel.provider}</Badge>
+                  {currentModel.vision && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-vision">{t("agent.vision", "Vision")}</Badge>}
+                  {currentModel.tools && <Badge variant="secondary" className="text-[10px]" data-testid="badge-model-tools">{t("agent.tools", "Tools")}</Badge>}
+                </>
+              ) : null}
+              {isSupported && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => {
+                    if (!isGranted) requestPermission();
+                  }}
+                  title={isGranted ? t("agent.notificationsOn", "Notifications enabled") : t("agent.notificationsOff", "Enable notifications")}
+                  data-testid="button-notifications-toggle"
+                >
+                  {isGranted ? <Bell className="w-4 h-4 text-primary" /> : <BellOff className="w-4 h-4 text-muted-foreground" />}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex-1 flex flex-col min-w-0">
+          {!selectedConversation ? (
+            <div className="flex-1 flex items-center justify-center bg-background">
+              <div className="text-center space-y-8 max-w-lg px-6">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-center gap-3 text-lg font-semibold tracking-wide" data-testid="text-ice-acronym">
+                    <span className="text-primary">{t("agent.iceI", "Infinite")}</span>
+                    <span className="text-muted-foreground/40">·</span>
+                    <span className="text-primary">{t("agent.iceC", "Control")}</span>
+                    <span className="text-muted-foreground/40">·</span>
+                    <span className="text-primary">{t("agent.iceE", "Everywhere")}</span>
+                  </div>
+                  <p className="text-muted-foreground text-xs leading-relaxed max-w-sm mx-auto">
+                    {t("agent.iceTagline", "Does everything, anytime, anywhere — 28 tools, 20 AI models, zero limits")}
+                  </p>
+                </div>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {[
+                    { icon: Terminal, label: t("agent.capShell", "Shell"), color: "text-emerald-400" },
+                    { icon: FileCode, label: t("agent.capCode", "Code"), color: "text-blue-400" },
+                    { icon: FolderOpen, label: t("agent.capFiles", "Files"), color: "text-amber-400" },
+                    { icon: Search, label: t("agent.capSearch", "Search"), color: "text-purple-400" },
+                    { icon: BarChart3, label: t("agent.capAnalysis", "Analysis"), color: "text-pink-400" },
+                    { icon: Eye, label: t("agent.capVision", "Vision"), color: "text-cyan-400" },
+                  ].map(({ icon: I, label, color }) => (
+                    <Badge key={label} variant="outline" className="text-xs gap-1.5 py-1.5 px-3" data-testid={`badge-cap-${label.toLowerCase()}`}>
+                      <I className={`w-3.5 h-3.5 ${color}`} /> {label}
+                    </Badge>
+                  ))}
+                </div>
+                <div className="flex flex-col items-center gap-1.5" data-testid="text-partnerships">
+                  <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-nvidia-partnership">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500" />
+                    {t("agent.nvidiaPartnership", "Powered by NVIDIA Nemotron — free AI models for reasoning, vision & agents")}
+                  </div>
+                  <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-google-partnership">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-400" />
+                    {t("agent.googlePartnership", "Powered by Google Gemma — multilingual AI, TTS & translation (140+ languages)")}
+                  </div>
+                  <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground" data-testid="text-meta-partnership">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                    {t("agent.metaPartnership", "Powered by Meta Llama — open-source AI for coding, agents & multilingual tasks")}
+                  </div>
+                  <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground/70" data-testid="text-services-partnership">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-muted-foreground/50" />
+                    {t("agent.servicesPartnership", "Wikipedia + DuckDuckGo + Open-Meteo — free knowledge, search & weather")}
+                  </div>
+                </div>
+                <div className="flex flex-col items-center gap-3">
+                  <Button
+                    size="lg"
+                    onClick={async () => {
+                      await startEntitySystems();
+                      createConversation.mutate();
+                    }}
+                    disabled={createConversation.isPending}
+                    className="gap-2 px-8"
+                    data-testid="button-start-conversation"
                   >
-                    {msg.role === "assistant" && (
-                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
-                        <Bot className="w-4 h-4 text-primary" />
+                    <Sparkles className="w-4 h-4" />
+                    {t("agent.newChat", "New Conversation")}
+                  </Button>
+                  {!entityStarted && (
+                    <p className="text-[11px] text-muted-foreground/60">
+                      {t("entity.willActivate", "Camera, mic & voice will activate automatically")}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              <ScrollArea className="flex-1">
+                <div className="max-w-3xl mx-auto p-6 space-y-6">
+                  {allMessages.length === 0 && !isStreaming && (
+                    <div className="py-10 space-y-8">
+                      <div className="text-center">
+                        <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 flex items-center justify-center mb-4">
+                          <Sparkles className="w-6 h-6 text-primary" />
+                        </div>
+                        <p className="text-muted-foreground text-sm mb-1">
+                          {t("agent.startPrompt", "Send a message to start the conversation")}
+                        </p>
+                        <p className="text-muted-foreground/60 text-xs">
+                          {t("agent.tryExamples", "Or try one of these examples")}
+                        </p>
                       </div>
-                    )}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto">
+                        {[
+                          { icon: Zap, text: t("agent.ex1", "Build me a Snake game with HTML/CSS/JS"), color: "text-emerald-400" },
+                          { icon: Globe, text: t("agent.ex2", "Create a portfolio website with modern design"), color: "text-blue-400" },
+                          { icon: Database, text: t("agent.ex3", "Build a to-do app with database storage"), color: "text-amber-400" },
+                          { icon: FileCode, text: t("agent.ex4", "Write a Python script that analyzes CSV data"), color: "text-purple-400" },
+                          { icon: Terminal, text: t("agent.ex5", "Create a REST API with Express.js"), color: "text-cyan-400" },
+                          { icon: Package, text: t("agent.ex6", "Build a calculator app with React"), color: "text-pink-400" },
+                        ].map(({ icon: Icon, text, color }) => (
+                          <button
+                            key={text}
+                            className="flex items-start gap-3 p-3 rounded-lg border border-border text-left text-sm hover-elevate active-elevate-2 transition-colors"
+                            onClick={() => { setInput(text); textareaRef.current?.focus(); }}
+                            data-testid={`button-example-prompt`}
+                          >
+                            <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${color}`} />
+                            <span className="text-foreground/80">{text}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {allMessages.map((msg) => (
                     <div
-                      className={`max-w-[80%] rounded-xl px-4 py-3 ${
-                        msg.role === "user"
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-card border border-border"
-                      }`}
+                      key={msg.id}
+                      className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                      data-testid={`message-${msg.role}-${msg.id}`}
                     >
                       {msg.role === "assistant" && (
-                        <>
-                          <SavedToolBlocks
-                            toolCalls={(msg as any).toolCalls || []}
-                            toolResults={(msg as any).toolResults || []}
-                          />
-                          <MarkdownContent content={msg.content} />
-                        </>
+                        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
+                          <Bot className="w-4 h-4 text-primary" />
+                        </div>
                       )}
-                      {msg.role === "user" && (
-                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                      )}
-                    </div>
-                    {msg.role === "user" && (
-                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0 mt-1 border border-border">
-                        <User className="w-4 h-4 text-secondary-foreground" />
-                      </div>
-                    )}
-                  </div>
-                ))}
-
-                {isStreaming && (
-                  <div className="flex gap-3 justify-start" data-testid="message-streaming">
-                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
-                      <Bot className="w-4 h-4 text-primary animate-pulse" />
-                    </div>
-                    <div className="max-w-[80%] rounded-xl px-4 py-3 bg-card border border-border space-y-2">
-                      {isStreaming && (
-                        <div className="space-y-1.5 pb-2 border-b border-border" data-testid="progress-bar-container">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                              {t("agent.progress", "Progress")}
-                            </span>
-                            <span className="text-[10px] text-muted-foreground" data-testid="text-step-counter">
-                              {currentRound > 0 ? (
-                                <>
-                                  {t("agent.roundOf", "Round {{current}} / {{max}}", { current: currentRound, max: maxRounds })}
-                                  {" · "}
-                                  {maxRounds - currentRound > 0
-                                    ? `${maxRounds - currentRound} ${t("agent.stepsRemaining", "remaining")}`
-                                    : t("agent.finishing", "Finishing...")}
-                                  {completedSteps > 0 && ` · ${completedSteps} ${t("agent.stepsCompleted", "steps done")}`}
-                                </>
-                              ) : (
-                                t("agent.analyzing", "Analyzing...")
-                              )}
-                            </span>
-                          </div>
-                          <div className="h-1.5 bg-muted rounded-full overflow-hidden" data-testid="progress-bar">
-                            <div
-                              className="h-full bg-primary rounded-full transition-all duration-500 ease-out"
-                              style={{ width: currentRound > 0 ? `${Math.min(100, (currentRound / Math.max(1, maxRounds)) * 100)}%` : "5%" }}
+                      <div
+                        className={`max-w-[80%] rounded-xl px-4 py-3 ${
+                          msg.role === "user"
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-card border border-border"
+                        }`}
+                      >
+                        {msg.role === "assistant" && (
+                          <>
+                            <SavedToolBlocks
+                              toolCalls={(msg as any).toolCalls || []}
+                              toolResults={(msg as any).toolResults || []}
                             />
-                          </div>
-                        </div>
-                      )}
-                      {liveToolCalls.length > 0 && (
-                        <div className="space-y-1">
-                          {liveToolCalls.map((tc, i) => {
-                            const tr = liveToolResults.find(r => r.id === tc.id);
-                            return (
-                              <ToolCallBlock
-                                key={tc.id || i}
-                                toolCall={tc}
-                                toolResult={tr}
-                                isLive
-                              />
-                            );
-                          })}
-                        </div>
-                      )}
-                      {streamingContent ? (
-                        <MarkdownContent content={streamingContent} />
-                      ) : agentStatus ? (
-                        <div className="flex items-center gap-2.5 text-sm text-muted-foreground py-1">
-                          <div className="relative">
-                            <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                          </div>
-                          {agentStatus}
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2.5 text-sm text-muted-foreground py-1">
-                          <div className="relative">
-                            <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                          </div>
-                          {t("agent.thinking", "Thinking...")}
+                            <MarkdownContent content={msg.content} />
+                          </>
+                        )}
+                        {msg.role === "user" && (
+                          <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                        )}
+                      </div>
+                      {msg.role === "user" && (
+                        <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0 mt-1 border border-border">
+                          <User className="w-4 h-4 text-secondary-foreground" />
                         </div>
                       )}
                     </div>
-                  </div>
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-            </ScrollArea>
+                  ))}
 
-            <div className="border-t border-border p-4 bg-background/80 glass-effect">
-              <div className="max-w-3xl mx-auto space-y-3">
-                {imagePreview && (
-                  <div className="relative inline-block">
-                    <img
-                      src={imagePreview}
-                      alt="Upload preview"
-                      className="h-20 rounded-lg border border-border"
-                      data-testid="img-upload-preview"
-                    />
-                    <Button
-                      size="icon"
-                      variant="destructive"
-                      className="absolute -top-2 -right-2 h-5 w-5 rounded-full"
-                      onClick={() => setImagePreview(null)}
-                      data-testid="button-remove-image"
-                    >
-                      <X className="w-3 h-3" />
-                    </Button>
-                  </div>
-                )}
-                <div className="flex items-end gap-2">
-                  <div className="flex gap-1">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*,.pdf,.txt,.csv,.json,.md"
-                      className="hidden"
-                      onChange={handleImageUpload}
-                    />
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isStreaming}
-                      title={t("agent.uploadFile", "Upload File (Image, PDF, Text)")}
-                      data-testid="button-upload-file"
-                    >
-                      <ImagePlus className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant={entity.isMicOn ? "default" : "ghost"}
-                      onClick={() => {
-                        if (!entityStarted) startEntitySystems();
-                        else entity.toggleMic();
-                      }}
-                      disabled={isStreaming}
-                      title={entity.isMicOn ? t("agent.stopListening", "Stop Listening") : t("agent.startListening", "Voice Input")}
-                      data-testid="button-mic"
-                    >
-                      {entity.isMicOn ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                    </Button>
-                    <Dialog open={showWebcam} onOpenChange={(open) => { if (!open) stopWebcam(); }}>
-                      <DialogTrigger asChild>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={startWebcam}
-                          disabled={isStreaming}
-                          title={t("agent.camera", "Camera")}
-                          data-testid="button-camera"
-                        >
-                          <Camera className="w-4 h-4" />
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>{t("agent.camera", "Camera")}</DialogTitle>
-                        </DialogHeader>
-                        <div className="space-y-3">
-                          <video
-                            ref={webcamVideoRef}
-                            autoPlay
-                            playsInline
-                            muted
-                            className="w-full rounded-lg bg-black"
-                          />
-                          <canvas ref={canvasRef} className="hidden" />
-                          <div className="flex justify-center gap-2">
-                            <Button onClick={captureWebcam} data-testid="button-capture">
-                              <Camera className="w-4 h-4 mr-2" />
-                              {t("agent.capture", "Capture")}
-                            </Button>
-                            <Button variant="outline" onClick={stopWebcam}>
-                              {t("agent.cancel", "Cancel")}
-                            </Button>
+                  {isStreaming && (
+                    <div className="flex gap-3 justify-start" data-testid="message-streaming">
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
+                        <Bot className="w-4 h-4 text-primary animate-pulse" />
+                      </div>
+                      <div className="max-w-[80%] rounded-xl px-4 py-3 bg-card border border-border space-y-2">
+                        {isStreaming && (
+                          <div className="space-y-1.5 pb-2 border-b border-border" data-testid="progress-bar-container">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                {t("agent.progress", "Progress")}
+                              </span>
+                              <span className="text-[10px] text-muted-foreground" data-testid="text-step-counter">
+                                {currentRound > 0 ? (
+                                  <>
+                                    {t("agent.roundOf", "Round {{current}} / {{max}}", { current: currentRound, max: maxRounds })}
+                                    {" · "}
+                                    {maxRounds - currentRound > 0
+                                      ? `${maxRounds - currentRound} ${t("agent.stepsRemaining", "remaining")}`
+                                      : t("agent.finishing", "Finishing...")}
+                                    {completedSteps > 0 && ` · ${completedSteps} ${t("agent.stepsCompleted", "steps done")}`}
+                                  </>
+                                ) : (
+                                  t("agent.analyzing", "Analyzing...")
+                                )}
+                              </span>
+                            </div>
+                            <div className="h-1.5 bg-muted rounded-full overflow-hidden" data-testid="progress-bar">
+                              <div
+                                className="h-full bg-primary rounded-full transition-all duration-500 ease-out"
+                                style={{ width: currentRound > 0 ? `${Math.min(100, (currentRound / Math.max(1, maxRounds)) * 100)}%` : "5%" }}
+                              />
+                            </div>
                           </div>
-                        </div>
-                      </DialogContent>
-                    </Dialog>
-                  </div>
-                  <Textarea
-                    ref={textareaRef}
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder={t("agent.placeholder", "Message ICE Agent...")}
-                    className="resize-none min-h-[44px] max-h-[200px] text-sm rounded-xl"
-                    rows={1}
-                    disabled={isStreaming}
-                    data-testid="input-agent-message"
-                  />
-                  <Button
-                    size="icon"
-                    onClick={sendMessage}
-                    disabled={isStreaming || (!input.trim() && !imagePreview)}
-                    data-testid="button-send-message"
-                  >
-                    {isStreaming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  </Button>
+                        )}
+                        {liveToolCalls.length > 0 && (
+                          <div className="space-y-1">
+                            {liveToolCalls.map((tc, i) => {
+                              const tr = liveToolResults.find(r => r.id === tc.id);
+                              return (
+                                <ToolCallBlock
+                                  key={tc.id || i}
+                                  toolCall={tc}
+                                  toolResult={tr}
+                                  isLive
+                                />
+                              );
+                            })}
+                          </div>
+                        )}
+                        {streamingContent ? (
+                          <MarkdownContent content={streamingContent} />
+                        ) : agentStatus ? (
+                          <div className="flex items-center gap-2.5 text-sm text-muted-foreground py-1">
+                            <div className="relative">
+                              <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                            </div>
+                            {agentStatus}
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2.5 text-sm text-muted-foreground py-1">
+                            <div className="relative">
+                              <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                            </div>
+                            {t("agent.thinking", "Thinking...")}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  <div ref={messagesEndRef} />
                 </div>
-                <div className="flex items-center justify-center gap-2 flex-wrap text-[10px] text-muted-foreground" data-testid="text-tools-note">
-                  <Zap className="w-3 h-3 text-primary/50" />
-                  {t("agent.toolsNote", "ICE — 24 tools: shell, files, web, SQL, code execution, projects, and more. All languages. Zero limits.")}
+              </ScrollArea>
+
+              <div className="border-t border-border p-4 bg-background/80 glass-effect">
+                <div className="max-w-3xl mx-auto space-y-3">
+                  {imagePreview && (
+                    <div className="relative inline-block">
+                      <img
+                        src={imagePreview}
+                        alt="Upload preview"
+                        className="h-20 rounded-lg border border-border"
+                        data-testid="img-upload-preview"
+                      />
+                      <Button
+                        size="icon"
+                        variant="destructive"
+                        className="absolute -top-2 -right-2 h-5 w-5 rounded-full"
+                        onClick={() => setImagePreview(null)}
+                        data-testid="button-remove-image"
+                      >
+                        <X className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  )}
+                  <div className="flex items-end gap-2">
+                    <div className="flex gap-1">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*,.pdf,.txt,.csv,.json,.md"
+                        className="hidden"
+                        onChange={handleImageUpload}
+                      />
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isStreaming}
+                        title={t("agent.uploadFile", "Upload File (Image, PDF, Text)")}
+                        data-testid="button-upload-file"
+                      >
+                        <ImagePlus className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant={entity.isMicOn ? "default" : "ghost"}
+                        onClick={() => {
+                          if (!entityStarted) startEntitySystems();
+                          else entity.toggleMic();
+                        }}
+                        disabled={isStreaming}
+                        title={entity.isMicOn ? t("agent.stopListening", "Stop Listening") : t("agent.startListening", "Voice Input")}
+                        data-testid="button-mic"
+                      >
+                        {entity.isMicOn ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                      </Button>
+                      <Dialog open={showWebcam} onOpenChange={(open) => { if (!open) stopWebcam(); }}>
+                        <DialogTrigger asChild>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={startWebcam}
+                            disabled={isStreaming}
+                            title={t("agent.camera", "Camera")}
+                            data-testid="button-camera"
+                          >
+                            <Camera className="w-4 h-4" />
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>{t("agent.camera", "Camera")}</DialogTitle>
+                          </DialogHeader>
+                          <div className="space-y-3">
+                            <video
+                              ref={webcamVideoRef}
+                              autoPlay
+                              playsInline
+                              muted
+                              className="w-full rounded-lg bg-black"
+                            />
+                            <canvas ref={canvasRef} className="hidden" />
+                            <div className="flex justify-center gap-2">
+                              <Button onClick={captureWebcam} data-testid="button-capture">
+                                <Camera className="w-4 h-4 mr-2" />
+                                {t("agent.capture", "Capture")}
+                              </Button>
+                              <Button variant="outline" onClick={stopWebcam}>
+                                {t("agent.cancel", "Cancel")}
+                              </Button>
+                            </div>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                    </div>
+                    <Textarea
+                      ref={textareaRef}
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      onKeyDown={handleKeyDown}
+                      placeholder={t("agent.placeholder", "Message ICE Agent...")}
+                      className="resize-none min-h-[44px] max-h-[200px] text-sm rounded-xl"
+                      rows={1}
+                      disabled={isStreaming}
+                      data-testid="input-agent-message"
+                    />
+                    <Button
+                      size="icon"
+                      onClick={sendMessage}
+                      disabled={isStreaming || (!input.trim() && !imagePreview)}
+                      data-testid="button-send-message"
+                    >
+                      {isStreaming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                  <div className="flex items-center justify-center gap-2 flex-wrap text-[10px] text-muted-foreground" data-testid="text-tools-note">
+                    <Zap className="w-3 h-3 text-primary/50" />
+                    {t("agent.toolsNote", "ICE — 24 tools: shell, files, web, SQL, code execution, projects, and more. All languages. Zero limits.")}
+                  </div>
                 </div>
               </div>
-            </div>
-          </>
-        )}
-      </div>
+            </>
+          )}
+        </div>
       </div>
 
       <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
