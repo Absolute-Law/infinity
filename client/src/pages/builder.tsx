@@ -1,8 +1,9 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -206,7 +207,11 @@ export default function BuilderPage() {
   const isRTL = i18n.language === "ar-SA";
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const [prompt, setPrompt] = useState("");
+  const searchString = useSearch();
+  const urlParams = new URLSearchParams(searchString);
+  const initialPrompt = urlParams.get("prompt") || "";
+
+  const [prompt, setPrompt] = useState(initialPrompt);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentStep, setCurrentStep] = useState(1);
@@ -215,6 +220,22 @@ export default function BuilderPage() {
   const [generatedProject, setGeneratedProject] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [planText, setPlanText] = useState("");
+  const [autoTriggered, setAutoTriggered] = useState(false);
+
+  useEffect(() => {
+    if (initialPrompt && !autoTriggered && currentStep === 1) {
+      setAutoTriggered(true);
+      const autoDetect = detectTemplateFromPrompt(initialPrompt);
+      if (autoDetect) {
+        setSelectedTemplate(autoDetect);
+      }
+      const cleanName = initialPrompt.trim().split(/\s+/).slice(0, 3).join("-").toLowerCase().replace(/[^a-z0-9-]/g, "") || "my-project";
+      setProjectName(cleanName);
+      const plan = generatePlan(initialPrompt, autoDetect || "empty");
+      setPlanText(plan);
+      setCurrentStep(2);
+    }
+  }, [initialPrompt, autoTriggered]);
 
   const filteredTemplates = TEMPLATES.filter((tmpl) => {
     const matchesCategory = selectedCategory === "all" || tmpl.category === selectedCategory;
