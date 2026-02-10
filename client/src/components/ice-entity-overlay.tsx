@@ -121,6 +121,19 @@ export function MiniAnimatedLogo({ size = 64, className = "" }: { size?: number;
     let t = 0;
     const PHASE = 16;
 
+    function drawBez(c: Curve) {
+      ctx.beginPath();
+      ctx.moveTo(c.s.x, c.s.y);
+      ctx.bezierCurveTo(c.c1.x, c.c1.y, c.c2.x, c.c2.y, c.e.x, c.e.y);
+    }
+
+    function offC(c: Curve, dx: number, dy: number): Curve {
+      return {
+        s: { x: c.s.x + dx, y: c.s.y + dy }, c1: { x: c.c1.x + dx, y: c.c1.y + dy },
+        c2: { x: c.c2.x + dx, y: c.c2.y + dy }, e: { x: c.e.x + dx, y: c.e.y + dy },
+      };
+    }
+
     const render = () => {
       ctx.clearRect(0, 0, size, size);
       t += 0.005;
@@ -135,10 +148,13 @@ export function MiniAnimatedLogo({ size = 64, className = "" }: { size?: number;
       const breath = Math.sin(t * 0.6) * 0.012 * (1 - morphT);
       const rot = Math.sin(t * 0.15) * 0.04 * (1 - morphT);
       const cosR = Math.cos(rot), sinR = Math.sin(rot);
+      const tiltX = Math.sin(t * 0.2) * 0.04;
+      const tiltY = Math.cos(t * 0.15) * 0.03;
 
       function rPt(pt: Pt): Pt {
         const dx = pt.x - cx, dy = pt.y - cy;
-        return { x: cx + dx * cosR - dy * sinR + dx * breath, y: cy + dx * sinR + dy * cosR + dy * breath };
+        const px = dx * (1 + tiltY * 0.12), py = dy * (1 + tiltX * 0.12);
+        return { x: cx + px * cosR - py * sinR + px * breath, y: cy + px * sinR + py * cosR + py * breath };
       }
 
       const drifts: { dx: number; dy: number }[] = [];
@@ -153,68 +169,150 @@ export function MiniAnimatedLogo({ size = 64, className = "" }: { size?: number;
         else return isEnd ? ((ci - 12) + 1) % 6 : 7 + (ci - 12);
       }
 
+      const allCurves: Curve[] = [];
+      const allTypes: number[] = [];
+
       for (let i = 0; i < 18; i++) {
         const base = mLCv(logo[i], ice[i], morphT);
         const sD = drifts[pIdx(i, false)], eD = drifts[pIdx(i, true)];
         const c1D = { dx: mLerp(sD.dx, eD.dx, 0.333), dy: mLerp(sD.dy, eD.dy, 0.333) };
         const c2D = { dx: mLerp(sD.dx, eD.dx, 0.667), dy: mLerp(sD.dy, eD.dy, 0.667) };
-        const cur: Curve = {
+        allCurves.push({
           s: rPt({ x: base.s.x + sD.dx, y: base.s.y + sD.dy }),
           c1: rPt({ x: base.c1.x + c1D.dx, y: base.c1.y + c1D.dy }),
           c2: rPt({ x: base.c2.x + c2D.dx, y: base.c2.y + c2D.dy }),
           e: rPt({ x: base.e.x + eD.dx, y: base.e.y + eD.dy }),
-        };
-
-        const isLetter = i >= 2 && i < 10;
-        const isBracket = i < 2 || i === 10 || (i >= 11 && i < 13);
-        let alpha: number, lw: number;
-        if (isLetter) { alpha = mLerp(0.6, 1.0, morphT) + 0.03 * Math.sin(t * 0.3 + i); lw = mLerp(1.2, 2.0, morphT); }
-        else if (isBracket) { alpha = mLerp(0.35, 0.6, morphT) + 0.03 * Math.sin(t * 0.3 + i); lw = mLerp(1.0, 1.5, morphT); }
-        else { alpha = mLerp(0.2, 0.4, morphT) + 0.03 * Math.sin(t * 0.3 + i); lw = mLerp(0.8, 1.0, morphT); }
-        const shimmer = 0.15 * Math.sin(t * 2 + i * 0.8) * morphT;
-
-        ctx.beginPath();
-        ctx.moveTo(cur.s.x, cur.s.y);
-        ctx.bezierCurveTo(cur.c1.x, cur.c1.y, cur.c2.x, cur.c2.y, cur.e.x, cur.e.y);
-        if (isLetter) {
-          const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
-          grad.addColorStop(0, `rgba(80, 216, 240, ${alpha + shimmer})`);
-          grad.addColorStop(0.5, `rgba(180, 240, 255, ${Math.min(1, alpha + shimmer + 0.2)})`);
-          grad.addColorStop(1, `rgba(60, 200, 230, ${alpha + shimmer})`);
-          ctx.strokeStyle = grad;
-        } else if (isBracket) {
-          ctx.strokeStyle = `rgba(100, 200, 235, ${alpha + shimmer * 0.5})`;
-        } else {
-          ctx.strokeStyle = `rgba(60, 160, 200, ${alpha})`;
-        }
-        ctx.lineWidth = lw;
-        ctx.lineCap = "round";
-        ctx.stroke();
-
-        if (isLetter && morphT > 0.3) {
-          ctx.beginPath();
-          ctx.moveTo(cur.s.x, cur.s.y);
-          ctx.bezierCurveTo(cur.c1.x, cur.c1.y, cur.c2.x, cur.c2.y, cur.e.x, cur.e.y);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.3 + shimmer * 0.5) * morphT})`;
-          ctx.lineWidth = lw * 0.3;
-          ctx.stroke();
-        }
-
-        const r1d = isLetter ? 2.5 : isBracket ? 2 : 1.5;
-        const dotAlpha = isLetter ? mLerp(0.7, 1, morphT) : isBracket ? mLerp(0.4, 0.6, morphT) : mLerp(0.3, 0.45, morphT);
-        const dotCol = isLetter ? `rgba(140, 235, 255, ${dotAlpha})` : isBracket ? `rgba(100, 200, 235, ${dotAlpha})` : `rgba(60, 160, 200, ${dotAlpha})`;
-
-        if (isLetter) {
-          const glowR = r1d * 2.5;
-          const glow = ctx.createRadialGradient(cur.s.x, cur.s.y, 0, cur.s.x, cur.s.y, glowR);
-          glow.addColorStop(0, `rgba(80, 216, 240, ${dotAlpha * 0.4})`);
-          glow.addColorStop(1, `rgba(80, 216, 240, 0)`);
-          ctx.beginPath(); ctx.arc(cur.s.x, cur.s.y, glowR, 0, Math.PI * 2); ctx.fillStyle = glow; ctx.fill();
-        }
-
-        ctx.beginPath(); ctx.arc(cur.s.x, cur.s.y, r1d, 0, Math.PI * 2); ctx.fillStyle = dotCol; ctx.fill();
-        ctx.beginPath(); ctx.arc(cur.e.x, cur.e.y, r1d * 0.9, 0, Math.PI * 2); ctx.fillStyle = dotCol; ctx.fill();
+        });
+        const isL = i >= 2 && i < 10;
+        const isB = i < 2 || i === 10 || (i >= 11 && i < 13);
+        allTypes.push(isL ? 2 : isB ? 1 : 0);
       }
+
+      const depthLayers = 3;
+      const depthSpacing = mLerp(1.2, 1.8, morphT);
+
+      for (let layer = depthLayers; layer >= 0; layer--) {
+        const layerRatio = layer / depthLayers;
+        const dxOff = -0.3 * layer * depthSpacing;
+        const dyOff = -0.5 * layer * depthSpacing;
+
+        for (let i = 0; i < 18; i++) {
+          const cur = allCurves[i];
+          const typ = allTypes[i];
+          const isLetter = typ === 2;
+          const isBracket = typ === 1;
+
+          let alpha: number, lw: number;
+          if (isLetter) { alpha = mLerp(0.6, 1.0, morphT) + 0.03 * Math.sin(t * 0.3 + i); lw = mLerp(1.5, 2.5, morphT); }
+          else if (isBracket) { alpha = mLerp(0.35, 0.6, morphT) + 0.03 * Math.sin(t * 0.3 + i); lw = mLerp(1.2, 2.0, morphT); }
+          else { alpha = mLerp(0.2, 0.4, morphT) + 0.03 * Math.sin(t * 0.3 + i); lw = mLerp(0.8, 1.2, morphT); }
+          const shimmer = 0.15 * Math.sin(t * 2 + i * 0.8) * morphT;
+
+          if (layer === depthLayers && isLetter) {
+            drawBez(offC(cur, dxOff + 1.5, dyOff + 2));
+            ctx.strokeStyle = `rgba(0, 5, 15, ${alpha * 0.2})`;
+            ctx.lineWidth = lw + 3;
+            ctx.lineCap = "round";
+            ctx.stroke();
+          }
+
+          if (layer > 0) {
+            drawBez(offC(cur, dxOff, dyOff));
+            ctx.strokeStyle = isLetter ? `rgba(20, 80, 110, ${alpha * (0.06 + layerRatio * 0.1)})` :
+              isBracket ? `rgba(15, 60, 90, ${alpha * 0.05})` : `rgba(10, 40, 70, ${alpha * 0.03})`;
+            ctx.lineWidth = lw * (0.6 + layerRatio * 0.3);
+            ctx.lineCap = "round";
+            ctx.stroke();
+          }
+
+          if (layer === 0) {
+            drawBez(cur);
+            if (isLetter) {
+              const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
+              grad.addColorStop(0, `rgba(50, 190, 220, ${alpha * 0.85 + shimmer})`);
+              grad.addColorStop(0.3, `rgba(80, 216, 240, ${Math.min(1, alpha + shimmer)})`);
+              grad.addColorStop(0.5, `rgba(130, 235, 255, ${Math.min(1, alpha + shimmer + 0.1)})`);
+              grad.addColorStop(0.7, `rgba(80, 216, 240, ${Math.min(1, alpha + shimmer)})`);
+              grad.addColorStop(1, `rgba(40, 170, 200, ${alpha * 0.8 + shimmer})`);
+              ctx.strokeStyle = grad;
+            } else if (isBracket) {
+              const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
+              grad.addColorStop(0, `rgba(70, 180, 215, ${alpha + shimmer * 0.5})`);
+              grad.addColorStop(1, `rgba(60, 160, 200, ${alpha + shimmer * 0.5})`);
+              ctx.strokeStyle = grad;
+            } else {
+              ctx.strokeStyle = `rgba(50, 140, 180, ${alpha})`;
+            }
+            ctx.lineWidth = lw;
+            ctx.lineCap = "round";
+            ctx.stroke();
+
+            if (isLetter && morphT > 0.3) {
+              drawBez(offC(cur, -0.4, -0.6));
+              ctx.strokeStyle = `rgba(220, 255, 255, ${(alpha * 0.4 + shimmer * 0.6) * morphT})`;
+              ctx.lineWidth = lw * 0.3;
+              ctx.stroke();
+            }
+
+            if (isLetter && morphT > 0.4) {
+              const specT = Math.sin(t * 1.5 + i * 1.2) * 0.5 + 0.5;
+              const specX = mLerp(cur.s.x, cur.e.x, specT);
+              const specY = mLerp(cur.s.y, cur.e.y, specT) - 1;
+              const specR = lw * 0.8;
+              const spec = ctx.createRadialGradient(specX, specY, 0, specX, specY, specR);
+              spec.addColorStop(0, `rgba(255, 255, 255, ${0.5 * morphT * (0.5 + shimmer)})`);
+              spec.addColorStop(1, `rgba(180, 240, 255, 0)`);
+              ctx.beginPath();
+              ctx.arc(specX, specY, specR, 0, Math.PI * 2);
+              ctx.fillStyle = spec;
+              ctx.fill();
+            }
+
+            const r1d = isLetter ? 2.5 : isBracket ? 2 : 1.5;
+            const dotAlpha = isLetter ? mLerp(0.7, 1, morphT) : isBracket ? mLerp(0.4, 0.6, morphT) : mLerp(0.3, 0.45, morphT);
+
+            if (isLetter) {
+              const glowR = r1d * 2.5;
+              const glow = ctx.createRadialGradient(cur.s.x, cur.s.y, 0, cur.s.x, cur.s.y, glowR);
+              glow.addColorStop(0, `rgba(80, 216, 240, ${dotAlpha * 0.5})`);
+              glow.addColorStop(0.4, `rgba(60, 200, 230, ${dotAlpha * 0.2})`);
+              glow.addColorStop(1, `rgba(50, 180, 220, 0)`);
+              ctx.beginPath(); ctx.arc(cur.s.x, cur.s.y, glowR, 0, Math.PI * 2); ctx.fillStyle = glow; ctx.fill();
+            }
+
+            const dotGrad = ctx.createRadialGradient(cur.s.x - r1d * 0.3, cur.s.y - r1d * 0.3, 0, cur.s.x, cur.s.y, r1d);
+            dotGrad.addColorStop(0, `rgba(220, 255, 255, ${dotAlpha})`);
+            dotGrad.addColorStop(0.5, isLetter ? `rgba(140, 235, 255, ${dotAlpha})` : isBracket ? `rgba(100, 200, 235, ${dotAlpha})` : `rgba(60, 160, 200, ${dotAlpha})`);
+            dotGrad.addColorStop(1, `rgba(30, 120, 160, ${dotAlpha * 0.6})`);
+            ctx.beginPath(); ctx.arc(cur.s.x, cur.s.y, r1d, 0, Math.PI * 2); ctx.fillStyle = dotGrad; ctx.fill();
+
+            if (isLetter) {
+              ctx.beginPath();
+              ctx.arc(cur.s.x - r1d * 0.2, cur.s.y - r1d * 0.2, r1d * 0.35, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(255, 255, 255, ${dotAlpha * 0.4 * morphT})`;
+              ctx.fill();
+            }
+
+            const dotGrad2 = ctx.createRadialGradient(cur.e.x - r1d * 0.3, cur.e.y - r1d * 0.3, 0, cur.e.x, cur.e.y, r1d * 0.9);
+            dotGrad2.addColorStop(0, `rgba(220, 255, 255, ${dotAlpha * 0.9})`);
+            dotGrad2.addColorStop(0.5, isLetter ? `rgba(140, 235, 255, ${dotAlpha * 0.9})` : `rgba(80, 180, 210, ${dotAlpha * 0.8})`);
+            dotGrad2.addColorStop(1, `rgba(30, 120, 160, ${dotAlpha * 0.5})`);
+            ctx.beginPath(); ctx.arc(cur.e.x, cur.e.y, r1d * 0.9, 0, Math.PI * 2); ctx.fillStyle = dotGrad2; ctx.fill();
+          }
+        }
+      }
+
+      if (morphT > 0.3) {
+        const bloomAlpha = 0.06 * morphT * (0.8 + 0.2 * Math.sin(t * 0.5));
+        const bglow = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.4);
+        bglow.addColorStop(0, `rgba(80, 216, 240, ${bloomAlpha})`);
+        bglow.addColorStop(1, `rgba(40, 140, 180, 0)`);
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.4, 0, Math.PI * 2);
+        ctx.fillStyle = bglow;
+        ctx.fill();
+      }
+
       frameRef.current = requestAnimationFrame(render);
     };
     render();
