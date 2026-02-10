@@ -6,7 +6,7 @@ import type { TaskStep, RiskLevel } from "@shared/schema";
 import { actionLogs, auditLogs as auditLogsTable, tasks, incidents, commandRuns, conversationSummaries, projectReports, scheduledTasks, customTools, memoryEntries } from "@shared/schema";
 import { users } from "@shared/models/auth";
 import { randomUUID, createHash, createHmac } from "crypto";
-import { sql, count, countDistinct, eq, gte, and } from "drizzle-orm";
+import { sql, count, countDistinct, eq, gte, and, desc } from "drizzle-orm";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { setupAuth, registerAuthRoutes, isAuthenticated, isApproved } from "./replit_integrations/auth";
 
@@ -2146,6 +2146,526 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error computing temporal drift:", error);
       res.status(500).json({ message: "Failed to compute temporal drift" });
+    }
+  });
+
+  // 6. COMMAND TOPOLOGY MAP
+  app.get("/api/admin/superpowers/topology", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!(await requireAdmin(req, res))) return;
+
+      const now = new Date();
+      const windowStart = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+
+      const [recentActions, recentTasks, recentRuns] = await Promise.all([
+        db.select().from(actionLogs).where(gte(actionLogs.createdAt, windowStart)),
+        db.select().from(tasks).where(gte(tasks.createdAt, windowStart)),
+        db.select().from(commandRuns).where(gte(commandRuns.createdAt, windowStart)),
+      ]);
+
+      const userNodes = new Map<string, number>();
+      const toolNodes = new Map<string, number>();
+      const outcomeNodes = new Map<string, number>();
+      const edgeMap = new Map<string, { source: string; target: string; weight: number; label: string }>();
+
+      for (const action of recentActions) {
+        const uid = action.userId || "system";
+        const tool = action.toolName || action.actionType || "unknown";
+        const status = action.status || "completed";
+
+        userNodes.set(uid, (userNodes.get(uid) || 0) + 1);
+        toolNodes.set(tool, (toolNodes.get(tool) || 0) + 1);
+        outcomeNodes.set(status, (outcomeNodes.get(status) || 0) + 1);
+
+        const utKey = `user:${uid}->tool:${tool}`;
+        const existing = edgeMap.get(utKey);
+        if (existing) {
+          existing.weight++;
+        } else {
+          edgeMap.set(utKey, { source: `user:${uid}`, target: `tool:${tool}`, weight: 1, label: "uses" });
+        }
+
+        const toKey = `tool:${tool}->outcome:${status}`;
+        const existingTo = edgeMap.get(toKey);
+        if (existingTo) {
+          existingTo.weight++;
+        } else {
+          edgeMap.set(toKey, { source: `tool:${tool}`, target: `outcome:${status}`, weight: 1, label: "produces" });
+        }
+      }
+
+      for (const task of recentTasks) {
+        const uid = task.createdBy || "system";
+        userNodes.set(uid, (userNodes.get(uid) || 0) + 1);
+        const status = task.status || "pending";
+        outcomeNodes.set(status, (outcomeNodes.get(status) || 0) + 1);
+      }
+
+      for (const run of recentRuns) {
+        const status = run.status || "QUEUED";
+        outcomeNodes.set(status, (outcomeNodes.get(status) || 0) + 1);
+      }
+
+      const connectionCount = new Map<string, number>();
+      const edges = Array.from(edgeMap.values());
+      for (const edge of edges) {
+        connectionCount.set(edge.source, (connectionCount.get(edge.source) || 0) + edge.weight);
+        connectionCount.set(edge.target, (connectionCount.get(edge.target) || 0) + edge.weight);
+      }
+
+      const nodes: { id: string; type: string; label: string; size: number; connections: number }[] = [];
+
+      for (const [uid, count] of Array.from(userNodes.entries())) {
+        const id = `user:${uid}`;
+        const conns = connectionCount.get(id) || count;
+        nodes.push({ id, type: "user", label: uid, size: Math.max(1, Math.min(100, conns)), connections: conns });
+      }
+      for (const [tool, count] of Array.from(toolNodes.entries())) {
+        const id = `tool:${tool}`;
+        const conns = connectionCount.get(id) || count;
+        nodes.push({ id, type: "tool", label: tool, size: Math.max(1, Math.min(100, conns)), connections: conns });
+      }
+      for (const [outcome, count] of Array.from(outcomeNodes.entries())) {
+        const id = `outcome:${outcome}`;
+        const conns = connectionCount.get(id) || count;
+        nodes.push({ id, type: "outcome", label: outcome, size: Math.max(1, Math.min(100, conns)), connections: conns });
+      }
+
+      const userNodesSorted = nodes.filter(n => n.type === "user").sort((a, b) => b.connections - a.connections);
+      const toolNodesSorted = nodes.filter(n => n.type === "tool").sort((a, b) => b.connections - a.connections);
+
+      res.json({
+        nodes,
+        edges,
+        stats: {
+          totalNodes: nodes.length,
+          totalEdges: edges.length,
+          mostConnectedUser: userNodesSorted[0]?.label || null,
+          mostUsedTool: toolNodesSorted[0]?.label || null,
+        },
+        generatedAt: now.toISOString(),
+      });
+    } catch (error) {
+      console.error("Error computing command topology:", error);
+      res.status(500).json({ message: "Failed to compute command topology" });
+    }
+  });
+
+  // 7. COGNITIVE LOAD HEATMAP
+  app.get("/api/admin/superpowers/heatmap", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!(await requireAdmin(req, res))) return;
+
+      const now = new Date();
+      const windowStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+      const [recentActions, recentTasks, recentRuns] = await Promise.all([
+        db.select().from(actionLogs).where(gte(actionLogs.createdAt, windowStart)),
+        db.select().from(tasks).where(gte(tasks.createdAt, windowStart)),
+        db.select().from(commandRuns).where(gte(commandRuns.createdAt, windowStart)),
+      ]);
+
+      const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const grid: Record<string, Record<number, { actions: number; tasks: number; highRiskTasks: number; errors: number }>> = {};
+
+      for (let d = 0; d < 7; d++) {
+        const dayDate = new Date(now.getTime() - (6 - d) * 24 * 60 * 60 * 1000);
+        const dayKey = dayNames[dayDate.getDay()];
+        if (!grid[dayKey]) {
+          grid[dayKey] = {};
+          for (let h = 0; h < 24; h++) {
+            grid[dayKey][h] = { actions: 0, tasks: 0, highRiskTasks: 0, errors: 0 };
+          }
+        }
+      }
+
+      for (const action of recentActions) {
+        if (!action.createdAt) continue;
+        const d = new Date(action.createdAt);
+        const dayKey = dayNames[d.getDay()];
+        const hour = d.getHours();
+        if (grid[dayKey] && grid[dayKey][hour]) {
+          grid[dayKey][hour].actions++;
+          if (action.status === "error" || action.status === "failed") {
+            grid[dayKey][hour].errors++;
+          }
+        }
+      }
+
+      for (const task of recentTasks) {
+        if (!task.createdAt) continue;
+        const d = new Date(task.createdAt);
+        const dayKey = dayNames[d.getDay()];
+        const hour = d.getHours();
+        if (grid[dayKey] && grid[dayKey][hour]) {
+          grid[dayKey][hour].tasks++;
+          if ((task.riskScore || 0) >= 70) {
+            grid[dayKey][hour].highRiskTasks++;
+          }
+        }
+      }
+
+      for (const run of recentRuns) {
+        if (!run.createdAt) continue;
+        const d = new Date(run.createdAt);
+        const dayKey = dayNames[d.getDay()];
+        const hour = d.getHours();
+        if (grid[dayKey] && grid[dayKey][hour]) {
+          if (run.status === "FAILED" || run.status === "HALTED") {
+            grid[dayKey][hour].errors++;
+          }
+        }
+      }
+
+      const matrix: { day: string; hour: number; load: number; actions: number; tasks: number; errors: number }[] = [];
+      let maxRawLoad = 0;
+
+      for (const [day, hours] of Object.entries(grid)) {
+        for (let h = 0; h < 24; h++) {
+          const cell = hours[h];
+          const rawLoad = (cell.actions * 1) + (cell.tasks * 2) + (cell.highRiskTasks * 5) + (cell.errors * 3);
+          if (rawLoad > maxRawLoad) maxRawLoad = rawLoad;
+          matrix.push({ day, hour: h, load: rawLoad, actions: cell.actions, tasks: cell.tasks, errors: cell.errors });
+        }
+      }
+
+      if (maxRawLoad > 0) {
+        for (const cell of matrix) {
+          cell.load = Math.round((cell.load / maxRawLoad) * 100);
+        }
+      }
+
+      let peakCell = matrix[0] || { day: "", hour: 0, load: 0, actions: 0, tasks: 0, errors: 0 };
+      let quietCell = matrix[0] || { day: "", hour: 0, load: 100, actions: 0, tasks: 0, errors: 0 };
+
+      for (const cell of matrix) {
+        if (cell.load > peakCell.load) peakCell = { day: cell.day, hour: cell.hour, load: cell.load, actions: cell.actions, tasks: cell.tasks, errors: cell.errors };
+        if (cell.load < quietCell.load) quietCell = { day: cell.day, hour: cell.hour, load: cell.load, actions: cell.actions, tasks: cell.tasks, errors: cell.errors };
+      }
+
+      const dailyAverages: { day: string; avg: number }[] = [];
+      const dayGroups = new Map<string, number[]>();
+      for (const cell of matrix) {
+        if (!dayGroups.has(cell.day)) dayGroups.set(cell.day, []);
+        dayGroups.get(cell.day)!.push(cell.load);
+      }
+      for (const [day, loads] of Array.from(dayGroups.entries())) {
+        dailyAverages.push({ day, avg: Math.round(loads.reduce((a: number, b: number) => a + b, 0) / loads.length) });
+      }
+
+      const hourlyAverages: { hour: number; avg: number }[] = [];
+      for (let h = 0; h < 24; h++) {
+        const hourCells = matrix.filter(c => c.hour === h);
+        const avg = hourCells.length > 0 ? Math.round(hourCells.reduce((a, b) => a + b.load, 0) / hourCells.length) : 0;
+        hourlyAverages.push({ hour: h, avg });
+      }
+
+      const overallLoad = matrix.length > 0 ? Math.round(matrix.reduce((a, b) => a + b.load, 0) / matrix.length) : 0;
+
+      res.json({
+        matrix,
+        peakCell,
+        quietCell,
+        dailyAverages,
+        hourlyAverages,
+        overallLoad,
+        generatedAt: now.toISOString(),
+      });
+    } catch (error) {
+      console.error("Error computing cognitive load heatmap:", error);
+      res.status(500).json({ message: "Failed to compute cognitive load heatmap" });
+    }
+  });
+
+  // 8. AI FORENSICS TIMELINE
+  app.get("/api/admin/superpowers/forensics", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!(await requireAdmin(req, res))) return;
+
+      const now = new Date();
+      const windowStart = new Date(now.getTime() - 48 * 60 * 60 * 1000);
+
+      const [recentActions, recentTasks, recentAudits, recentIncidents] = await Promise.all([
+        db.select().from(actionLogs).where(gte(actionLogs.createdAt, windowStart)),
+        db.select().from(tasks).where(gte(tasks.createdAt, windowStart)),
+        db.select().from(auditLogsTable).where(gte(auditLogsTable.createdAt, windowStart)),
+        db.select().from(incidents).where(gte(incidents.createdAt, windowStart)),
+      ]);
+
+      type TimelineEvent = {
+        timestamp: string;
+        type: "action" | "task" | "audit" | "incident";
+        category: string;
+        summary: string;
+        userId: string;
+        severity: "info" | "warning" | "error" | "critical";
+        metadata: Record<string, any>;
+        isAnomaly?: boolean;
+      };
+
+      const timeline: TimelineEvent[] = [];
+
+      for (const action of recentActions) {
+        timeline.push({
+          timestamp: action.createdAt ? new Date(action.createdAt).toISOString() : now.toISOString(),
+          type: "action",
+          category: action.actionType || "unknown",
+          summary: `${action.toolName || "unknown"}: ${action.description || "No description"}`,
+          userId: action.userId || "system",
+          severity: action.status === "error" || action.status === "failed" ? "error" : "info",
+          metadata: { toolName: action.toolName, status: action.status, actionType: action.actionType },
+        });
+      }
+
+      for (const task of recentTasks) {
+        const riskScore = task.riskScore || 0;
+        let severity: "info" | "warning" | "error" | "critical" = "info";
+        if (riskScore >= 80) severity = "critical";
+        else if (riskScore >= 60) severity = "error";
+        else if (riskScore >= 30) severity = "warning";
+
+        timeline.push({
+          timestamp: task.createdAt ? new Date(task.createdAt).toISOString() : now.toISOString(),
+          type: "task",
+          category: task.status || "pending",
+          summary: task.title,
+          userId: task.createdBy || "system",
+          severity,
+          metadata: { status: task.status, riskScore, riskLevel: task.riskLevel },
+        });
+      }
+
+      for (const audit of recentAudits) {
+        const sevMap: Record<string, "info" | "warning" | "error" | "critical"> = {
+          info: "info", warning: "warning", error: "error", critical: "critical",
+        };
+
+        timeline.push({
+          timestamp: audit.createdAt ? new Date(audit.createdAt).toISOString() : now.toISOString(),
+          type: "audit",
+          category: audit.action || "unknown",
+          summary: audit.details || audit.action || "Audit event",
+          userId: audit.actor || "system",
+          severity: sevMap[audit.severity || "info"] || "info",
+          metadata: { action: audit.action, taskId: audit.taskId, runId: audit.runId },
+        });
+      }
+
+      for (const incident of recentIncidents) {
+        timeline.push({
+          timestamp: incident.createdAt ? new Date(incident.createdAt).toISOString() : now.toISOString(),
+          type: "incident",
+          category: incident.type || "unknown",
+          summary: incident.summary,
+          userId: "system",
+          severity: "critical",
+          metadata: { type: incident.type, taskId: incident.taskId, runId: incident.runId, details: incident.details },
+        });
+      }
+
+      timeline.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+      const userEventTimes = new Map<string, number[]>();
+      for (const event of timeline) {
+        if (!userEventTimes.has(event.userId)) userEventTimes.set(event.userId, []);
+        userEventTimes.get(event.userId)!.push(new Date(event.timestamp).getTime());
+      }
+
+      let anomalyCount = 0;
+      for (const event of timeline) {
+        const times = userEventTimes.get(event.userId) || [];
+        const eventTime = new Date(event.timestamp).getTime();
+        const fiveMinWindow = 5 * 60 * 1000;
+        const nearbyCount = times.filter(t => Math.abs(t - eventTime) <= fiveMinWindow).length;
+        if (nearbyCount > 5) {
+          event.isAnomaly = true;
+          anomalyCount++;
+        }
+      }
+
+      const totalEvents = timeline.length;
+      const limited = timeline.slice(0, 200);
+
+      const timestamps = timeline.map(e => new Date(e.timestamp).getTime());
+      const timeRange = {
+        start: timestamps.length > 0 ? new Date(Math.min(...timestamps)).toISOString() : windowStart.toISOString(),
+        end: timestamps.length > 0 ? new Date(Math.max(...timestamps)).toISOString() : now.toISOString(),
+      };
+
+      res.json({
+        timeline: limited,
+        totalEvents,
+        anomalyCount,
+        timeRange,
+        eventBreakdown: {
+          actions: recentActions.length,
+          tasks: recentTasks.length,
+          audits: recentAudits.length,
+          incidents: recentIncidents.length,
+        },
+        generatedAt: now.toISOString(),
+      });
+    } catch (error) {
+      console.error("Error computing AI forensics timeline:", error);
+      res.status(500).json({ message: "Failed to compute AI forensics timeline" });
+    }
+  });
+
+  // 9. SWARM INTELLIGENCE MONITOR
+  app.get("/api/admin/superpowers/swarm", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!(await requireAdmin(req, res))) return;
+
+      const now = new Date();
+      const windowStart = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+      const recentStart = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
+
+      const [recentActions, recentTasks, recentRuns] = await Promise.all([
+        db.select().from(actionLogs).where(gte(actionLogs.createdAt, windowStart)),
+        db.select().from(tasks).where(gte(tasks.createdAt, windowStart)),
+        db.select().from(commandRuns).where(gte(commandRuns.createdAt, windowStart)),
+      ]);
+
+      const userToolVectors = new Map<string, Map<string, number>>();
+      const userHourVectors = new Map<string, number[]>();
+      const allTools = new Set<string>();
+      const toolUserCount = new Map<string, Set<string>>();
+      const toolTotalCount = new Map<string, number>();
+      const actionTypeCounts = new Map<string, number>();
+
+      for (const action of recentActions) {
+        const uid = action.userId || "system";
+        const tool = action.toolName || action.actionType || "unknown";
+
+        if (!userToolVectors.has(uid)) userToolVectors.set(uid, new Map());
+        const toolMap = userToolVectors.get(uid)!;
+        toolMap.set(tool, (toolMap.get(tool) || 0) + 1);
+
+        if (!userHourVectors.has(uid)) userHourVectors.set(uid, new Array(24).fill(0));
+        if (action.createdAt) {
+          userHourVectors.get(uid)![new Date(action.createdAt).getHours()]++;
+        }
+
+        allTools.add(tool);
+        if (!toolUserCount.has(tool)) toolUserCount.set(tool, new Set());
+        toolUserCount.get(tool)!.add(uid);
+        toolTotalCount.set(tool, (toolTotalCount.get(tool) || 0) + 1);
+
+        const at = action.actionType || "unknown";
+        actionTypeCounts.set(at, (actionTypeCounts.get(at) || 0) + 1);
+      }
+
+      const userIds = Array.from(userToolVectors.keys());
+      const memberCount = userIds.length;
+      const totalActions = recentActions.length;
+
+      let cohesion = 0;
+      if (memberCount > 1) {
+        const allToolsList = Array.from(allTools);
+        const vectors = userIds.map(uid => {
+          const toolMap = userToolVectors.get(uid)!;
+          return allToolsList.map(t => toolMap.get(t) || 0);
+        });
+
+        let totalSim = 0;
+        let pairCount = 0;
+        for (let i = 0; i < vectors.length; i++) {
+          for (let j = i + 1; j < vectors.length; j++) {
+            const a = vectors[i];
+            const b = vectors[j];
+            let dot = 0, magA = 0, magB = 0;
+            for (let k = 0; k < a.length; k++) {
+              dot += a[k] * b[k];
+              magA += a[k] * a[k];
+              magB += b[k] * b[k];
+            }
+            const denom = Math.sqrt(magA) * Math.sqrt(magB);
+            totalSim += denom > 0 ? dot / denom : 0;
+            pairCount++;
+          }
+        }
+        cohesion = pairCount > 0 ? Math.round((totalSim / pairCount) * 100) : 0;
+      } else if (memberCount === 1) {
+        cohesion = 100;
+      }
+
+      let synchrony = 0;
+      if (memberCount > 1) {
+        const hourVectors = userIds.map(uid => userHourVectors.get(uid) || new Array(24).fill(0));
+        const peakHours = hourVectors.map(v => v.indexOf(Math.max(...v)));
+        const hourDiffs: number[] = [];
+        for (let i = 0; i < peakHours.length; i++) {
+          for (let j = i + 1; j < peakHours.length; j++) {
+            const diff = Math.abs(peakHours[i] - peakHours[j]);
+            hourDiffs.push(Math.min(diff, 24 - diff));
+          }
+        }
+        const avgDiff = hourDiffs.length > 0 ? hourDiffs.reduce((a, b) => a + b, 0) / hourDiffs.length : 0;
+        synchrony = Math.round(Math.max(0, 100 - (avgDiff / 12) * 100));
+      } else if (memberCount === 1) {
+        synchrony = 100;
+      }
+
+      const diversity = allTools.size;
+
+      const recentActionCount = recentActions.filter(a => a.createdAt && new Date(a.createdAt) >= recentStart).length;
+      const priorActionCount = recentActions.filter(a => a.createdAt && new Date(a.createdAt) < recentStart).length;
+      const recentRate = recentActionCount / 3;
+      const priorRate = priorActionCount / Math.max(1, 11);
+      const momentum = priorRate > 0 ? Math.round(((recentRate - priorRate) / priorRate) * 100) : (recentRate > 0 ? 100 : 0);
+
+      let entropy = 0;
+      if (totalActions > 0) {
+        const totalTypeActions = Array.from(actionTypeCounts.values()).reduce((a, b) => a + b, 0);
+        let rawEntropy = 0;
+        for (const count of Array.from(actionTypeCounts.values())) {
+          const p = count / totalTypeActions;
+          if (p > 0) rawEntropy -= p * Math.log2(p);
+        }
+        const maxEntropy = actionTypeCounts.size > 1 ? Math.log2(actionTypeCounts.size) : 1;
+        entropy = Math.round((rawEntropy / Math.max(0.001, maxEntropy)) * 100);
+      }
+
+      const health = Math.round(
+        cohesion * 0.20 +
+        synchrony * 0.15 +
+        Math.min(100, diversity * 5) * 0.25 +
+        Math.min(100, Math.max(0, 50 + momentum / 2)) * 0.20 +
+        entropy * 0.20
+      );
+
+      const healthLevel = health >= 75 ? "OPTIMAL" : health >= 55 ? "GOOD" : health >= 35 ? "FAIR" : "POOR";
+
+      const patterns: string[] = [];
+      if (cohesion > 70) patterns.push("converging");
+      if (cohesion < 30 && memberCount > 1) patterns.push("diverging");
+      if (momentum > 20) patterns.push("accelerating");
+      if (momentum < -20) patterns.push("decelerating");
+      if (Math.abs(momentum) <= 20 && cohesion >= 30 && cohesion <= 70) patterns.push("stable");
+      if (patterns.length === 0) patterns.push("stable");
+
+      const topSwarmTools = Array.from(toolTotalCount.entries())
+        .map(([name, count]) => ({
+          name,
+          users: toolUserCount.get(name)?.size || 0,
+          count,
+        }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
+
+      res.json({
+        health,
+        healthLevel,
+        metrics: { cohesion, synchrony, diversity, momentum, entropy },
+        patterns,
+        memberCount,
+        totalActions,
+        topSwarmTools,
+        generatedAt: now.toISOString(),
+      });
+    } catch (error) {
+      console.error("Error computing swarm intelligence:", error);
+      res.status(500).json({ message: "Failed to compute swarm intelligence" });
     }
   });
 

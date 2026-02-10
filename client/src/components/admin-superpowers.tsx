@@ -23,8 +23,16 @@ import {
   Radar,
   Waves,
   Clock,
+  Network,
+  Flame,
+  Search,
+  Bug,
+  Zap,
+  Users,
+  Orbit,
+  BarChart3,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 
 interface DnaProfile {
   userId: string;
@@ -70,6 +78,48 @@ interface DriftMetric {
   unit: string;
   delta: number;
   driftSeverity: string;
+}
+
+interface TopoNode {
+  id: string;
+  type: string;
+  label: string;
+  size: number;
+  connections: number;
+}
+
+interface TopoEdge {
+  source: string;
+  target: string;
+  weight: number;
+  label: string;
+}
+
+interface HeatmapCell {
+  day: string;
+  hour: number;
+  load: number;
+  actions: number;
+  tasks: number;
+  errors: number;
+}
+
+interface ForensicEvent {
+  timestamp: string;
+  type: string;
+  category: string;
+  summary: string;
+  userId: string;
+  severity: string;
+  isAnomaly: boolean;
+}
+
+interface SwarmMetrics {
+  cohesion: number;
+  synchrony: number;
+  diversity: number;
+  momentum: number;
+  entropy: number;
 }
 
 function SectionLoader() {
@@ -145,6 +195,138 @@ function PulseWaveform({ data }: { data: PulsePoint[] }) {
   );
 }
 
+function TopologyGraph({ nodes, edges }: { nodes: TopoNode[]; edges: TopoEdge[] }) {
+  const svgSize = 300;
+  const center = svgSize / 2;
+  const positions = useMemo(() => {
+    const pos: Record<string, { x: number; y: number }> = {};
+    const userNodes = nodes.filter(n => n.type === "user");
+    const toolNodes = nodes.filter(n => n.type === "tool");
+    const outcomeNodes = nodes.filter(n => n.type === "outcome");
+
+    userNodes.forEach((n, i) => {
+      const angle = (i / Math.max(userNodes.length, 1)) * Math.PI * 2 - Math.PI / 2;
+      pos[n.id] = { x: center + Math.cos(angle) * 50, y: center + Math.sin(angle) * 50 };
+    });
+    toolNodes.forEach((n, i) => {
+      const angle = (i / Math.max(toolNodes.length, 1)) * Math.PI * 2 - Math.PI / 2;
+      pos[n.id] = { x: center + Math.cos(angle) * 120, y: center + Math.sin(angle) * 120 };
+    });
+    outcomeNodes.forEach((n, i) => {
+      const angle = (i / Math.max(outcomeNodes.length, 1)) * Math.PI * 2;
+      pos[n.id] = { x: center + Math.cos(angle) * 90, y: center + Math.sin(angle) * 90 };
+    });
+    return pos;
+  }, [nodes, edges]);
+
+  const typeColors: Record<string, string> = { user: "#3b82f6", tool: "#22c55e", outcome: "#f97316" };
+  const maxWeight = Math.max(...edges.map(e => e.weight), 1);
+
+  return (
+    <svg viewBox={`0 0 ${svgSize} ${svgSize}`} className="w-full h-full" data-testid="topology-graph">
+      {edges.map((edge, i) => {
+        const s = positions[edge.source];
+        const t = positions[edge.target];
+        if (!s || !t) return null;
+        const opacity = 0.15 + (edge.weight / maxWeight) * 0.6;
+        return <line key={i} x1={s.x} y1={s.y} x2={t.x} y2={t.y} stroke="currentColor" className="text-muted-foreground" strokeWidth={Math.max(0.5, (edge.weight / maxWeight) * 2.5)} strokeOpacity={opacity} />;
+      })}
+      {nodes.map((node) => {
+        const p = positions[node.id];
+        if (!p) return null;
+        const r = Math.max(4, Math.min(14, node.size / 8));
+        return (
+          <g key={node.id}>
+            <circle cx={p.x} cy={p.y} r={r} fill={typeColors[node.type] || "#888"} fillOpacity={0.8} />
+            <text x={p.x} y={p.y + r + 8} textAnchor="middle" className="fill-current text-muted-foreground" fontSize="6" fontWeight="500">
+              {node.label.length > 10 ? node.label.slice(0, 10) + "…" : node.label}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function HeatmapGrid({ matrix, t }: { matrix: HeatmapCell[]; t: (key: string, fallback: string) => string }) {
+  const days = useMemo(() => {
+    const unique: string[] = [];
+    for (const cell of matrix) {
+      if (!unique.includes(cell.day)) unique.push(cell.day);
+    }
+    return unique;
+  }, [matrix]);
+
+  const getColor = (load: number) => {
+    if (load === 0) return "bg-muted/30";
+    if (load < 20) return "bg-emerald-500/20 dark:bg-emerald-500/15";
+    if (load < 40) return "bg-emerald-500/50 dark:bg-emerald-500/40";
+    if (load < 60) return "bg-yellow-500/50 dark:bg-yellow-500/40";
+    if (load < 80) return "bg-orange-500/60 dark:bg-orange-500/50";
+    return "bg-red-500/70 dark:bg-red-500/60";
+  };
+
+  return (
+    <div className="space-y-1" data-testid="heatmap-grid">
+      <div className="flex gap-px">
+        <div className="w-12 shrink-0" />
+        {Array.from({ length: 24 }, (_, h) => (
+          <div key={h} className="flex-1 text-center text-[7px] text-muted-foreground tabular-nums min-w-0">
+            {h % 3 === 0 ? `${h}` : ""}
+          </div>
+        ))}
+      </div>
+      {days.map((day) => (
+        <div key={day} className="flex gap-px items-center">
+          <div className="w-12 shrink-0 text-[9px] text-muted-foreground truncate">{day.slice(0, 3)}</div>
+          {Array.from({ length: 24 }, (_, h) => {
+            const cell = matrix.find(c => c.day === day && c.hour === h);
+            const load = cell?.load || 0;
+            return (
+              <div key={h} className={`flex-1 h-4 rounded-sm ${getColor(load)} group relative min-w-0`}>
+                <div className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 px-1.5 py-1 rounded bg-popover border text-[9px] invisible group-hover:visible whitespace-nowrap z-20">
+                  {day} {h}:00 — {t("sp2.load", "Load")}: {load}%
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+      <div className="flex items-center gap-2 justify-end mt-2">
+        <span className="text-[8px] text-muted-foreground">{t("sp2.low", "Low")}</span>
+        <div className="flex gap-px">
+          {["bg-muted/30", "bg-emerald-500/20", "bg-emerald-500/50", "bg-yellow-500/50", "bg-orange-500/60", "bg-red-500/70"].map((c, i) => (
+            <div key={i} className={`w-4 h-2.5 rounded-sm ${c}`} />
+          ))}
+        </div>
+        <span className="text-[8px] text-muted-foreground">{t("sp2.high", "High")}</span>
+      </div>
+    </div>
+  );
+}
+
+function SwarmHealthRing({ health, level }: { health: number; level: string }) {
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (health / 100) * circumference;
+  const color = level === "OPTIMAL" ? "#22c55e" : level === "GOOD" ? "#3b82f6" : level === "FAIR" ? "#eab308" : "#ef4444";
+
+  return (
+    <div className="relative w-28 h-28 flex items-center justify-center" data-testid="swarm-health-ring">
+      <svg className="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r={radius} fill="none" stroke="currentColor" className="text-muted" strokeWidth="5" />
+        <circle cx="50" cy="50" r={radius} fill="none" stroke={color} strokeWidth="5"
+          strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round"
+          className="transition-all duration-1000" />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-xl font-bold tabular-nums">{health}</span>
+        <span className="text-[8px] text-muted-foreground uppercase tracking-wider">{level}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminSuperpowers() {
   const { t } = useTranslation();
   const [activeFeature, setActiveFeature] = useState("dna");
@@ -184,6 +366,39 @@ export default function AdminSuperpowers() {
     metrics: DriftMetric[];
     driftingMetrics: { name: string; delta: number; direction: string; severity: string }[];
   }>({ queryKey: ["/api/admin/superpowers/temporal-drift"], refetchInterval: 30000 });
+
+  const { data: topoData, isLoading: topoLoading } = useQuery<{
+    nodes: TopoNode[];
+    edges: TopoEdge[];
+    stats: { totalNodes: number; totalEdges: number; mostConnectedUser: string | null; mostUsedTool: string | null };
+  }>({ queryKey: ["/api/admin/superpowers/topology"], refetchInterval: 30000 });
+
+  const { data: heatmapData, isLoading: heatmapLoading } = useQuery<{
+    matrix: HeatmapCell[];
+    peakCell: HeatmapCell;
+    quietCell: HeatmapCell;
+    dailyAverages: { day: string; avg: number }[];
+    hourlyAverages: { hour: number; avg: number }[];
+    overallLoad: number;
+  }>({ queryKey: ["/api/admin/superpowers/heatmap"], refetchInterval: 30000 });
+
+  const { data: forensicsData, isLoading: forensicsLoading } = useQuery<{
+    timeline: ForensicEvent[];
+    totalEvents: number;
+    anomalyCount: number;
+    timeRange: { start: string; end: string };
+    eventBreakdown: { actions: number; tasks: number; audits: number; incidents: number };
+  }>({ queryKey: ["/api/admin/superpowers/forensics"], refetchInterval: 15000 });
+
+  const { data: swarmData, isLoading: swarmLoading } = useQuery<{
+    health: number;
+    healthLevel: string;
+    metrics: SwarmMetrics;
+    patterns: string[];
+    memberCount: number;
+    totalActions: number;
+    topSwarmTools: { name: string; users: number; count: number }[];
+  }>({ queryKey: ["/api/admin/superpowers/swarm"], refetchInterval: 30000 });
 
   const signalNames: Record<string, string> = {
     activity_spike: t("sp.signalActivity", "Activity Spike"),
@@ -243,6 +458,18 @@ export default function AdminSuperpowers() {
           </TabsTrigger>
           <TabsTrigger value="drift" className="gap-1.5" data-testid="tab-drift">
             <Timer className="w-3.5 h-3.5" />{t("sp.tabDrift", "Drift")}
+          </TabsTrigger>
+          <TabsTrigger value="topology" className="gap-1.5" data-testid="tab-topology">
+            <Network className="w-3.5 h-3.5" />{t("sp2.tabTopology", "Topology")}
+          </TabsTrigger>
+          <TabsTrigger value="heatmap" className="gap-1.5" data-testid="tab-heatmap">
+            <Flame className="w-3.5 h-3.5" />{t("sp2.tabHeatmap", "Heatmap")}
+          </TabsTrigger>
+          <TabsTrigger value="forensics" className="gap-1.5" data-testid="tab-forensics">
+            <Search className="w-3.5 h-3.5" />{t("sp2.tabForensics", "Forensics")}
+          </TabsTrigger>
+          <TabsTrigger value="swarm" className="gap-1.5" data-testid="tab-swarm">
+            <Orbit className="w-3.5 h-3.5" />{t("sp2.tabSwarm", "Swarm")}
           </TabsTrigger>
         </TabsList>
 
@@ -625,6 +852,322 @@ export default function AdminSuperpowers() {
                         <span className="text-muted-foreground">
                           {d.direction === "increasing" ? t("sp.increasing", "increasing") : t("sp.decreasing", "decreasing")} {Math.abs(d.delta)}%
                         </span>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* === COMMAND TOPOLOGY MAP === */}
+        <TabsContent value="topology" className="space-y-4 mt-4">
+          <Card className="p-5 space-y-2">
+            <div className="flex items-center gap-2">
+              <Network className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold">{t("sp2.topoTitle", "Command Topology Map")}</h3>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("sp2.topoDesc", "Interactive network graph revealing hidden relationships between users, tools, and command outcomes. Node size reflects connection strength, edge thickness shows usage frequency.")}
+            </p>
+          </Card>
+
+          {topoLoading ? <SectionLoader /> : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <Card className="p-4 text-center" data-testid="stat-topo-nodes">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp2.totalNodes", "Nodes")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{topoData?.stats.totalNodes || 0}</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-topo-edges">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp2.totalEdges", "Edges")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{topoData?.stats.totalEdges || 0}</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-topo-user">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp2.topUser", "Top User")}</p>
+                  <p className="text-sm font-bold mt-1 truncate">{topoData?.stats.mostConnectedUser || "—"}</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-topo-tool">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp2.topTool", "Top Tool")}</p>
+                  <p className="text-sm font-bold mt-1 truncate">{topoData?.stats.mostUsedTool || "—"}</p>
+                </Card>
+              </div>
+
+              <Card className="p-5" data-testid="card-topology-graph">
+                <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    {t("sp2.networkGraph", "Network Graph")}
+                  </h4>
+                  <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#3b82f6" }} />{t("sp2.users", "Users")}</span>
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#22c55e" }} />{t("sp2.tools", "Tools")}</span>
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#f97316" }} />{t("sp2.outcomes", "Outcomes")}</span>
+                  </div>
+                </div>
+                {(topoData?.nodes.length || 0) === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-8">{t("sp2.topoEmpty", "No topology data yet. Graph will appear after user interactions.")}</p>
+                ) : (
+                  <div className="aspect-square max-h-80 mx-auto">
+                    <TopologyGraph nodes={topoData?.nodes || []} edges={topoData?.edges || []} />
+                  </div>
+                )}
+              </Card>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* === COGNITIVE LOAD HEATMAP === */}
+        <TabsContent value="heatmap" className="space-y-4 mt-4">
+          <Card className="p-5 space-y-2">
+            <div className="flex items-center gap-2">
+              <Flame className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold">{t("sp2.heatmapTitle", "Cognitive Load Heatmap")}</h3>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("sp2.heatmapDesc", "7-day by 24-hour thermal grid showing system cognitive complexity. Darker cells indicate higher workload intensity — weighted by action count, task complexity, risk scores, and error frequency.")}
+            </p>
+          </Card>
+
+          {heatmapLoading ? <SectionLoader /> : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <Card className="p-4 text-center" data-testid="stat-overall-load">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp2.overallLoad", "Overall Load")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{heatmapData?.overallLoad || 0}%</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-peak-load">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp2.peakLoad", "Peak Load")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{heatmapData?.peakCell?.load || 0}%</p>
+                  <p className="text-[9px] text-muted-foreground">{heatmapData?.peakCell?.day} {heatmapData?.peakCell?.hour}:00</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-quiet-load">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp2.quietest", "Quietest")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{heatmapData?.quietCell?.load || 0}%</p>
+                  <p className="text-[9px] text-muted-foreground">{heatmapData?.quietCell?.day} {heatmapData?.quietCell?.hour}:00</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-daily-range">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp2.days", "Days Analyzed")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{heatmapData?.dailyAverages?.length || 0}</p>
+                </Card>
+              </div>
+
+              <Card className="p-5" data-testid="card-heatmap">
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                  {t("sp2.weeklyHeatmap", "7-Day Activity Heatmap")}
+                </h4>
+                <HeatmapGrid matrix={heatmapData?.matrix || []} t={t} />
+              </Card>
+
+              {(heatmapData?.hourlyAverages?.length || 0) > 0 && (
+                <Card className="p-5" data-testid="card-hourly-pattern">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                    {t("sp2.hourlyPattern", "Hourly Load Pattern")}
+                  </h4>
+                  <div className="flex items-end gap-px h-20 w-full">
+                    {heatmapData?.hourlyAverages.map((h) => {
+                      const maxAvg = Math.max(...(heatmapData?.hourlyAverages?.map(x => x.avg) || [1]), 1);
+                      const height = (h.avg / maxAvg) * 100;
+                      return (
+                        <div key={h.hour} className="flex-1 flex flex-col items-center group relative min-w-0">
+                          <div className="w-full bg-primary/50 rounded-t-sm" style={{ height: `${Math.max(height, 2)}%` }} />
+                          {h.hour % 4 === 0 && <span className="text-[7px] text-muted-foreground mt-0.5 tabular-nums">{h.hour}</span>}
+                          <div className="absolute bottom-full mb-1 px-1.5 py-0.5 rounded bg-popover border text-[9px] invisible group-hover:visible whitespace-nowrap z-10">
+                            {h.hour}:00 — {h.avg}%
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              )}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* === AI FORENSICS TIMELINE === */}
+        <TabsContent value="forensics" className="space-y-4 mt-4">
+          <Card className="p-5 space-y-2">
+            <div className="flex items-center gap-2">
+              <Search className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold">{t("sp2.forensicsTitle", "AI Forensics Timeline")}</h3>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("sp2.forensicsDesc", "Chronological replay of all system events from the last 48 hours with anomaly detection. Burst activity from a single user is flagged. Events are color-coded by severity for rapid investigation.")}
+            </p>
+          </Card>
+
+          {forensicsLoading ? <SectionLoader /> : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <Card className="p-4 text-center" data-testid="stat-forensics-total">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp2.totalEvents", "Total")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{forensicsData?.totalEvents || 0}</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-forensics-anomalies">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp2.anomalies", "Anomalies")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1 text-yellow-500">{forensicsData?.anomalyCount || 0}</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-forensics-actions">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp.actions", "Actions")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{forensicsData?.eventBreakdown?.actions || 0}</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-forensics-tasks">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp2.taskEvents", "Tasks")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{forensicsData?.eventBreakdown?.tasks || 0}</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-forensics-incidents">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp2.incidentEvents", "Incidents")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1 text-destructive">{forensicsData?.eventBreakdown?.incidents || 0}</p>
+                </Card>
+              </div>
+
+              <Card className="p-5" data-testid="card-forensics-timeline">
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                  {t("sp2.eventTimeline", "48h Event Timeline")}
+                </h4>
+                {(forensicsData?.timeline.length || 0) === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-8">{t("sp2.forensicsEmpty", "No events recorded in the last 48 hours.")}</p>
+                ) : (
+                  <ScrollArea className="h-80">
+                    <div className="space-y-1.5">
+                      {forensicsData?.timeline.map((event, i) => {
+                        const severityColors: Record<string, string> = {
+                          critical: "border-l-red-500 bg-red-500/5",
+                          error: "border-l-orange-500 bg-orange-500/5",
+                          warning: "border-l-yellow-500 bg-yellow-500/5",
+                          info: "border-l-blue-500/30 bg-transparent",
+                        };
+                        const typeIcons: Record<string, typeof Activity> = {
+                          action: Zap, task: BarChart3, audit: Eye, incident: Bug,
+                        };
+                        const TypeIcon = typeIcons[event.type] || Activity;
+                        return (
+                          <div key={i} className={`flex items-start gap-2 p-2 rounded-md border-l-2 ${severityColors[event.severity] || severityColors.info} ${event.isAnomaly ? "ring-1 ring-yellow-500/50" : ""}`} data-testid={`forensic-event-${i}`}>
+                            <TypeIcon className="w-3.5 h-3.5 mt-0.5 shrink-0 text-muted-foreground" />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[10px] text-muted-foreground tabular-nums">
+                                  {new Date(event.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                                </span>
+                                <Badge variant="outline" className="text-[8px] py-0 px-1">{event.type}</Badge>
+                                {event.isAnomaly && <Badge variant="destructive" className="text-[8px] py-0 px-1">{t("sp2.burst", "BURST")}</Badge>}
+                              </div>
+                              <p className="text-xs mt-0.5 truncate">{event.summary}</p>
+                              <span className="text-[9px] text-muted-foreground">{event.userId}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </ScrollArea>
+                )}
+              </Card>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* === SWARM INTELLIGENCE MONITOR === */}
+        <TabsContent value="swarm" className="space-y-4 mt-4">
+          <Card className="p-5 space-y-2">
+            <div className="flex items-center gap-2">
+              <Orbit className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold">{t("sp2.swarmTitle", "Swarm Intelligence Monitor")}</h3>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("sp2.swarmDesc", "Treats all system users as a collective organism and analyzes emergent behavior patterns. Measures cohesion, synchrony, diversity, momentum, and entropy to assess swarm health and detect collective shifts.")}
+            </p>
+          </Card>
+
+          {swarmLoading ? <SectionLoader /> : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <Card className="p-5 flex flex-col items-center gap-3" data-testid="card-swarm-health">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    {t("sp2.swarmHealth", "Swarm Health")}
+                  </h4>
+                  <SwarmHealthRing health={swarmData?.health || 0} level={swarmData?.healthLevel || "FAIR"} />
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Users className="w-3.5 h-3.5" />
+                    <span>{swarmData?.memberCount || 0} {t("sp2.members", "members")}</span>
+                    <span className="text-muted">|</span>
+                    <span>{swarmData?.totalActions || 0} {t("sp.actions", "actions")}</span>
+                  </div>
+                </Card>
+
+                <Card className="p-5 space-y-3 sm:col-span-2" data-testid="card-swarm-metrics">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    {t("sp2.swarmMetrics", "Swarm Metrics")}
+                  </h4>
+                  <div className="space-y-2.5">
+                    {swarmData?.metrics && Object.entries(swarmData.metrics).map(([key, value]) => {
+                      const metricLabels: Record<string, string> = {
+                        cohesion: t("sp2.cohesion", "Cohesion"),
+                        synchrony: t("sp2.synchrony", "Synchrony"),
+                        diversity: t("sp2.diversity", "Diversity"),
+                        momentum: t("sp2.momentum", "Momentum"),
+                        entropy: t("sp2.entropy", "Entropy"),
+                      };
+                      const metricDesc: Record<string, string> = {
+                        cohesion: t("sp2.cohesionDesc", "Tool preference similarity"),
+                        synchrony: t("sp2.synchronyDesc", "Active hour alignment"),
+                        diversity: t("sp2.diversityDesc", "Unique tools used"),
+                        momentum: t("sp2.momentumDesc", "Activity acceleration"),
+                        entropy: t("sp2.entropyDesc", "Action randomness"),
+                      };
+                      const displayVal = key === "diversity" ? value : `${value}%`;
+                      const barVal = key === "diversity" ? Math.min(100, value * 5) : Math.min(100, Math.abs(value as number));
+                      const barColor = key === "momentum" ? ((value as number) >= 0 ? "bg-green-500" : "bg-red-500") : "bg-primary/60";
+                      return (
+                        <div key={key} className="space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-medium">{metricLabels[key] || key}</span>
+                              <span className="text-[9px] text-muted-foreground">({metricDesc[key]})</span>
+                            </div>
+                            <span className="tabular-nums font-bold">{displayVal}</span>
+                          </div>
+                          <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                            <div className={`h-full rounded-full transition-all duration-500 ${barColor}`} style={{ width: `${barVal}%` }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              </div>
+
+              {(swarmData?.patterns.length || 0) > 0 && (
+                <Card className="p-5 space-y-3" data-testid="card-swarm-patterns">
+                  <h4 className="text-sm font-semibold flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-primary" />
+                    {t("sp2.detectedPatterns", "Detected Swarm Patterns")}
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {swarmData?.patterns.map((pattern, i) => (
+                      <Badge key={i} variant="secondary" className="gap-1" data-testid={`swarm-pattern-${i}`}>
+                        {pattern}
+                      </Badge>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {(swarmData?.topSwarmTools.length || 0) > 0 && (
+                <Card className="p-5 space-y-3" data-testid="card-swarm-tools">
+                  <h4 className="text-sm font-semibold flex items-center gap-2">
+                    <Wrench className="w-4 h-4 text-primary" />
+                    {t("sp2.swarmTools", "Top Swarm Tools")}
+                  </h4>
+                  <div className="space-y-2">
+                    {swarmData?.topSwarmTools.map((tool, i) => (
+                      <div key={i} className="flex items-center justify-between gap-2 text-xs p-2 rounded-md bg-muted/50">
+                        <span className="font-medium truncate">{tool.name}</span>
+                        <div className="flex items-center gap-2 text-muted-foreground shrink-0">
+                          <span>{tool.users} {t("sp2.users", "users")}</span>
+                          <span className="text-muted">|</span>
+                          <span>{tool.count}x</span>
+                        </div>
                       </div>
                     ))}
                   </div>

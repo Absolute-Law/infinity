@@ -35,6 +35,10 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
   3. **Neural Threat Matrix**: Autonomous z-score anomaly detection across 6 signals (activity spikes, risk escalation, error frequency, failure rate, rare tools, incident density). Visual threat ring.
   4. **System Pulse Waveform**: 24h animated heartbeat visualization of system activity with hourly event bars, error highlighting, and anomaly detection via standard deviation analysis.
   5. **Temporal Drift Analyzer**: Compares current 7-day behavioral patterns against 30-day baseline to detect drift in action rates, risk levels, error rates, execution success, and tool diversity.
+  6. **Command Topology Map**: Interactive force-directed network graph showing relationships between users, tools, and command outcomes with weighted edges and sized nodes.
+  7. **Cognitive Load Heatmap**: 7-day × 24-hour thermal grid visualizing system cognitive complexity, weighted by action count, task complexity, risk scores, and error frequency.
+  8. **AI Forensics Timeline**: Chronological 48h event replay merging actions, tasks, audits, and incidents with burst-detection anomaly markers and severity-coded entries.
+  9. **Swarm Intelligence Monitor**: Collective behavior analysis treating all users as a swarm organism. Measures cohesion (cosine similarity), synchrony (hour overlap), diversity, momentum, and Shannon entropy.
 - **Comprehensive Report**: Full project documentation saved in `ICE_PROJECT_REPORT.md`.
 
 ## External Dependencies
