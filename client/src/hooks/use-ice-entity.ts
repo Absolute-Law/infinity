@@ -418,12 +418,46 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
 
     speakingRef.current = true;
 
-    utterance.onstart = () => setIsSpeaking(true);
+    const speakViaServer = () => {
+      const ttsLang = currentLang.startsWith("ar") ? "ar" : "en";
+      const voiceParam = userVoiceId ? `&voice=${encodeURIComponent(userVoiceId)}` : "";
+      const url = `/api/tts?text=${encodeURIComponent(cleaned)}&lang=${ttsLang}${voiceParam}`;
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onplay = () => { setIsSpeaking(true); };
+      audio.onended = () => { speakingRef.current = false; setIsSpeaking(false); audioRef.current = null; };
+      audio.onerror = () => { speakingRef.current = false; setIsSpeaking(false); audioRef.current = null; };
+      audio.play().catch(() => { speakingRef.current = false; setIsSpeaking(false); });
+    };
+
+    const hasVoices = voices.length > 0 && utterance.voice;
+
+    if (!hasVoices) {
+      speakViaServer();
+      return;
+    }
+
+    let didStart = false;
+    utterance.onstart = () => { didStart = true; setIsSpeaking(true); };
     utterance.onend = () => { speakingRef.current = false; setIsSpeaking(false); };
-    utterance.onerror = () => { speakingRef.current = false; setIsSpeaking(false); };
+    utterance.onerror = (e) => {
+      if (!didStart) {
+        speakViaServer();
+      } else {
+        speakingRef.current = false;
+        setIsSpeaking(false);
+      }
+    };
 
     setIsSpeaking(true);
     window.speechSynthesis.speak(utterance);
+
+    setTimeout(() => {
+      if (!didStart && speakingRef.current) {
+        try { window.speechSynthesis.cancel(); } catch {}
+        speakViaServer();
+      }
+    }, 1500);
   }, [getLang, voiceGender, stopSpeaking, isTtsEnabled, selectedVoiceId]);
 
   const requestPermissions = useCallback(async () => {

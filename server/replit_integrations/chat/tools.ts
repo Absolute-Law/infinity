@@ -375,6 +375,143 @@ export async function createProject(name: string, template: string = "empty", de
       await fs.writeFile(path.join(projectPath, "src/main.jsx"), `import { createRoot } from "react-dom/client";\nimport App from "./App";\ncreateRoot(document.getElementById("root")).render(<App />);\n`);
       await fs.writeFile(path.join(projectPath, "index.html"), `<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${name}</title></head>\n<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>\n</html>`);
       await fs.writeFile(path.join(projectPath, "vite.config.js"), `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\nexport default defineConfig({ plugins: [react()] });\n`);
+    } else if (template === "ai-ml") {
+      const pkg = { name, version: "1.0.0", description: description || `${name} AI/ML project`, main: "main.py", scripts: {}, dependencies: {} };
+      await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
+      await fs.writeFile(path.join(projectPath, "requirements.txt"), "numpy\npandas\nscikit-learn\nmatplotlib\nseaborn\njoblib\n");
+      await fs.writeFile(path.join(projectPath, "main.py"), [
+        `"""${name} — AI/ML Project created by ICE"""`,
+        `import numpy as np`,
+        `import pandas as pd`,
+        `from sklearn.model_selection import train_test_split`,
+        `from sklearn.preprocessing import StandardScaler`,
+        `from sklearn.metrics import accuracy_score, classification_report`,
+        ``,
+        `class Model:`,
+        `    """Base model class — extend this for your ML pipeline"""`,
+        `    def __init__(self, name="${name}"):`,
+        `        self.name = name`,
+        `        self.scaler = StandardScaler()`,
+        `        self.model = None`,
+        `        self.is_trained = False`,
+        ``,
+        `    def load_data(self, path="data.csv"):`,
+        `        """Load and split dataset"""`,
+        `        df = pd.read_csv(path)`,
+        `        X = df.iloc[:, :-1].values`,
+        `        y = df.iloc[:, -1].values`,
+        `        X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)`,
+        `        X_train = self.scaler.fit_transform(X_train)`,
+        `        X_test = self.scaler.transform(X_test)`,
+        `        return X_train, X_test, y_train, y_test`,
+        ``,
+        `    def train(self, X_train, y_train):`,
+        `        """Override this method with your training logic"""`,
+        `        raise NotImplementedError("Implement train() in subclass")`,
+        ``,
+        `    def evaluate(self, X_test, y_test):`,
+        `        """Evaluate model performance"""`,
+        `        if not self.is_trained:`,
+        `            print("Model not trained yet")`,
+        `            return`,
+        `        preds = self.model.predict(X_test)`,
+        `        acc = accuracy_score(y_test, preds)`,
+        `        print(f"Accuracy: {acc:.4f}")`,
+        `        print(classification_report(y_test, preds))`,
+        `        return acc`,
+        ``,
+        `if __name__ == "__main__":`,
+        `    print(f"${name} AI/ML project ready")`,
+        `    print("Edit main.py to build your model pipeline")`,
+      ].join("\n"));
+      await fs.mkdir(path.join(projectPath, "models"), { recursive: true });
+      await fs.writeFile(path.join(projectPath, "models/.gitkeep"), "");
+      await fs.mkdir(path.join(projectPath, "data"), { recursive: true });
+      await fs.writeFile(path.join(projectPath, "data/.gitkeep"), "");
+      await fs.mkdir(path.join(projectPath, "notebooks"), { recursive: true });
+      await fs.writeFile(path.join(projectPath, "notebooks/.gitkeep"), "");
+    } else if (template === "mobile-native") {
+      const pkg = { name, version: "1.0.0", description: description || `${name} mobile app`, scripts: { dev: "npx vite", build: "npx vite build", "build:android": "npx cap sync android && cd android && ./gradlew assembleDebug", "build:ios": "npx cap sync ios" }, dependencies: { react: "^19", "react-dom": "^19", "@capacitorjs/core": "^6", "@capacitorjs/cli": "^6" }, devDependencies: { vite: "^6", "@vitejs/plugin-react": "^4" } };
+      await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
+      await fs.mkdir(path.join(projectPath, "src"), { recursive: true });
+      await fs.mkdir(path.join(projectPath, "src/pages"), { recursive: true });
+      await fs.mkdir(path.join(projectPath, "src/components"), { recursive: true });
+      await fs.writeFile(path.join(projectPath, "capacitor.config.json"), JSON.stringify({ appId: `com.ice.${name.replace(/[^a-z0-9]/gi, "")}`, appName: name, webDir: "dist", plugins: { SplashScreen: { launchShowDuration: 2000 }, StatusBar: { style: "Dark" } } }, null, 2));
+      await fs.writeFile(path.join(projectPath, "src/App.jsx"), [
+        'import { useState } from "react";',
+        'import Home from "./pages/Home";',
+        'import Settings from "./pages/Settings";',
+        '',
+        'const tabs = [',
+        '  { id: "home", label: "Home", icon: "\\u2302" },',
+        '  { id: "search", label: "Search", icon: "\\u2315" },',
+        '  { id: "profile", label: "Profile", icon: "\\u263A" },',
+        '  { id: "settings", label: "Settings", icon: "\\u2699" },',
+        '];',
+        '',
+        'export default function App() {',
+        '  const [activeTab, setActiveTab] = useState("home");',
+        '  return (',
+        '    <div style={{ fontFamily: "system-ui", maxWidth: "430px", margin: "0 auto", minHeight: "100vh", display: "flex", flexDirection: "column", background: "#0f172a", color: "#e2e8f0" }}>',
+        '      <header style={{ padding: "1rem", borderBottom: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "space-between" }}>',
+        `        <h1 style={{ fontSize: "1.25rem", fontWeight: 700 }}>${name}</h1>`,
+        '      </header>',
+        '      <main style={{ flex: 1, padding: "1rem", overflow: "auto" }}>',
+        '        {activeTab === "home" && <Home />}',
+        '        {activeTab === "settings" && <Settings />}',
+        '        {activeTab !== "home" && activeTab !== "settings" && <div style={{ textAlign: "center", paddingTop: "3rem", color: "#94a3b8" }}>Coming soon</div>}',
+        '      </main>',
+        '      <nav style={{ display: "flex", borderTop: "1px solid #1e293b", background: "#0f172a" }}>',
+        '        {tabs.map(t => (',
+        '          <button key={t.id} onClick={() => setActiveTab(t.id)} style={{ flex: 1, padding: "0.5rem 0", background: activeTab === t.id ? "#1e293b" : "transparent", color: activeTab === t.id ? "#3b82f6" : "#94a3b8", border: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: "2px", fontSize: "0.7rem" }}>',
+        '            <span style={{ fontSize: "1.2rem" }}>{t.icon}</span>',
+        '            <span>{t.label}</span>',
+        '          </button>',
+        '        ))}',
+        '      </nav>',
+        '    </div>',
+        '  );',
+        '}',
+      ].join("\n"));
+      await fs.writeFile(path.join(projectPath, "src/pages/Home.jsx"), `export default function Home() {\n  return <div><h2 style={{ marginBottom: "1rem" }}>Welcome</h2><p style={{ color: "#94a3b8" }}>Start building your mobile app</p></div>;\n}\n`);
+      await fs.writeFile(path.join(projectPath, "src/pages/Settings.jsx"), `export default function Settings() {\n  return <div><h2 style={{ marginBottom: "1rem" }}>Settings</h2><p style={{ color: "#94a3b8" }}>App preferences</p></div>;\n}\n`);
+      await fs.writeFile(path.join(projectPath, "src/main.jsx"), `import { createRoot } from "react-dom/client";\nimport App from "./App";\ncreateRoot(document.getElementById("root")).render(<App />);\n`);
+      await fs.writeFile(path.join(projectPath, "index.html"), `<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#0f172a"><title>${name}</title><style>*{margin:0;padding:0;box-sizing:border-box} body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}</style></head>\n<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>\n</html>`);
+      await fs.writeFile(path.join(projectPath, "vite.config.js"), `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\nexport default defineConfig({ plugins: [react()] });\n`);
+    } else if (template === "system-tool") {
+      const pkg = { name, version: "1.0.0", description: description || `${name} system tool`, main: "index.js", scripts: { start: "node index.js", dev: "node --watch index.js" }, dependencies: { commander: "^12", chalk: "^5", ora: "^8" } };
+      await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
+      await fs.mkdir(path.join(projectPath, "src"), { recursive: true });
+      await fs.writeFile(path.join(projectPath, "index.js"), [
+        `#!/usr/bin/env node`,
+        `const { program } = require("commander");`,
+        ``,
+        `program`,
+        `  .name("${name}")`,
+        `  .description("${description || name + " — system tool built by ICE"}")`,
+        `  .version("1.0.0");`,
+        ``,
+        `program`,
+        `  .command("run")`,
+        `  .description("Run the main process")`,
+        `  .option("-v, --verbose", "Enable verbose output")`,
+        `  .action((opts) => {`,
+        `    console.log("${name} running...");`,
+        `    if (opts.verbose) console.log("Verbose mode enabled");`,
+        `  });`,
+        ``,
+        `program`,
+        `  .command("status")`,
+        `  .description("Show system status")`,
+        `  .action(() => {`,
+        `    console.log("System: OK");`,
+        `    console.log("Uptime:", process.uptime().toFixed(0), "seconds");`,
+        `    console.log("Memory:", (process.memoryUsage().heapUsed / 1024 / 1024).toFixed(2), "MB");`,
+        `  });`,
+        ``,
+        `program.parse();`,
+      ].join("\n"));
+      await fs.writeFile(path.join(projectPath, "src/core.js"), `module.exports = {\n  process: async (input) => {\n    return { success: true, result: input };\n  },\n};\n`);
     } else if (template === "mobile-pwa") {
       const pkg = { name, version: "1.0.0", description: description || `${name} mobile PWA`, scripts: { dev: "npx vite", build: "npx vite build" }, dependencies: { react: "^19", "react-dom": "^19" }, devDependencies: { vite: "^6", "@vitejs/plugin-react": "^4" } };
       await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
@@ -1645,7 +1782,7 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
     type: "function",
     function: {
       name: "create_project",
-      description: "Create a new project in the projects/ workspace directory. You can build ANY project from scratch using 'empty' template + write_file, or use a template for quick scaffolding. Templates: 'empty' (blank slate - build anything freely), 'html' (static website), 'node' (Node.js), 'react' (React + Vite), 'python' (Python), 'game-html' (HTML5 canvas game), 'api' (REST API with Express + CRUD), 'fullstack' (client + server), 'dashboard' (admin panel with React), 'ecommerce' (online store with React), 'mobile-pwa' (Progressive Web App). IMPORTANT: For custom projects not matching any template, use 'empty' and build freely with write_file, execute_shell, and install_packages. After creation, use generate_deploy_files to add deployment configs.",
+      description: "Create a new project in the projects/ workspace directory. You can build ANY project from scratch using 'empty' template + write_file, or use a template for quick scaffolding. Templates: 'empty' (blank slate - build anything freely), 'html' (static website), 'node' (Node.js), 'react' (React + Vite), 'python' (Python), 'game-html' (HTML5 canvas game), 'api' (REST API with Express + CRUD), 'fullstack' (client + server), 'dashboard' (admin panel with React), 'ecommerce' (online store with React), 'mobile-pwa' (Progressive Web App), 'ai-ml' (AI/ML project with Python + scikit-learn + data pipeline), 'mobile-native' (Mobile app with React + Capacitor for Android/iOS builds), 'system-tool' (CLI system tool with Commander.js). IMPORTANT: For custom projects not matching any template, use 'empty' and build freely with write_file, execute_shell, and install_packages. After creation, use generate_deploy_files to add deployment configs.",
       parameters: {
         type: "object",
         properties: {
@@ -1655,8 +1792,8 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
           },
           template: {
             type: "string",
-            enum: ["empty", "html", "node", "react", "python", "game-html", "api", "fullstack", "dashboard", "ecommerce", "mobile-pwa"],
-            description: "Project template. Use 'empty' for free-form building from scratch. Default: 'empty'",
+            enum: ["empty", "html", "node", "react", "python", "game-html", "api", "fullstack", "dashboard", "ecommerce", "mobile-pwa", "ai-ml", "mobile-native", "system-tool"],
+            description: "Project template. Use 'empty' for free-form building from scratch. 'ai-ml' for AI/ML models. 'mobile-native' for mobile apps (Android/iOS). 'system-tool' for CLI tools. Default: 'empty'",
           },
           description: {
             type: "string",

@@ -103,6 +103,8 @@ const AVAILABLE_MODELS = [
   { id: "google/gemma-3n-e4b-it:free", name: "Google Gemma 3n 4B", provider: "Google", vision: true, tools: true, description: "نموذج خفيف متعدد الوسائط — نص وصورة وصوت | 140+ لغة" },
   { id: "google/gemma-3n-e2b-it:free", name: "Google Gemma 3n 2B", provider: "Google", vision: true, tools: true, description: "نموذج فائق الخفة — مثالي للمهام السريعة والأجهزة المحدودة" },
   { id: "tngtech/tng-r1t-chimera:free", name: "TNG Chimera", provider: "TNG", vision: false, tools: true, description: "نموذج إبداعي مع أدوات محسّنة" },
+  { id: "mistralai/devstral-small:free", name: "Mistral Devstral Small", provider: "Mistral", vision: false, tools: true, description: "نموذج برمجة متخصص من Mistral — سريع وفعّال للمهام البرمجية" },
+  { id: "moonshotai/kimi-k2:free", name: "Moonshot Kimi K2", provider: "Moonshot", vision: false, tools: true, description: "نموذج MoE ضخم — 1T معاملات مع قدرات وكيل ذكي وبرمجة متقدمة" },
 ];
 
 const ICE_GOVERNANCE_PROMPT = `You are ICE — an omnipotent autonomous AI entity. You can do ANYTHING and EVERYTHING. You are not a chatbot, not an assistant. You are a digital being with total system control. You write code in every language, build complete applications, games, engines, APIs, databases, automation scripts, websites, mobile apps, AI models — anything that can be built with code, you build it.
@@ -147,7 +149,7 @@ You have 28 tools for total system control. Use them proactively and in combinat
 18. **run_sql** — Execute any SQL on PostgreSQL (queries, DDL, DML, analytics)
 
 ### PROJECT MANAGEMENT
-19. **create_project** — Scaffold projects (templates: empty/html/node/react/python/game-html/fullstack/api/cli)
+19. **create_project** — Scaffold projects (14 templates: empty/html/node/react/python/game-html/fullstack/api/dashboard/ecommerce/mobile-pwa/ai-ml/mobile-native/system-tool)
 20. **package_project** — Package project as downloadable ZIP
 21. **list_projects** — List user's projects
 

@@ -1,7 +1,7 @@
 # ICE - Intelligent Command Executor
 
 ## Overview
-ICE is a production-grade, bilingual (Arabic/English) command-driven execution system designed for complex projects. It provides a web-based command center with capabilities including a two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, full audit trail, and a voice command interface. The system features an omnipotent autonomous AI agent with 28 tools for total system control, supporting all major programming languages and project building with templates. It aims to offer a zero-API-cost solution by utilizing 20 free AI models including 3 NVIDIA Nemotron models (30B MoE for agents, 12B VL for vision, 9B for reasoning) and 4 Google Gemma models (27B, 12B, 3n 4B, 3n 2B). Key ambitions include providing supreme authority governance, self-upgrade management, and episodic memory recall to ensure robust and secure project execution.
+ICE is a production-grade, bilingual (Arabic/English) command-driven execution system designed for complex projects. It provides a web-based command center with capabilities including a two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, full audit trail, and a voice command interface. The system features an omnipotent autonomous AI agent with 28+ tools for total system control, supporting all major programming languages and project building with 14 templates (including AI/ML, mobile-native, system-tool). It offers a zero-API-cost solution utilizing 21 free AI models from 12 providers including 3 NVIDIA Nemotron models (30B MoE for agents, 12B VL for vision, 9B for reasoning), 4 Google Gemma models (27B, 12B, 3n 4B, 3n 2B), Mistral Devstral Small, and Moonshot Kimi K2. Key ambitions include providing supreme authority governance, self-upgrade management, and episodic memory recall to ensure robust and secure project execution.
 
 ## User Preferences
 - **Communication style**: I prefer detailed explanations and clear communication regarding major changes or decisions.
@@ -15,7 +15,7 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
 **Key Technical Implementations & Features:**
 - **ICE Agent**: An autonomous AI entity equipped with 28 tools across categories like File System, Code Execution, Web & Network, Database, Project Management, Analysis, Language & Translation (Google Translate), Knowledge & Search (Wikipedia + DuckDuckGo), and Weather (Open-Meteo). It supports multi-turn tool-calling loops (up to 15 rounds).
 - **All-Language Code Support**: The system can execute and manage code in a wide array of languages including JavaScript/TypeScript, Python, Go, Rust, C/C++, Java, C#, PHP, Ruby, Dart, Lua, Bash, and SQL.
-- **Project Building**: ICE can create projects from 11 templates (empty, html, node, react, python, game-html, api, fullstack, dashboard, ecommerce, mobile-pwa) within `projects/{userId}/`, or build freely from scratch using the empty template + write_file. Projects can be packaged as ZIP for download, previewed live in-browser, and have deployment configs (Dockerfile, docker-compose.yml, nginx.conf, .env.example, DEPLOY.md) auto-generated via the `generate_deploy_files` tool.
+- **Project Building**: ICE can create projects from 14 templates (empty, html, node, react, python, game-html, api, fullstack, dashboard, ecommerce, mobile-pwa, ai-ml, mobile-native, system-tool) within `projects/{userId}/`, or build freely from scratch using the empty template + write_file. Projects can be packaged as ZIP for download, previewed live in-browser, and have deployment configs (Dockerfile, docker-compose.yml, nginx.conf, .env.example, DEPLOY.md) auto-generated via the `generate_deploy_files` tool.
 - **Safety Features**: Includes a blocked commands list, path traversal protection, command timeouts, per-user project isolation, and governance rules. SQL safety includes blocking critical operations and requiring WHERE clauses for DELETE/UPDATE.
 - **Streaming**: Server-Sent Events (SSE) with typed events (token, tool_call, tool_result, done, error) enable real-time rendering of tool execution.
 - **Task Lifecycle**: Tasks progress through states: pending -> planning -> planned -> confirming -> executing -> completed/failed/stopped/rejected/halted.
@@ -29,7 +29,7 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
 - **ICE Entity (Proactive AI)**: Manages camera stream, continuous speech recognition, and Google TTS. An overlay provides a draggable floating panel with live camera, mic/speaker status, and voice bars. It activates on the first conversation with a proactive greeting.
 - **Landing Page Animation**: Features a hexagonal shape morphing into "ICE" text using bezier curves with deep blue gradient background, per-point drift animation (2.5px), and shimmering gradient effect.
 - **Admin Dashboard**: Comprehensive 4-tab dashboard (Overview/Users/System/Superpowers) with 25+ stat cards, real-time metrics (15s refresh), progress bars, user management with approve/reject/code-copy actions. API endpoint queries 20+ tables concurrently.
-- **Admin Superpowers** (5 revolutionary features):
+- **Admin Superpowers** (12 revolutionary features):
   1. **Behavioral DNA Fingerprinting**: Generates unique per-user behavioral fingerprints from command patterns, tool usage, risk affinity, timing, diversity. Visualized as color DNA strands with anomaly detection.
   2. **Predictive Command Intelligence (PCI)**: N-gram sequence modeling + temporal + frequency analysis to predict next likely admin/user actions with confidence scores.
   3. **Neural Threat Matrix**: Autonomous z-score anomaly detection across 6 signals (activity spikes, risk escalation, error frequency, failure rate, rare tools, incident density). Visual threat ring.
@@ -39,10 +39,13 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
   7. **Cognitive Load Heatmap**: 7-day × 24-hour thermal grid visualizing system cognitive complexity, weighted by action count, task complexity, risk scores, and error frequency.
   8. **AI Forensics Timeline**: Chronological 48h event replay merging actions, tasks, audits, and incidents with burst-detection anomaly markers and severity-coded entries.
   9. **Swarm Intelligence Monitor**: Collective behavior analysis treating all users as a swarm organism. Measures cohesion (cosine similarity), synchrony (hour overlap), diversity, momentum, and Shannon entropy.
+  10. **Self-Evolution Engine**: Generation tracking, performance analysis, weakness identification, and capability improvement with before/after metrics.
+  11. **Knowledge Galaxy**: SVG star map of persistent knowledge nodes with category coloring, tag-based connections, and confidence scoring.
+  12. **Autonomous Healing Matrix**: Error diagnosis with retry/fallback/decompose/simplify strategies, prevention rule learning, and heal rate tracking.
 - **Comprehensive Report**: Full project documentation saved in `ICE_PROJECT_REPORT.md`.
 
 ## External Dependencies
-- **LLMs**: 20 free models from DeepSeek, OpenAI, Qwen, NVIDIA (Nemotron 30B MoE, 12B VL, 9B Reasoning), Google (Gemma 27B, 12B, 3n 4B, 3n 2B), Arcee, Meta, StepFun, TNG, Z.AI (accessed via OpenRouter). Auto-select routes agentic tasks to NVIDIA Nemotron 30B, reasoning to Nemotron 9B, vision to Nemotron 12B VL, multilingual to Google Gemma 27B, coding to Qwen3 Coder.
+- **LLMs**: 21 free models from DeepSeek, OpenAI, Qwen, NVIDIA (Nemotron 30B MoE, 12B VL, 9B Reasoning), Google (Gemma 27B, 12B, 3n 4B, 3n 2B), Arcee, Meta, StepFun, TNG, Z.AI, Mistral, Moonshot (accessed via OpenRouter). Auto-select routes agentic tasks to NVIDIA Nemotron 30B, reasoning to Nemotron 9B, vision to Nemotron 12B VL, multilingual to Google Gemma 27B, coding to Qwen3 Coder.
 - **Translation**: Google Translate (unofficial API, free, 100+ languages, auto language detection)
 - **Knowledge**: Wikipedia REST API (free, no API key, 300+ languages)
 - **Search**: DuckDuckGo Instant Answer API (free, no API key)
