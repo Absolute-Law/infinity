@@ -178,14 +178,14 @@ export function MiniAnimatedLogo({ size = 64, className = "" }: { size?: number;
         ctx.bezierCurveTo(cur.c1.x, cur.c1.y, cur.c2.x, cur.c2.y, cur.e.x, cur.e.y);
         if (isLetter) {
           const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
-          grad.addColorStop(0, `rgba(120, 200, 255, ${alpha + shimmer})`);
-          grad.addColorStop(0.5, `rgba(200, 230, 255, ${Math.min(1, alpha + shimmer + 0.2)})`);
-          grad.addColorStop(1, `rgba(100, 180, 255, ${alpha + shimmer})`);
+          grad.addColorStop(0, `rgba(80, 216, 240, ${alpha + shimmer})`);
+          grad.addColorStop(0.5, `rgba(180, 240, 255, ${Math.min(1, alpha + shimmer + 0.2)})`);
+          grad.addColorStop(1, `rgba(60, 200, 230, ${alpha + shimmer})`);
           ctx.strokeStyle = grad;
         } else if (isBracket) {
-          ctx.strokeStyle = `rgba(140, 180, 220, ${alpha + shimmer * 0.5})`;
+          ctx.strokeStyle = `rgba(100, 200, 235, ${alpha + shimmer * 0.5})`;
         } else {
-          ctx.strokeStyle = `rgba(80, 130, 180, ${alpha})`;
+          ctx.strokeStyle = `rgba(60, 160, 200, ${alpha})`;
         }
         ctx.lineWidth = lw;
         ctx.lineCap = "round";
@@ -202,13 +202,13 @@ export function MiniAnimatedLogo({ size = 64, className = "" }: { size?: number;
 
         const r1d = isLetter ? 2.5 : isBracket ? 2 : 1.5;
         const dotAlpha = isLetter ? mLerp(0.7, 1, morphT) : isBracket ? mLerp(0.4, 0.6, morphT) : mLerp(0.3, 0.45, morphT);
-        const dotCol = isLetter ? `rgba(180, 220, 255, ${dotAlpha})` : isBracket ? `rgba(140, 180, 220, ${dotAlpha})` : `rgba(80, 130, 180, ${dotAlpha})`;
+        const dotCol = isLetter ? `rgba(140, 235, 255, ${dotAlpha})` : isBracket ? `rgba(100, 200, 235, ${dotAlpha})` : `rgba(60, 160, 200, ${dotAlpha})`;
 
         if (isLetter) {
           const glowR = r1d * 2.5;
           const glow = ctx.createRadialGradient(cur.s.x, cur.s.y, 0, cur.s.x, cur.s.y, glowR);
-          glow.addColorStop(0, `rgba(120, 200, 255, ${dotAlpha * 0.4})`);
-          glow.addColorStop(1, `rgba(120, 200, 255, 0)`);
+          glow.addColorStop(0, `rgba(80, 216, 240, ${dotAlpha * 0.4})`);
+          glow.addColorStop(1, `rgba(80, 216, 240, 0)`);
           ctx.beginPath(); ctx.arc(cur.s.x, cur.s.y, glowR, 0, Math.PI * 2); ctx.fillStyle = glow; ctx.fill();
         }
 

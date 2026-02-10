@@ -118,8 +118,11 @@ export function AppSidebar() {
         <div className="flex items-center justify-between">
           <Link href="/">
             <div className="flex items-center gap-2 cursor-pointer" data-testid="link-home">
-              <div className="flex items-center justify-center w-7 h-7 rounded-md bg-primary">
-                <Zap className="w-3.5 h-3.5 text-primary-foreground" />
+              <div className="flex items-center justify-center w-7 h-7 rounded-md" style={{
+                background: "linear-gradient(135deg, hsl(192 85% 55%), hsl(200 80% 45%))",
+                boxShadow: "0 0 10px rgba(100, 210, 255, 0.25), inset 0 1px 0 rgba(255,255,255,0.15)",
+              }}>
+                <Zap className="w-3.5 h-3.5 text-white" />
               </div>
               <span className="text-sm font-semibold text-sidebar-foreground">{t("app.title")}</span>
             </div>

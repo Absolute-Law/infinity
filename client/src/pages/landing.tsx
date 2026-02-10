@@ -260,14 +260,14 @@ function AnimatedLogo() {
 
         if (isICELetter) {
           const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
-          grad.addColorStop(0, `rgba(120, 200, 255, ${alpha + shimmer})`);
-          grad.addColorStop(0.5, `rgba(200, 230, 255, ${Math.min(1, alpha + shimmer + 0.2)})`);
-          grad.addColorStop(1, `rgba(100, 180, 255, ${alpha + shimmer})`);
+          grad.addColorStop(0, `rgba(80, 216, 240, ${alpha + shimmer})`);
+          grad.addColorStop(0.5, `rgba(180, 240, 255, ${Math.min(1, alpha + shimmer + 0.2)})`);
+          grad.addColorStop(1, `rgba(60, 200, 230, ${alpha + shimmer})`);
           ctx.strokeStyle = grad;
         } else if (isBracket) {
-          ctx.strokeStyle = `rgba(140, 180, 220, ${alpha + shimmer * 0.5})`;
+          ctx.strokeStyle = `rgba(100, 200, 235, ${alpha + shimmer * 0.5})`;
         } else {
-          ctx.strokeStyle = `rgba(80, 130, 180, ${alpha})`;
+          ctx.strokeStyle = `rgba(60, 160, 200, ${alpha})`;
         }
         ctx.lineWidth = lw;
         ctx.lineCap = "round";
@@ -289,8 +289,8 @@ function AnimatedLogo() {
         if (isICELetter) {
           const glowR = r1d * 2;
           const glow = ctx.createRadialGradient(cur.s.x, cur.s.y, 0, cur.s.x, cur.s.y, glowR);
-          glow.addColorStop(0, `rgba(120, 200, 255, ${dotAlpha * 0.5})`);
-          glow.addColorStop(1, `rgba(120, 200, 255, 0)`);
+          glow.addColorStop(0, `rgba(80, 216, 240, ${dotAlpha * 0.5})`);
+          glow.addColorStop(1, `rgba(80, 216, 240, 0)`);
           ctx.beginPath();
           ctx.arc(cur.s.x, cur.s.y, glowR, 0, Math.PI * 2);
           ctx.fillStyle = glow;
@@ -298,10 +298,10 @@ function AnimatedLogo() {
         }
 
         const dotCol = isICELetter
-          ? `rgba(180, 220, 255, ${dotAlpha})`
+          ? `rgba(140, 235, 255, ${dotAlpha})`
           : isBracket
-            ? `rgba(140, 180, 220, ${dotAlpha})`
-            : `rgba(80, 130, 180, ${dotAlpha})`;
+            ? `rgba(100, 200, 235, ${dotAlpha})`
+            : `rgba(60, 160, 200, ${dotAlpha})`;
 
         ctx.beginPath();
         ctx.arc(cur.s.x, cur.s.y, r1d, 0, Math.PI * 2);
@@ -336,10 +336,10 @@ export default function LandingPage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden" style={{
-      background: "radial-gradient(ellipse 120% 80% at 50% 30%, #0a1628 0%, #0d1f3c 25%, #091428 50%, #060e1e 75%, #030812 100%)",
+      background: "radial-gradient(ellipse 120% 80% at 50% 30%, #061420 0%, #071a2e 25%, #050f1e 50%, #030a16 75%, #020610 100%)",
     }}>
       <div className="absolute inset-0 pointer-events-none" style={{
-        background: "radial-gradient(circle at 30% 20%, rgba(56, 120, 200, 0.08) 0%, transparent 50%), radial-gradient(circle at 70% 60%, rgba(100, 60, 180, 0.06) 0%, transparent 40%), radial-gradient(circle at 50% 80%, rgba(40, 100, 160, 0.05) 0%, transparent 50%)",
+        background: "radial-gradient(circle at 30% 20%, rgba(80, 200, 240, 0.07) 0%, transparent 50%), radial-gradient(circle at 70% 60%, rgba(100, 180, 255, 0.05) 0%, transparent 40%), radial-gradient(circle at 50% 80%, rgba(60, 160, 220, 0.04) 0%, transparent 50%)",
       }} />
 
       <AnimatedLogo />
@@ -373,19 +373,24 @@ export default function LandingPage() {
         <div className="flex-1" />
         <div className="text-center pb-20 sm:pb-28 space-y-5">
           <p className="text-xl sm:text-2xl font-bold tracking-[0.12em] uppercase" data-testid="text-hero-subtitle" style={{
-            background: "linear-gradient(135deg, #78c8ff 0%, #a0d4ff 30%, #ffffff 50%, #a0d4ff 70%, #78c8ff 100%)",
+            background: "linear-gradient(135deg, #4dd8e8 0%, #7ae8f5 25%, #c8f4ff 50%, #7ae8f5 75%, #4dd8e8 100%)",
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
             backgroundClip: "text",
             textShadow: "none",
-            filter: "drop-shadow(0 0 20px rgba(120, 200, 255, 0.3))",
+            filter: "drop-shadow(0 0 25px rgba(80, 216, 232, 0.35))",
           }}>
             {t("app.subtitle", "Infinite · Control · Everywhere")}
           </p>
           <div className="pt-2">
             <Button
               size="lg"
-              className="bg-[#1a3a5c] text-white border border-[#2a5a8c]/40 rounded-full px-10"
+              className="text-white border rounded-full px-10"
+              style={{
+                background: "linear-gradient(135deg, rgba(80, 200, 240, 0.2), rgba(60, 160, 220, 0.15))",
+                borderColor: "rgba(100, 210, 255, 0.25)",
+                boxShadow: "0 0 20px rgba(100, 210, 255, 0.1), inset 0 1px 0 rgba(255,255,255,0.08)",
+              }}
               asChild
               data-testid="button-get-started"
             >
