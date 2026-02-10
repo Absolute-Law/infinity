@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import OpenAI from "openai";
 import { chatStorage } from "./storage";
-import { executeTool, TOOL_DEFINITIONS } from "./tools";
+import { executeTool, TOOL_DEFINITIONS, createProject } from "./tools";
 import { isAuthenticated } from "../auth";
 import * as fs from "fs/promises";
 import * as path from "path";
@@ -380,6 +380,34 @@ export function registerChatRoutes(app: Express): void {
     } catch (error) {
       console.error("Error listing projects:", error);
       res.status(500).json({ error: "Failed to list projects" });
+    }
+  });
+
+  app.post("/api/projects/create", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const { name, template, description } = req.body;
+      if (!name || typeof name !== "string") return res.status(400).json({ error: "Project name required" });
+
+      const sanitized = name.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 50);
+      if (!sanitized) return res.status(400).json({ error: "Invalid project name" });
+
+      const ALLOWED_TEMPLATES = ["empty", "html", "node", "react", "python", "game-html", "api", "fullstack", "dashboard", "ecommerce", "mobile-pwa", "ai-ml", "mobile-native", "system-tool"];
+      const selectedTemplate = template || "empty";
+      if (!ALLOWED_TEMPLATES.includes(selectedTemplate)) return res.status(400).json({ error: "Invalid template" });
+
+      const userDir = getUserProjectsDir(userId);
+      const result = await createProject(sanitized, selectedTemplate, description || "", userDir);
+
+      if (!result.success) {
+        return res.status(400).json({ error: result.error || "Failed to create project" });
+      }
+
+      res.json({ success: true, name: sanitized, template: template || "empty", output: result.output });
+    } catch (error: any) {
+      console.error("Error creating project:", error);
+      res.status(500).json({ error: error.message || "Failed to create project" });
     }
   });
 

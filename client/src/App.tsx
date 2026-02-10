@@ -39,6 +39,7 @@ import PublishedPage from "@/pages/published";
 import IntegrationsPage from "@/pages/integrations";
 import UsagePage from "@/pages/usage";
 import FrameworksPage from "@/pages/frameworks";
+import BuilderPage from "@/pages/builder";
 
 function Router() {
   return (
@@ -65,6 +66,7 @@ function Router() {
       <Route path="/integrations" component={IntegrationsPage} />
       <Route path="/usage" component={UsagePage} />
       <Route path="/frameworks" component={FrameworksPage} />
+      <Route path="/builder" component={BuilderPage} />
       <Route component={NotFound} />
     </Switch>
   );

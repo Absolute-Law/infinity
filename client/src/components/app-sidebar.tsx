@@ -14,6 +14,7 @@ import {
   Plus,
   Import,
   Zap,
+  Hammer,
   OctagonX,
   LayoutDashboard,
   ScrollText,
@@ -45,6 +46,7 @@ import { useState } from "react";
 
 const primaryNavItems = [
   { titleKey: "nav.home", url: "/", icon: Home },
+  { titleKey: "nav.builder", url: "/builder", icon: Hammer },
   { titleKey: "nav.apps", url: "/projects", icon: FolderOpen },
   { titleKey: "nav.published", url: "/published", icon: Globe },
   { titleKey: "nav.integrations", url: "/integrations", icon: Zap },
