@@ -165,24 +165,45 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     onVoiceInputRef.current = onVoiceInput;
   }, [onVoiceInput]);
 
+  const serverVoicesRef = useRef<VoiceInfo[]>([]);
+
   useEffect(() => {
     fetch("/api/tts/voices")
       .then(r => {
         if (!r.ok) return {};
         return r.json();
       })
-      .then((data: Record<string, { id: string; pitch?: number; rate?: number }[]>) => {
+      .then((data: Record<string, { id: string; name?: string; gender?: string; pitch?: number; rate?: number; style?: string }[]>) => {
         if (!data || typeof data !== "object") return;
         const defs: Record<string, { pitch: number; rate: number }> = {};
-        for (const voices of Object.values(data)) {
+        const serverVoices: VoiceInfo[] = [];
+        const seen = new Set<string>();
+        const langMap: Record<string, string> = { "ar-SA": "ar-SA", "ar": "ar", "en-US": "en-US", "en": "en" };
+
+        for (const [langKey, voices] of Object.entries(data)) {
           if (!Array.isArray(voices)) continue;
+          const displayLang = langMap[langKey] || langKey;
+          if (langKey === "ar" || langKey === "en") continue;
           for (const v of voices) {
             if (v.pitch !== undefined && v.rate !== undefined) {
               defs[v.id] = { pitch: v.pitch, rate: v.rate };
             }
+            if (!seen.has(v.id)) {
+              seen.add(v.id);
+              const styleSuffix = v.style ? ` (${v.style})` : "";
+              serverVoices.push({
+                name: `${v.name || v.id}${styleSuffix}`,
+                lang: displayLang,
+                id: v.id,
+              });
+            }
           }
         }
         voiceDefsRef.current = defs;
+        serverVoicesRef.current = serverVoices;
+        if (serverVoices.length > 0) {
+          setAvailableVoices(serverVoices);
+        }
       })
       .catch(() => {});
   }, []);
@@ -193,28 +214,8 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       const voices = window.speechSynthesis.getVoices();
       if (voices.length > 0) {
         const arVoices = voices.filter((v) => v.lang.startsWith("ar"));
-        const saVoices = arVoices.filter((v) => v.lang.toLowerCase() === "ar-sa");
         const enVoices = voices.filter((v) => v.lang.startsWith("en"));
-        console.log(`[ICE TTS] ${voices.length} voices loaded. Arabic: ${arVoices.length} (Saudi: ${saVoices.length}), English: ${enVoices.length}`);
-        if (saVoices.length > 0) console.log("[ICE TTS] Saudi voices:", saVoices.map((v) => `${v.name} (${v.lang})`));
-        if (arVoices.length > 0) console.log("[ICE TTS] All Arabic voices:", arVoices.map((v) => `${v.name} (${v.lang})`));
-        if (enVoices.length > 0) console.log("[ICE TTS] Top English voices:", enVoices.slice(0, 10).map((v) => `${v.name} (${v.lang})`));
-
-        const relevant = voices.filter((v) => v.lang.startsWith("ar") || v.lang.startsWith("en"));
-        const seen = new Set<string>();
-        const voiceInfos: VoiceInfo[] = [];
-        for (const v of relevant) {
-          const id = `${v.name}|${v.lang}`;
-          if (!seen.has(id)) {
-            seen.add(id);
-            voiceInfos.push({ name: v.name, lang: v.lang, id });
-          }
-        }
-        setAvailableVoices(voiceInfos);
-        const savedId = getVoiceSettings().voiceId;
-        if (savedId && !voiceInfos.find((v) => v.id === savedId)) {
-          setSelectedVoiceIdState("");
-        }
+        console.log(`[ICE TTS] ${voices.length} browser voices. Arabic: ${arVoices.length}, English: ${enVoices.length}`);
       }
     };
     loadVoices();
