@@ -5,15 +5,12 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useRoute, Link } from "wouter";
 import type { Task, TaskStatus, TaskStep, AuditLog, Approval, CommandRun, Incident } from "@shared/schema";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge, RiskBadge, SeverityBadge } from "@/components/status-badge";
-import { Separator } from "@/components/ui/separator";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -57,7 +54,7 @@ function StepItem({ step, index }: { step: TaskStep; index: number }) {
   };
 
   return (
-    <div className="flex items-start gap-3 py-2" data-testid={`step-${step.id}`}>
+    <div className="flex items-start gap-3 px-4 py-2.5 border-t border-border" data-testid={`step-${step.id}`}>
       <div className="mt-0.5">{icons[step.status] || icons.pending}</div>
       <div className="flex-1 min-w-0">
         <p className={`text-sm ${step.status === "skipped" ? "text-muted-foreground line-through" : ""}`}>
@@ -155,18 +152,18 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
   const readyToExecute = status === "confirming" && planApproval?.decision === "APPROVE" && executeApproval?.decision === "APPROVE";
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center gap-2 p-4 pb-2">
-        <Shield className="w-4 h-4 text-primary" />
+    <div className="border border-border rounded-lg overflow-hidden">
+      <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/50">
+        <Shield className="w-4 h-4 text-muted-foreground" />
         <h3 className="text-sm font-medium">{t("task.approvals", "Approvals")}</h3>
         {isHighRisk && (
           <Badge variant="destructive" className="text-[10px]">{t("risk.high", "HIGH")}</Badge>
         )}
-      </CardHeader>
-      <CardContent className="p-4 pt-2 space-y-4">
+      </div>
+      <div className="p-4 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h4 className="text-xs font-medium text-muted-foreground">{t("task.approval.phaseA", "Phase A: Plan Approval")}</h4>
               {planApproval ? (
                 <Badge
@@ -224,7 +221,7 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h4 className="text-xs font-medium text-muted-foreground">{t("task.approval.phaseB", "Phase B: Execution Approval")}</h4>
               {executeApproval ? (
                 <Badge
@@ -296,7 +293,7 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
         </div>
 
         {readyToExecute && (
-          <div className="pt-2 border-t">
+          <div className="pt-2 border-t border-border">
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button className="w-full gap-2" data-testid="button-execute-task">
@@ -325,8 +322,8 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
             </AlertDialog>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
@@ -419,18 +416,24 @@ export default function TaskDetail() {
 
   if (isLoading) {
     return (
-      <div className="p-6 max-w-4xl mx-auto space-y-4">
-        <Skeleton className="h-6 w-32" />
-        <Card><CardContent className="p-6 space-y-3"><Skeleton className="h-6 w-1/2" /><Skeleton className="h-4 w-3/4" /><Skeleton className="h-4 w-1/3" /></CardContent></Card>
+      <div className="h-full overflow-y-auto p-8">
+        <div className="max-w-4xl mx-auto space-y-4">
+          <Skeleton className="h-8 w-48" />
+          <div className="border border-border rounded-lg p-6 space-y-3">
+            <Skeleton className="h-6 w-1/2" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-1/3" />
+          </div>
+        </div>
       </div>
     );
   }
 
   if (!task) {
     return (
-      <div className="p-6 max-w-4xl mx-auto">
-        <Card>
-          <CardContent className="p-12 text-center">
+      <div className="h-full overflow-y-auto p-8">
+        <div className="max-w-4xl mx-auto">
+          <div className="border border-border rounded-lg p-12 text-center">
             <XCircle className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
             <h3 className="text-sm font-medium mb-1">{t("task.notFound", "Task not found")}</h3>
             <Link href="/">
@@ -439,8 +442,8 @@ export default function TaskDetail() {
                 {t("common.back", "Back")}
               </Button>
             </Link>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     );
   }
@@ -456,210 +459,200 @@ export default function TaskDetail() {
   const showQuickConfirm = status === "planned" && riskLevel === "LOW";
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-4">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <Link href="/">
-          <Button variant="ghost" size="sm" className="gap-1 -ml-2" data-testid="button-back">
-            <ArrowLeft className="w-4 h-4" />
-            {t("common.back", "Back")}
+    <div className="h-full overflow-y-auto p-8">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <Link href="/">
+            <Button variant="ghost" size="sm" className="gap-1 -ml-2" data-testid="button-back">
+              <ArrowLeft className="w-4 h-4" />
+              {t("common.back", "Back")}
+            </Button>
+          </Link>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1"
+            onClick={handleExportEvidence}
+            data-testid="button-export-evidence"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {t("task.actions.exportEvidence", "Export Evidence")}
           </Button>
-        </Link>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1"
-          onClick={handleExportEvidence}
-          data-testid="button-export-evidence"
-        >
-          <Download className="w-3.5 h-3.5" />
-          {t("task.actions.exportEvidence", "Export Evidence")}
-        </Button>
-      </div>
+        </div>
 
-      <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <div className="flex items-center gap-2 flex-wrap mb-1">
-            <h1 className="text-lg font-bold">{task.title}</h1>
+          <div className="flex items-center gap-3 flex-wrap mb-2">
+            <h1 className="text-3xl font-bold text-foreground" data-testid="text-task-title">{task.title}</h1>
             <StatusBadge status={status} />
           </div>
           {task.description && (
-            <p className="text-sm text-muted-foreground mt-1">{task.description}</p>
+            <p className="text-sm text-muted-foreground">{task.description}</p>
           )}
         </div>
-      </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-1">{t("task.riskScore", "Risk Score")}</p>
-            <RiskBadge score={task.riskScore} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-1">{t("task.riskLevel", "Risk Level")}</p>
-            <Badge
-              variant={riskLevel === "HIGH" ? "destructive" : riskLevel === "MEDIUM" ? "outline" : "secondary"}
-              className={riskLevel === "MEDIUM" ? "border-yellow-500 text-yellow-600 dark:text-yellow-400" : ""}
-            >
-              {riskLevel}
-            </Badge>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-1">{t("task.policyChecks", "Policy Checks")}</p>
-            <div className="flex items-center gap-1.5">
-              <Shield className="w-4 h-4" />
-              <span className={`text-sm font-medium ${task.policyChecksPassed ? "text-emerald-500 dark:text-emerald-400" : "text-muted-foreground"}`}>
-                {task.policyChecksPassed ? t("task.passed", "Passed") : t("status.pending", "Pending")}
-              </span>
+        <div className="border border-border rounded-lg overflow-hidden">
+          <div className="grid grid-cols-2 md:grid-cols-4">
+            <div className="px-4 py-3" data-testid="stat-risk-score">
+              <p className="text-xs text-muted-foreground mb-1">{t("task.riskScore", "Risk Score")}</p>
+              <RiskBadge score={task.riskScore} />
             </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-1">{t("task.createdAt", "Created")}</p>
-            <span className="text-sm font-mono">{new Date(task.createdAt).toLocaleString()}</span>
-          </CardContent>
-        </Card>
-      </div>
-
-      {task.checksum && (
-        <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
-          <Hash className="w-3 h-3" />
-          {t("task.checksum", "Task Checksum:")} {task.checksum.slice(0, 16)}...
-        </div>
-      )}
-
-      {permissions.length > 0 && (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-2">
-            <h3 className="text-sm font-medium">{t("task.permissions", "Required Permissions")}</h3>
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="flex flex-wrap gap-1.5">
-              {permissions.map((perm, i) => (
-                <Badge key={i} variant="outline" className="text-xs font-mono">
-                  <Lock className="w-3 h-3 mr-1" />
-                  {perm}
-                </Badge>
-              ))}
+            <div className="px-4 py-3 border-l border-border" data-testid="stat-risk-level">
+              <p className="text-xs text-muted-foreground mb-1">{t("task.riskLevel", "Risk Level")}</p>
+              <Badge
+                variant={riskLevel === "HIGH" ? "destructive" : riskLevel === "MEDIUM" ? "outline" : "secondary"}
+                className={riskLevel === "MEDIUM" ? "border-yellow-500 text-yellow-600 dark:text-yellow-400" : ""}
+              >
+                {riskLevel}
+              </Badge>
             </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {(status === "planned" || status === "confirming") && task.riskScore >= 70 && (
-        <div className="rounded-md border border-destructive bg-destructive/10 p-4 flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-medium text-destructive">{t("task.highRiskAction", "High Risk Action")}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {t("task.highRiskDescription", "This task has a risk score of {{score}}/100 ({{level}}). Dual confirmation with reason text is required. A 5-second cooldown applies before execution approval.", { score: task.riskScore, level: riskLevel })}
-            </p>
+            <div className="px-4 py-3 border-l border-border" data-testid="stat-policy-checks">
+              <p className="text-xs text-muted-foreground mb-1">{t("task.policyChecks", "Policy Checks")}</p>
+              <div className="flex items-center gap-1.5">
+                <Shield className="w-4 h-4" />
+                <span className={`text-sm font-medium ${task.policyChecksPassed ? "text-emerald-500 dark:text-emerald-400" : "text-muted-foreground"}`}>
+                  {task.policyChecksPassed ? t("task.passed", "Passed") : t("status.pending", "Pending")}
+                </span>
+              </div>
+            </div>
+            <div className="px-4 py-3 border-l border-border" data-testid="stat-created">
+              <p className="text-xs text-muted-foreground mb-1">{t("task.createdAt", "Created")}</p>
+              <span className="text-sm font-mono">{new Date(task.createdAt).toLocaleString()}</span>
+            </div>
           </div>
         </div>
-      )}
 
-      <div className="flex items-center gap-2 flex-wrap">
-        {canPlan && (
-          <Button
-            className="gap-2"
-            onClick={() => planMutation.mutate()}
-            disabled={planMutation.isPending}
-            data-testid="button-plan"
-          >
-            <FileSearch className="w-4 h-4" />
-            {planMutation.isPending ? t("task.generatingPlan", "Generating Plan...") : t("task.actions.generatePlan", "Generate Plan")}
-          </Button>
+        {task.checksum && (
+          <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
+            <Hash className="w-3 h-3" />
+            {t("task.checksum", "Task Checksum:")} {task.checksum.slice(0, 16)}...
+          </div>
         )}
-        {showQuickConfirm && (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="secondary" className="gap-2" data-testid="button-quick-confirm">
-                <Play className="w-4 h-4" />
-                {t("task.quickConfirm", "Quick Confirm & Execute")}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t("task.quickConfirm", "Quick Confirm & Execute")}</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will auto-approve plan and execution, then execute immediately. Only for LOW risk tasks.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("common.cancel", "Cancel")}</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => confirmMutation.mutate()}
-                  data-testid="button-confirm-quick"
-                >
-                  {confirmMutation.isPending ? t("common.loading", "Loading...") : t("common.confirm", "Confirm")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+
+        {permissions.length > 0 && (
+          <div className="border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-muted/50">
+              <h3 className="text-sm font-medium">{t("task.permissions", "Required Permissions")}</h3>
+            </div>
+            <div className="p-4">
+              <div className="flex flex-wrap gap-1.5">
+                {permissions.map((perm, i) => (
+                  <Badge key={i} variant="outline" className="text-xs font-mono">
+                    <Lock className="w-3 h-3 mr-1" />
+                    {perm}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          </div>
         )}
-        {canStop && (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" className="gap-2" data-testid="button-stop">
-                <OctagonX className="w-4 h-4" />
-                {t("task.actions.stop", "Stop")}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t("task.actions.stop", "Stop")}</AlertDialogTitle>
-                <AlertDialogDescription>This will immediately halt the task and mark in-progress steps as failed.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("common.cancel", "Cancel")}</AlertDialogCancel>
-                <AlertDialogAction onClick={() => stopMutation.mutate()} data-testid="button-confirm-stop">
+
+        {(status === "planned" || status === "confirming") && task.riskScore >= 70 && (
+          <div className="rounded-md border border-destructive bg-destructive/10 p-4 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-medium text-destructive">{t("task.highRiskAction", "High Risk Action")}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {t("task.highRiskDescription", "This task has a risk score of {{score}}/100 ({{level}}). Dual confirmation with reason text is required. A 5-second cooldown applies before execution approval.", { score: task.riskScore, level: riskLevel })}
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 flex-wrap">
+          {canPlan && (
+            <Button
+              className="gap-2"
+              onClick={() => planMutation.mutate()}
+              disabled={planMutation.isPending}
+              data-testid="button-plan"
+            >
+              <FileSearch className="w-4 h-4" />
+              {planMutation.isPending ? t("task.generatingPlan", "Generating Plan...") : t("task.actions.generatePlan", "Generate Plan")}
+            </Button>
+          )}
+          {showQuickConfirm && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="secondary" className="gap-2" data-testid="button-quick-confirm">
+                  <Play className="w-4 h-4" />
+                  {t("task.quickConfirm", "Quick Confirm & Execute")}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t("task.quickConfirm", "Quick Confirm & Execute")}</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will auto-approve plan and execution, then execute immediately. Only for LOW risk tasks.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t("common.cancel", "Cancel")}</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => confirmMutation.mutate()}
+                    data-testid="button-confirm-quick"
+                  >
+                    {confirmMutation.isPending ? t("common.loading", "Loading...") : t("common.confirm", "Confirm")}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+          {canStop && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" className="gap-2" data-testid="button-stop">
+                  <OctagonX className="w-4 h-4" />
                   {t("task.actions.stop", "Stop")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t("task.actions.stop", "Stop")}</AlertDialogTitle>
+                  <AlertDialogDescription>This will immediately halt the task and mark in-progress steps as failed.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t("common.cancel", "Cancel")}</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => stopMutation.mutate()} data-testid="button-confirm-stop">
+                    {t("task.actions.stop", "Stop")}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
+
+        {showApprovalFlow && approvalsList && (
+          <ApprovalSection taskId={taskId} task={task} approvalsList={approvalsList} />
         )}
-      </div>
 
-      {showApprovalFlow && approvalsList && (
-        <ApprovalSection taskId={taskId} task={task} approvalsList={approvalsList} />
-      )}
-
-      {steps.length > 0 && (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-2">
-            <h3 className="text-sm font-medium">{t("task.executionPlan", "Execution Plan")}</h3>
-            <Badge variant="secondary" className="text-xs">
-              {steps.filter((s) => s.status === "completed").length}/{steps.length} {t("task.steps", "Steps")}
-            </Badge>
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="divide-y divide-border">
+        {steps.length > 0 && (
+          <div className="border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-muted/50">
+              <h3 className="text-sm font-medium">{t("task.executionPlan", "Execution Plan")}</h3>
+              <Badge variant="secondary" className="text-xs">
+                {steps.filter((s) => s.status === "completed").length}/{steps.length} {t("task.steps", "Steps")}
+              </Badge>
+            </div>
+            <div>
               {steps.map((step, i) => (
                 <StepItem key={step.id} step={step} index={i} />
               ))}
             </div>
-          </CardContent>
-        </Card>
-      )}
+          </div>
+        )}
 
-      {runs && runs.length > 0 && (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-2">
-            <h3 className="text-sm font-medium flex items-center gap-2">
-              <Activity className="w-4 h-4 text-muted-foreground" />
-              {t("task.commandRuns", "Command Runs")}
-            </h3>
-            <Badge variant="secondary" className="text-xs">{runs.length}</Badge>
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="space-y-2">
+        {runs && runs.length > 0 && (
+          <div className="border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-muted/50">
+              <h3 className="text-sm font-medium flex items-center gap-2">
+                <Activity className="w-4 h-4 text-muted-foreground" />
+                {t("task.commandRuns", "Command Runs")}
+              </h3>
+              <Badge variant="secondary" className="text-xs">{runs.length}</Badge>
+            </div>
+            <div>
               {runs.map((run) => (
-                <div key={run.id} className="flex items-center justify-between gap-3 py-1.5 text-xs flex-wrap">
+                <div key={run.id} className="flex items-center justify-between gap-3 px-4 py-2.5 border-t border-border text-xs flex-wrap" data-testid={`run-${run.id}`}>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-muted-foreground">{run.id.slice(0, 8)}</span>
                     <Badge
@@ -680,63 +673,59 @@ export default function TaskDetail() {
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
-      )}
+          </div>
+        )}
 
-      {task.rollbackPlan && (
-        <Card>
-          <CardHeader className="flex flex-row items-center gap-2 p-4 pb-2">
-            <RotateCcw className="w-4 h-4 text-muted-foreground" />
-            <h3 className="text-sm font-medium">{t("task.rollbackPlan", "Rollback Plan")}</h3>
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <p className="text-sm text-muted-foreground">{task.rollbackPlan}</p>
-          </CardContent>
-        </Card>
-      )}
+        {task.rollbackPlan && (
+          <div className="border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/50">
+              <RotateCcw className="w-4 h-4 text-muted-foreground" />
+              <h3 className="text-sm font-medium">{t("task.rollbackPlan", "Rollback Plan")}</h3>
+            </div>
+            <div className="p-4">
+              <p className="text-sm text-muted-foreground">{task.rollbackPlan}</p>
+            </div>
+          </div>
+        )}
 
-      {task.result && (
-        <Card>
-          <CardHeader className="flex flex-row items-center gap-2 p-4 pb-2">
-            <Terminal className="w-4 h-4 text-muted-foreground" />
-            <h3 className="text-sm font-medium">{t("task.result", "Result")}</h3>
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <pre className="text-sm text-muted-foreground font-mono whitespace-pre-wrap bg-muted/50 rounded-md p-3">
-              {task.result}
-            </pre>
-          </CardContent>
-        </Card>
-      )}
+        {task.result && (
+          <div className="border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/50">
+              <Terminal className="w-4 h-4 text-muted-foreground" />
+              <h3 className="text-sm font-medium">{t("task.result", "Result")}</h3>
+            </div>
+            <div className="p-4">
+              <pre className="text-sm text-muted-foreground font-mono whitespace-pre-wrap bg-muted/50 rounded-md p-3">
+                {task.result}
+              </pre>
+            </div>
+          </div>
+        )}
 
-      {logs && logs.length > 0 && (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-2">
-            <h3 className="text-sm font-medium">{t("audit.title", "Audit Trail")}</h3>
-            <Badge variant="secondary" className="text-xs">{logs.length} {t("audit.entries", "entries")}</Badge>
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <ScrollArea className="max-h-64">
-              <div className="space-y-2">
-                {logs.map((log) => (
-                  <div key={log.id} className="flex items-start gap-3 py-1.5 text-xs" data-testid={`audit-entry-${log.id}`}>
-                    <span className="text-muted-foreground font-mono whitespace-nowrap w-[140px] flex-shrink-0">
-                      {new Date(log.createdAt).toLocaleString()}
-                    </span>
-                    <SeverityBadge severity={log.severity} />
-                    <span className="text-foreground">{log.action}</span>
-                    {log.details && <span className="text-muted-foreground truncate">{log.details}</span>}
-                  </div>
-                ))}
-              </div>
-            </ScrollArea>
-          </CardContent>
-        </Card>
-      )}
+        {logs && logs.length > 0 && (
+          <div className="border border-border rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-muted/50">
+              <h3 className="text-sm font-medium">{t("audit.title", "Audit Trail")}</h3>
+              <Badge variant="secondary" className="text-xs">{logs.length} {t("audit.entries", "entries")}</Badge>
+            </div>
+            <div>
+              {logs.map((log) => (
+                <div key={log.id} className="flex items-start gap-3 px-4 py-2.5 border-t border-border text-xs" data-testid={`audit-entry-${log.id}`}>
+                  <span className="text-muted-foreground font-mono whitespace-nowrap w-[140px] flex-shrink-0">
+                    {new Date(log.createdAt).toLocaleString()}
+                  </span>
+                  <SeverityBadge severity={log.severity} />
+                  <span className="text-foreground">{log.action}</span>
+                  {log.details && <span className="text-muted-foreground truncate">{log.details}</span>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
-      <div className="text-[10px] text-muted-foreground font-mono">
-        ID: {task.id}
+        <div className="text-[10px] text-muted-foreground font-mono" data-testid="text-task-id">
+          ID: {task.id}
+        </div>
       </div>
     </div>
   );

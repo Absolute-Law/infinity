@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -96,25 +94,6 @@ function formatDate(dateStr: string | null) {
   });
 }
 
-function StatCard({ icon: Icon, label, value, sub, color = "text-muted-foreground", testId }: {
-  icon: any; label: string; value: number | string; sub?: string; color?: string; testId: string;
-}) {
-  return (
-    <Card className="p-4" data-testid={testId}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="space-y-1">
-          <p className="text-xs text-muted-foreground">{label}</p>
-          <p className="text-2xl font-bold tabular-nums">{value}</p>
-          {sub && <p className="text-[10px] text-muted-foreground">{sub}</p>}
-        </div>
-        <div className={`p-2 rounded-md bg-muted ${color}`}>
-          <Icon className="w-4 h-4" />
-        </div>
-      </div>
-    </Card>
-  );
-}
-
 function StatusBadge({ status }: { status: string | null }) {
   const { t } = useTranslation();
   switch (status) {
@@ -193,7 +172,7 @@ export default function AdminPage() {
 
   if (statsLoading || usersLoading) {
     return (
-      <div className="flex items-center justify-center h-full">
+      <div className="flex items-center justify-center h-full" data-testid="loading-admin">
         <Loader2 className="w-6 h-6 animate-spin text-primary" />
       </div>
     );
@@ -201,24 +180,151 @@ export default function AdminPage() {
 
   const s = stats;
 
-  return (
-    <ScrollArea className="h-full">
-      <div className="max-w-6xl mx-auto p-6 space-y-6">
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight" data-testid="text-admin-title">
-              {t("admin.dashboardTitle", "Admin Dashboard")}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {t("admin.dashboardSubtitle", "System overview, counters, and user management")}
-            </p>
+  const overviewStats = [
+    { icon: Users, label: t("admin.totalUsers", "Total Users"), value: s?.users.total || 0, sub: `${s?.users.online || 0} ${t("admin.online", "online")}`, color: "text-blue-500", testId: "stat-total-users" },
+    { icon: Wifi, label: t("admin.onlineNow", "Online Now"), value: s?.users.online || 0, color: "text-green-500", testId: "stat-online-users" },
+    { icon: Zap, label: t("admin.activeTasks", "Active Tasks"), value: s?.tasks.executing || 0, sub: `${s?.tasks.pending || 0} ${t("admin.pendingCount", "pending")}`, color: "text-yellow-500", testId: "stat-active-tasks" },
+    { icon: CheckCircle2, label: t("admin.completedTasks", "Completed"), value: s?.tasks.completed || 0, color: "text-green-500", testId: "stat-completed-tasks" },
+    { icon: Target, label: t("admin.totalTasks", "Total Tasks"), value: s?.tasks.total || 0, sub: `${s?.tasks.today || 0} ${t("admin.today", "today")}`, color: "text-primary", testId: "stat-total-tasks" },
+    { icon: AlertTriangle, label: t("admin.failedTasks", "Failed"), value: s?.tasks.failed || 0, color: "text-destructive", testId: "stat-failed-tasks" },
+    { icon: FolderOpen, label: t("admin.totalProjects", "Projects"), value: s?.projects.total || 0, sub: `${s?.projects.promising || 0} ${t("admin.promising", "promising")}`, color: "text-purple-500", testId: "stat-projects" },
+    { icon: Shield, label: t("admin.incidents", "Incidents"), value: s?.incidents.total || 0, color: "text-red-500", testId: "stat-incidents" },
+  ];
+
+  const userStats = [
+    { icon: Users, label: t("admin.totalUsers", "Total Users"), value: s?.users.total || 0, color: "text-blue-500", testId: "stat-users-total" },
+    { icon: ShieldCheck, label: t("admin.approvedCount", "Approved"), value: s?.users.approved || 0, color: "text-green-500", testId: "stat-users-approved" },
+    { icon: Clock, label: t("admin.pendingCount", "Pending"), value: s?.users.pending || 0, color: "text-yellow-500", testId: "stat-users-pending" },
+    { icon: XCircle, label: t("admin.rejectedCount", "Rejected"), value: s?.users.rejected || 0, color: "text-destructive", testId: "stat-users-rejected" },
+  ];
+
+  const systemStats = [
+    { icon: CalendarClock, label: t("admin.scheduledTasks", "Scheduled Tasks"), value: s?.scheduled.total || 0, sub: `${s?.scheduled.enabled || 0} ${t("admin.enabled", "enabled")}`, color: "text-blue-500", testId: "stat-scheduled" },
+    { icon: Puzzle, label: t("admin.plugins", "Plugins"), value: s?.plugins.total || 0, sub: `${s?.plugins.enabled || 0} ${t("admin.enabled", "enabled")}`, color: "text-purple-500", testId: "stat-plugins" },
+    { icon: Brain, label: t("admin.memoryEntries", "Memory"), value: s?.memory.entries || 0, sub: `${s?.memory.summaries || 0} ${t("admin.summaries", "summaries")}`, color: "text-indigo-500", testId: "stat-memory" },
+    { icon: FileText, label: t("admin.auditLogs", "Audit Logs"), value: s?.audit.total || 0, sub: `${s?.audit.today || 0} ${t("admin.today", "today")}`, color: "text-orange-500", testId: "stat-audit" },
+    { icon: Activity, label: t("admin.actionLogs", "Action Logs"), value: s?.audit.actionLogs || 0, color: "text-cyan-500", testId: "stat-action-logs" },
+    { icon: FolderOpen, label: t("admin.totalProjects", "Projects"), value: s?.projects.total || 0, sub: `${s?.projects.promising || 0} ${t("admin.promising", "promising")}`, color: "text-emerald-500", testId: "stat-sys-projects" },
+    { icon: Shield, label: t("admin.incidents", "Incidents"), value: s?.incidents.total || 0, color: "text-red-500", testId: "stat-sys-incidents" },
+    { icon: TrendingUp, label: t("admin.successRate", "Success Rate"), value: `${s?.runs.successRate || 0}%`, sub: `${s?.runs.total || 0} ${t("admin.totalRuns", "runs")}`, color: "text-green-500", testId: "stat-success-rate" },
+  ];
+
+  const taskProgressItems = [
+    { label: t("admin.completedTasks", "Completed"), val: s?.tasks.completed || 0, total: s?.tasks.total || 1, color: "bg-green-500" },
+    { label: t("admin.failedTasks", "Failed"), val: s?.tasks.failed || 0, total: s?.tasks.total || 1, color: "bg-destructive" },
+    { label: t("admin.activeTasks", "Active"), val: s?.tasks.executing || 0, total: s?.tasks.total || 1, color: "bg-yellow-500" },
+    { label: t("admin.pendingCount", "Pending"), val: s?.tasks.pending || 0, total: s?.tasks.total || 1, color: "bg-muted-foreground" },
+  ];
+
+  function renderStatGrid(items: typeof overviewStats) {
+    return (
+      <div className="border border-border rounded-lg" data-testid="stat-grid">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+          {items.map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.testId}
+                className={`px-4 py-3 ${idx >= (items.length <= 4 ? 0 : 0) ? "" : ""} ${idx > 0 ? "border-t sm:border-t-0" : ""} ${idx % 4 !== 0 ? "sm:border-l" : ""} border-border`}
+                data-testid={item.testId}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground">{item.label}</p>
+                    <p className="text-2xl font-bold tabular-nums" data-testid={`value-${item.testId}`}>{item.value}</p>
+                    {item.sub && <p className="text-[10px] text-muted-foreground">{item.sub}</p>}
+                  </div>
+                  <div className={`p-2 rounded-md bg-muted ${item.color}`}>
+                    <Icon className="w-4 h-4" />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  function renderUserRow(user: AdminUser, variant: "pending" | "code" | "all") {
+    return (
+      <div
+        key={user.id}
+        className="flex items-center justify-between gap-4 px-4 py-3 border-t border-border hover-elevate"
+        data-testid={`row-user-${variant}-${user.id}`}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <Avatar className="w-9 h-9 shrink-0">
+            <AvatarImage src={user.profileImageUrl || undefined} />
+            <AvatarFallback className="text-xs">{(user.firstName?.[0] || "U").toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="text-sm font-medium truncate" data-testid={`text-username-${user.id}`}>{user.firstName} {user.lastName}</p>
+              {variant === "all" && <StatusBadge status={user.status} />}
+              {variant === "all" && user.isAdmin && <Badge variant="outline" className="text-[10px]">{t("admin.adminBadge", "Admin")}</Badge>}
+            </div>
+            <p className="text-xs text-muted-foreground truncate" data-testid={`text-email-${user.id}`}>{user.email || "-"}</p>
+            <div className="flex items-center gap-3 mt-0.5 flex-wrap">
+              {user.country && (
+                <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                  <MapPin className="w-2.5 h-2.5" />{user.country}{user.city ? `, ${user.city}` : ""}
+                </span>
+              )}
+              {variant === "all" && user.locale && (
+                <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                  <Globe className="w-2.5 h-2.5" />{user.locale}
+                </span>
+              )}
+              {variant === "all" && (
+                <span className="text-[10px] text-muted-foreground">
+                  {t("admin.logins", "Logins")}: {user.loginCount || 0}
+                </span>
+              )}
+              <span className="text-[10px] text-muted-foreground">{formatDate(user.createdAt)}</span>
+            </div>
           </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {(variant === "pending" || (variant === "all" && user.status === "pending")) && (
+            <>
+              <Button size="sm" onClick={() => approveMutation.mutate(user.id)} disabled={approveMutation.isPending} data-testid={`button-approve-${variant}-${user.id}`}>
+                <UserCheck className="w-3.5 h-3.5 mr-1" />{t("admin.approve", "Approve")}
+              </Button>
+              <Button size="sm" variant="destructive" onClick={() => rejectMutation.mutate(user.id)} disabled={rejectMutation.isPending} data-testid={`button-reject-${variant}-${user.id}`}>
+                <UserX className="w-3.5 h-3.5 mr-1" />{t("admin.reject", "Reject")}
+              </Button>
+            </>
+          )}
+          {(variant === "code" || (variant === "all" && user.status === "approved_pending_code")) && (user.approvalCode || approvedCode[user.id]) && (
+            <div className="flex items-center gap-1">
+              <code className="text-xs font-mono bg-muted px-2 py-0.5 rounded" data-testid={`text-code-${user.id}`}>
+                {user.approvalCode || approvedCode[user.id]}
+              </code>
+              <Button size="icon" variant="ghost" onClick={() => copyCode(user.approvalCode || approvedCode[user.id], user.id)} data-testid={`button-copy-code-${user.id}`}>
+                {copiedCode === user.id ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full overflow-y-auto p-8">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center justify-between gap-4 mb-8 flex-wrap">
+          <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" data-testid="text-admin-title">
+            <Users className="w-7 h-7" />
+            {t("admin.dashboardTitle", "Admin Dashboard")}
+          </h1>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="gap-1.5">
+            <Badge variant="outline" className="gap-1.5" data-testid="badge-online-count">
               <Wifi className="w-3 h-3 text-green-500" />
               {s?.users.online || 0} {t("admin.online", "Online")}
             </Badge>
-            <Badge variant="outline" className="gap-1.5">
+            <Badge variant="outline" className="gap-1.5" data-testid="badge-active-count">
               <Activity className="w-3 h-3 text-primary" />
               {s?.tasks.executing || 0} {t("admin.activeAgents", "Active")}
             </Badge>
@@ -236,78 +342,35 @@ export default function AdminPage() {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6 mt-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              <StatCard icon={Users} label={t("admin.totalUsers", "Total Users")} value={s?.users.total || 0} sub={`${s?.users.online || 0} ${t("admin.online", "online")}`} color="text-blue-500" testId="stat-total-users" />
-              <StatCard icon={Wifi} label={t("admin.onlineNow", "Online Now")} value={s?.users.online || 0} color="text-green-500" testId="stat-online-users" />
-              <StatCard icon={Zap} label={t("admin.activeTasks", "Active Tasks")} value={s?.tasks.executing || 0} sub={`${s?.tasks.pending || 0} ${t("admin.pendingCount", "pending")}`} color="text-yellow-500" testId="stat-active-tasks" />
-              <StatCard icon={CheckCircle2} label={t("admin.completedTasks", "Completed")} value={s?.tasks.completed || 0} color="text-green-500" testId="stat-completed-tasks" />
-              <StatCard icon={Target} label={t("admin.totalTasks", "Total Tasks")} value={s?.tasks.total || 0} sub={`${s?.tasks.today || 0} ${t("admin.today", "today")}`} color="text-primary" testId="stat-total-tasks" />
-              <StatCard icon={AlertTriangle} label={t("admin.failedTasks", "Failed")} value={s?.tasks.failed || 0} color="text-destructive" testId="stat-failed-tasks" />
-              <StatCard icon={FolderOpen} label={t("admin.totalProjects", "Projects")} value={s?.projects.total || 0} sub={`${s?.projects.promising || 0} ${t("admin.promising", "promising")}`} color="text-purple-500" testId="stat-projects" />
-              <StatCard icon={Shield} label={t("admin.incidents", "Incidents")} value={s?.incidents.total || 0} color="text-red-500" testId="stat-incidents" />
-            </div>
+            {renderStatGrid(overviewStats)}
 
             {pendingUsers.length > 0 && (
               <div className="space-y-3">
-                <h2 className="text-lg font-semibold flex items-center gap-2">
+                <h2 className="text-lg font-semibold flex items-center gap-2" data-testid="text-pending-title">
                   <Clock className="w-5 h-5 text-yellow-500" />
                   {t("admin.pendingApprovals", "Pending Approvals")}
                   <Badge variant="secondary">{pendingUsers.length}</Badge>
                 </h2>
-                <div className="space-y-2">
-                  {pendingUsers.map(user => (
-                    <Card key={user.id} className="p-4" data-testid={`card-pending-user-${user.id}`}>
-                      <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <Avatar className="w-10 h-10 shrink-0">
-                            <AvatarImage src={user.profileImageUrl || undefined} />
-                            <AvatarFallback>{(user.firstName?.[0] || "U").toUpperCase()}</AvatarFallback>
-                          </Avatar>
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium truncate">{user.firstName} {user.lastName}</p>
-                            <p className="text-xs text-muted-foreground truncate">{user.email || "-"}</p>
-                            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                              {user.country && (
-                                <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
-                                  <MapPin className="w-2.5 h-2.5" />{user.country}{user.city ? `, ${user.city}` : ""}
-                                </span>
-                              )}
-                              <span className="text-[10px] text-muted-foreground">{formatDate(user.createdAt)}</span>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Button size="sm" onClick={() => approveMutation.mutate(user.id)} disabled={approveMutation.isPending} data-testid={`button-approve-${user.id}`}>
-                            <UserCheck className="w-3.5 h-3.5 mr-1" />{t("admin.approve", "Approve")}
-                          </Button>
-                          <Button size="sm" variant="destructive" onClick={() => rejectMutation.mutate(user.id)} disabled={rejectMutation.isPending} data-testid={`button-reject-${user.id}`}>
-                            <UserX className="w-3.5 h-3.5 mr-1" />{t("admin.reject", "Reject")}
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
+                <div className="border border-border rounded-lg">
+                  {pendingUsers.map(user => renderUserRow(user, "pending"))}
                 </div>
               </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Card className="p-5 space-y-3" data-testid="card-task-summary">
-                <h3 className="text-sm font-semibold flex items-center gap-2">
-                  <BarChart3 className="w-4 h-4 text-primary" />
-                  {t("admin.taskSummary", "Task Summary")}
-                </h3>
-                <div className="space-y-2">
-                  {[
-                    { label: t("admin.completedTasks", "Completed"), val: s?.tasks.completed || 0, total: s?.tasks.total || 1, color: "bg-green-500" },
-                    { label: t("admin.failedTasks", "Failed"), val: s?.tasks.failed || 0, total: s?.tasks.total || 1, color: "bg-destructive" },
-                    { label: t("admin.activeTasks", "Active"), val: s?.tasks.executing || 0, total: s?.tasks.total || 1, color: "bg-yellow-500" },
-                    { label: t("admin.pendingCount", "Pending"), val: s?.tasks.pending || 0, total: s?.tasks.total || 1, color: "bg-muted-foreground" },
-                  ].map(item => (
+              <div className="border border-border rounded-lg" data-testid="card-task-summary">
+                <div className="px-4 py-2.5 bg-muted/50 rounded-t-lg">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4 text-primary" />
+                    {t("admin.taskSummary", "Task Summary")}
+                  </h3>
+                </div>
+                <div className="p-4 space-y-2">
+                  {taskProgressItems.map(item => (
                     <div key={item.label} className="space-y-1">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="text-muted-foreground">{item.label}</span>
-                        <span className="font-medium tabular-nums">{item.val}</span>
+                        <span className="font-medium tabular-nums" data-testid={`value-task-${item.label}`}>{item.val}</span>
                       </div>
                       <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                         <div className={`h-full rounded-full ${item.color}`} style={{ width: `${Math.min(100, (item.val / Math.max(1, item.total)) * 100)}%` }} />
@@ -315,224 +378,132 @@ export default function AdminPage() {
                     </div>
                   ))}
                 </div>
-              </Card>
+              </div>
 
-              <Card className="p-5 space-y-3" data-testid="card-execution-summary">
-                <h3 className="text-sm font-semibold flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-primary" />
-                  {t("admin.executionSummary", "Execution & Runs")}
-                </h3>
-                <div className="space-y-3">
+              <div className="border border-border rounded-lg" data-testid="card-execution-summary">
+                <div className="px-4 py-2.5 bg-muted/50 rounded-t-lg">
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-primary" />
+                    {t("admin.executionSummary", "Execution & Runs")}
+                  </h3>
+                </div>
+                <div className="p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">{t("admin.totalRuns", "Total Runs")}</span>
-                    <span className="text-sm font-bold tabular-nums">{s?.runs.total || 0}</span>
+                    <span className="text-sm font-bold tabular-nums" data-testid="value-total-runs">{s?.runs.total || 0}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">{t("admin.successfulRuns", "Successful")}</span>
-                    <span className="text-sm font-bold tabular-nums text-green-500">{s?.runs.success || 0}</span>
+                    <span className="text-sm font-bold tabular-nums text-green-500" data-testid="value-successful-runs">{s?.runs.success || 0}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">{t("admin.successRate", "Success Rate")}</span>
-                    <span className="text-sm font-bold tabular-nums">{s?.runs.successRate || 0}%</span>
+                    <span className="text-sm font-bold tabular-nums" data-testid="value-success-rate">{s?.runs.successRate || 0}%</span>
                   </div>
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
                     <div className="h-full rounded-full bg-green-500" style={{ width: `${s?.runs.successRate || 0}%` }} />
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t">
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-border">
                     <span className="text-xs text-muted-foreground">{t("admin.tasksThisWeek", "This Week")}</span>
-                    <span className="text-sm font-bold tabular-nums">{s?.tasks.thisWeek || 0}</span>
+                    <span className="text-sm font-bold tabular-nums" data-testid="value-tasks-week">{s?.tasks.thisWeek || 0}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">{t("admin.tasksToday", "Today")}</span>
-                    <span className="text-sm font-bold tabular-nums">{s?.tasks.today || 0}</span>
+                    <span className="text-sm font-bold tabular-nums" data-testid="value-tasks-today">{s?.tasks.today || 0}</span>
                   </div>
                 </div>
-              </Card>
+              </div>
             </div>
           </TabsContent>
 
           <TabsContent value="users" className="space-y-6 mt-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <StatCard icon={Users} label={t("admin.totalUsers", "Total Users")} value={s?.users.total || 0} color="text-blue-500" testId="stat-users-total" />
-              <StatCard icon={ShieldCheck} label={t("admin.approvedCount", "Approved")} value={s?.users.approved || 0} color="text-green-500" testId="stat-users-approved" />
-              <StatCard icon={Clock} label={t("admin.pendingCount", "Pending")} value={s?.users.pending || 0} color="text-yellow-500" testId="stat-users-pending" />
-              <StatCard icon={XCircle} label={t("admin.rejectedCount", "Rejected")} value={s?.users.rejected || 0} color="text-destructive" testId="stat-users-rejected" />
-            </div>
+            {renderStatGrid(userStats)}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Card className="p-5 space-y-3" data-testid="card-login-stats">
-                <h3 className="text-sm font-semibold">{t("admin.loginStats", "Login Statistics")}</h3>
+              <div className="border border-border rounded-lg p-4 space-y-3" data-testid="card-login-stats">
+                <h3 className="text-sm font-semibold" data-testid="text-login-stats-title">{t("admin.loginStats", "Login Statistics")}</h3>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs text-muted-foreground">{t("admin.totalLoginsLabel", "Total Logins")}</span>
-                  <span className="text-lg font-bold tabular-nums">{s?.users.totalLogins || 0}</span>
+                  <span className="text-lg font-bold tabular-nums" data-testid="value-total-logins">{s?.users.totalLogins || 0}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs text-muted-foreground">{t("admin.onlineNow", "Online Now")}</span>
-                  <Badge variant="default" className="gap-1"><Wifi className="w-3 h-3" />{s?.users.online || 0}</Badge>
+                  <Badge variant="default" className="gap-1" data-testid="badge-online-now"><Wifi className="w-3 h-3" />{s?.users.online || 0}</Badge>
                 </div>
-              </Card>
+              </div>
 
               {s?.users.countries && Object.keys(s.users.countries).length > 0 && (
-                <Card className="p-5 space-y-3" data-testid="card-countries">
-                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                <div className="border border-border rounded-lg p-4 space-y-3" data-testid="card-countries">
+                  <h3 className="text-sm font-semibold flex items-center gap-2" data-testid="text-countries-title">
                     <Globe className="w-4 h-4" />
                     {t("admin.userCountries", "User Countries")}
                   </h3>
                   <div className="space-y-1.5 max-h-32 overflow-y-auto">
                     {Object.entries(s.users.countries).sort(([, a], [, b]) => b - a).map(([country, cnt]) => (
-                      <div key={country} className="flex items-center justify-between gap-2 text-xs">
+                      <div key={country} className="flex items-center justify-between gap-2 text-xs" data-testid={`row-country-${country}`}>
                         <span className="text-muted-foreground">{country}</span>
                         <span className="font-medium tabular-nums">{cnt}</span>
                       </div>
                     ))}
                   </div>
-                </Card>
+                </div>
               )}
             </div>
 
             {codePendingUsers.length > 0 && (
               <div className="space-y-3">
-                <h2 className="text-lg font-semibold flex items-center gap-2">
+                <h2 className="text-lg font-semibold flex items-center gap-2" data-testid="text-code-pending-title">
                   <KeyRound className="w-5 h-5 text-primary" />
                   {t("admin.awaitingCodeEntry", "Awaiting Code Entry")}
                   <Badge variant="secondary">{codePendingUsers.length}</Badge>
                 </h2>
-                <div className="space-y-2">
-                  {codePendingUsers.map(user => (
-                    <Card key={user.id} className="p-4" data-testid={`card-code-user-${user.id}`}>
-                      <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <Avatar className="w-10 h-10 shrink-0">
-                            <AvatarImage src={user.profileImageUrl || undefined} />
-                            <AvatarFallback>{(user.firstName?.[0] || "U").toUpperCase()}</AvatarFallback>
-                          </Avatar>
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium truncate">{user.firstName} {user.lastName}</p>
-                            <p className="text-xs text-muted-foreground truncate">{user.email || "-"}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {(user.approvalCode || approvedCode[user.id]) && (
-                            <div className="flex items-center gap-1">
-                              <code className="text-sm font-mono bg-muted px-2 py-1 rounded" data-testid={`text-code-${user.id}`}>
-                                {user.approvalCode || approvedCode[user.id]}
-                              </code>
-                              <Button size="icon" variant="ghost" onClick={() => copyCode(user.approvalCode || approvedCode[user.id], user.id)} data-testid={`button-copy-code-${user.id}`}>
-                                {copiedCode === user.id ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
+                <div className="border border-border rounded-lg">
+                  {codePendingUsers.map(user => renderUserRow(user, "code"))}
                 </div>
               </div>
             )}
 
             <div className="space-y-3">
-              <h2 className="text-lg font-semibold flex items-center gap-2">
+              <h2 className="text-lg font-semibold flex items-center gap-2" data-testid="text-all-users-title">
                 <Users className="w-5 h-5" />
                 {t("admin.allUsers", "All Users")}
-                <Badge variant="secondary">{allUsers?.length || 0}</Badge>
+                <Badge variant="secondary" data-testid="badge-user-count">{allUsers?.length || 0}</Badge>
               </h2>
-              <div className="space-y-2">
-                {allUsers?.map(user => (
-                  <Card key={user.id} className="p-4" data-testid={`card-user-${user.id}`}>
-                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Avatar className="w-9 h-9 shrink-0">
-                          <AvatarImage src={user.profileImageUrl || undefined} />
-                          <AvatarFallback className="text-xs">{(user.firstName?.[0] || "U").toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-sm font-medium truncate">{user.firstName} {user.lastName}</p>
-                            <StatusBadge status={user.status} />
-                            {user.isAdmin && <Badge variant="outline" className="text-[10px]">{t("admin.adminBadge", "Admin")}</Badge>}
-                          </div>
-                          <p className="text-xs text-muted-foreground truncate">{user.email || "-"}</p>
-                          <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                            {user.country && (
-                              <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
-                                <MapPin className="w-2.5 h-2.5" />{user.country}{user.city ? `, ${user.city}` : ""}
-                              </span>
-                            )}
-                            {user.locale && (
-                              <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
-                                <Globe className="w-2.5 h-2.5" />{user.locale}
-                              </span>
-                            )}
-                            <span className="text-[10px] text-muted-foreground">
-                              {t("admin.logins", "Logins")}: {user.loginCount || 0}
-                            </span>
-                            <span className="text-[10px] text-muted-foreground">
-                              {formatDate(user.createdAt)}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {user.status === "pending" && (
-                          <>
-                            <Button size="sm" onClick={() => approveMutation.mutate(user.id)} disabled={approveMutation.isPending} data-testid={`button-approve-all-${user.id}`}>
-                              <UserCheck className="w-3.5 h-3.5 mr-1" />{t("admin.approve", "Approve")}
-                            </Button>
-                            <Button size="sm" variant="destructive" onClick={() => rejectMutation.mutate(user.id)} disabled={rejectMutation.isPending} data-testid={`button-reject-all-${user.id}`}>
-                              <UserX className="w-3.5 h-3.5 mr-1" />{t("admin.reject", "Reject")}
-                            </Button>
-                          </>
-                        )}
-                        {user.status === "approved_pending_code" && (user.approvalCode || approvedCode[user.id]) && (
-                          <div className="flex items-center gap-1">
-                            <code className="text-xs font-mono bg-muted px-2 py-0.5 rounded">{user.approvalCode || approvedCode[user.id]}</code>
-                            <Button size="icon" variant="ghost" onClick={() => copyCode(user.approvalCode || approvedCode[user.id], user.id)}>
-                              {copiedCode === user.id ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </Card>
-                ))}
+              <div className="border border-border rounded-lg">
+                {allUsers?.map(user => renderUserRow(user, "all"))}
               </div>
             </div>
           </TabsContent>
 
           <TabsContent value="system" className="space-y-6 mt-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              <StatCard icon={CalendarClock} label={t("admin.scheduledTasks", "Scheduled Tasks")} value={s?.scheduled.total || 0} sub={`${s?.scheduled.enabled || 0} ${t("admin.enabled", "enabled")}`} color="text-blue-500" testId="stat-scheduled" />
-              <StatCard icon={Puzzle} label={t("admin.plugins", "Plugins")} value={s?.plugins.total || 0} sub={`${s?.plugins.enabled || 0} ${t("admin.enabled", "enabled")}`} color="text-purple-500" testId="stat-plugins" />
-              <StatCard icon={Brain} label={t("admin.memoryEntries", "Memory")} value={s?.memory.entries || 0} sub={`${s?.memory.summaries || 0} ${t("admin.summaries", "summaries")}`} color="text-indigo-500" testId="stat-memory" />
-              <StatCard icon={FileText} label={t("admin.auditLogs", "Audit Logs")} value={s?.audit.total || 0} sub={`${s?.audit.today || 0} ${t("admin.today", "today")}`} color="text-orange-500" testId="stat-audit" />
-              <StatCard icon={Activity} label={t("admin.actionLogs", "Action Logs")} value={s?.audit.actionLogs || 0} color="text-cyan-500" testId="stat-action-logs" />
-              <StatCard icon={FolderOpen} label={t("admin.totalProjects", "Projects")} value={s?.projects.total || 0} sub={`${s?.projects.promising || 0} ${t("admin.promising", "promising")}`} color="text-emerald-500" testId="stat-sys-projects" />
-              <StatCard icon={Shield} label={t("admin.incidents", "Incidents")} value={s?.incidents.total || 0} color="text-red-500" testId="stat-sys-incidents" />
-              <StatCard icon={TrendingUp} label={t("admin.successRate", "Success Rate")} value={`${s?.runs.successRate || 0}%`} sub={`${s?.runs.total || 0} ${t("admin.totalRuns", "runs")}`} color="text-green-500" testId="stat-success-rate" />
-            </div>
+            {renderStatGrid(systemStats)}
 
-            <Card className="p-5 space-y-4" data-testid="card-system-health">
-              <h3 className="text-sm font-semibold flex items-center gap-2">
-                <Activity className="w-4 h-4 text-primary" />
-                {t("admin.systemHealth", "System Health")}
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {[
-                  { label: t("admin.database", "Database"), status: "operational" },
-                  { label: t("admin.aiModels", "AI Models (20)"), status: "operational" },
-                  { label: t("admin.tools", "Tools (28)"), status: "operational" },
-                  { label: t("admin.authentication", "Authentication"), status: "operational" },
-                ].map(item => (
-                  <div key={item.label} className="flex items-center justify-between gap-2 p-3 rounded-md bg-muted/50">
-                    <span className="text-xs font-medium">{item.label}</span>
-                    <Badge variant="default" className="text-[10px]">
-                      <CheckCircle2 className="w-3 h-3 mr-1" />
-                      {t("admin.operational", "Operational")}
-                    </Badge>
-                  </div>
-                ))}
+            <div className="border border-border rounded-lg" data-testid="card-system-health">
+              <div className="px-4 py-2.5 bg-muted/50 rounded-t-lg">
+                <h3 className="text-sm font-semibold flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-primary" />
+                  {t("admin.systemHealth", "System Health")}
+                </h3>
               </div>
-            </Card>
+              <div className="p-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[
+                    { label: t("admin.database", "Database"), status: "operational" },
+                    { label: t("admin.aiModels", "AI Models (20)"), status: "operational" },
+                    { label: t("admin.tools", "Tools (28)"), status: "operational" },
+                    { label: t("admin.authentication", "Authentication"), status: "operational" },
+                  ].map(item => (
+                    <div key={item.label} className="flex items-center justify-between gap-2 p-3 rounded-md bg-muted/50" data-testid={`health-${item.label}`}>
+                      <span className="text-xs font-medium">{item.label}</span>
+                      <Badge variant="default" className="text-[10px]">
+                        <CheckCircle2 className="w-3 h-3 mr-1" />
+                        {t("admin.operational", "Operational")}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </TabsContent>
 
           <TabsContent value="superpowers" className="mt-4">
@@ -540,6 +511,6 @@ export default function AdminPage() {
           </TabsContent>
         </Tabs>
       </div>
-    </ScrollArea>
+    </div>
   );
 }

@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Policy } from "@shared/schema";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,10 +30,9 @@ import {
   ShieldAlert,
   ShieldOff,
   ListFilter,
-  Pencil,
 } from "lucide-react";
 
-function PolicyCard({ policy }: { policy: Policy }) {
+function PolicyRow({ policy }: { policy: Policy }) {
   const { toast } = useToast();
   const { t } = useTranslation();
 
@@ -59,38 +57,61 @@ function PolicyCard({ policy }: { policy: Policy }) {
   const rules = (policy.rules as string[]) || [];
 
   return (
-    <Card className={!policy.enabled ? "opacity-60" : ""} data-testid={`card-policy-${policy.id}`}>
-      <CardContent className="p-4">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div className="flex items-start gap-3 flex-1 min-w-0">
-            <div className="mt-0.5 flex-shrink-0">{typeIcons[policy.type] || typeIcons.classifier}</div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap mb-1">
-                <h3 className="text-sm font-medium">{policy.name}</h3>
-                <Badge variant="outline" className="text-[10px] font-mono">{policy.type}</Badge>
-              </div>
-              {policy.description && (
-                <p className="text-xs text-muted-foreground mb-2">{policy.description}</p>
-              )}
-              {rules.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {rules.map((rule, i) => (
-                    <Badge key={i} variant="secondary" className="text-[10px] font-mono">
-                      {String(rule)}
-                    </Badge>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-          <Switch
-            checked={policy.enabled}
-            onCheckedChange={() => togglePolicy.mutate()}
-            data-testid={`switch-policy-${policy.id}`}
-          />
+    <div
+      className={`grid grid-cols-5 gap-4 px-4 py-3 border-t border-border items-center hover-elevate ${!policy.enabled ? "opacity-60" : ""}`}
+      data-testid={`row-policy-${policy.id}`}
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        {typeIcons[policy.type] || typeIcons.classifier}
+        <div className="min-w-0">
+          <span className="text-sm font-medium truncate block">{policy.name}</span>
+          {policy.description && (
+            <span className="text-xs text-muted-foreground truncate block">{policy.description}</span>
+          )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+
+      <div>
+        <Badge variant="outline" className="text-[10px] font-mono" data-testid={`badge-type-${policy.id}`}>
+          {policy.type}
+        </Badge>
+      </div>
+
+      <div>
+        <Badge
+          variant="secondary"
+          className={`text-[10px] ${policy.enabled ? "text-emerald-500" : "text-muted-foreground"}`}
+          data-testid={`badge-status-${policy.id}`}
+        >
+          {policy.enabled ? t("policies.enabled", "Enabled") : t("policies.disabled", "Disabled")}
+        </Badge>
+      </div>
+
+      <div className="flex flex-wrap gap-1">
+        {rules.length > 0 ? (
+          rules.slice(0, 3).map((rule, i) => (
+            <Badge key={i} variant="secondary" className="text-[10px] font-mono">
+              {String(rule)}
+            </Badge>
+          ))
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        )}
+        {rules.length > 3 && (
+          <Badge variant="secondary" className="text-[10px]">
+            +{rules.length - 3}
+          </Badge>
+        )}
+      </div>
+
+      <div className="flex justify-end">
+        <Switch
+          checked={policy.enabled}
+          onCheckedChange={() => togglePolicy.mutate()}
+          data-testid={`switch-policy-${policy.id}`}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -125,7 +146,7 @@ function CreatePolicyDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2" data-testid="button-new-policy">
+        <Button className="gap-2 text-sm" data-testid="button-new-policy">
           <Plus className="w-4 h-4" />
           {t("policies.addPolicy", "Add Policy")}
         </Button>
@@ -199,48 +220,62 @@ export default function Policies() {
   });
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-primary" />
+    <div className="h-full overflow-y-auto p-8">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center justify-between gap-4 mb-8 flex-wrap">
+          <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" data-testid="text-policies-title">
+            <ShieldCheck className="w-7 h-7" />
             {t("policies.title", "Policy Engine")}
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {t("policies.subtitle", "Define rules and classifiers for command approval and risk management")}
-          </p>
+          <CreatePolicyDialog />
         </div>
-        <CreatePolicyDialog />
-      </div>
 
-      {isLoading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <Card key={i}>
-              <CardContent className="p-4 space-y-2">
-                <Skeleton className="h-4 w-1/3" />
-                <Skeleton className="h-3 w-2/3" />
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : !policies || policies.length === 0 ? (
-        <Card>
-          <CardContent className="p-12 text-center">
+        <p className="text-sm text-muted-foreground mb-4" data-testid="text-policies-subtitle">
+          {t("policies.subtitle", "Define rules and classifiers for command approval and risk management")}
+        </p>
+
+        {isLoading ? (
+          <div className="border border-border rounded-lg overflow-hidden">
+            <div className="grid grid-cols-5 gap-4 px-4 py-2.5 bg-muted/50 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              <span>{t("policies.columns.name", "Name")}</span>
+              <span>{t("policies.columns.type", "Type")}</span>
+              <span>{t("policies.columns.status", "Status")}</span>
+              <span>{t("policies.columns.rules", "Rules")}</span>
+              <span className="text-right">{t("policies.columns.actions", "Actions")}</span>
+            </div>
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="grid grid-cols-5 gap-4 px-4 py-3 border-t border-border items-center">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="h-4 w-14" />
+                <Skeleton className="h-4 w-20" />
+                <div className="flex justify-end"><Skeleton className="h-5 w-9" /></div>
+              </div>
+            ))}
+          </div>
+        ) : !policies || policies.length === 0 ? (
+          <div className="border border-border rounded-lg p-12 text-center" data-testid="text-no-policies">
             <ShieldAlert className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
             <h3 className="text-sm font-medium mb-1">{t("policies.noPolicies", "No policies configured")}</h3>
             <p className="text-xs text-muted-foreground">
               {t("policies.noPoliciesHint", "Create policies to control what actions ICE is allowed to perform.")}
             </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-2">
-          {policies.map((policy) => (
-            <PolicyCard key={policy.id} policy={policy} />
-          ))}
-        </div>
-      )}
+          </div>
+        ) : (
+          <div className="border border-border rounded-lg overflow-hidden">
+            <div className="grid grid-cols-5 gap-4 px-4 py-2.5 bg-muted/50 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              <span>{t("policies.columns.name", "Name")}</span>
+              <span>{t("policies.columns.type", "Type")}</span>
+              <span>{t("policies.columns.status", "Status")}</span>
+              <span>{t("policies.columns.rules", "Rules")}</span>
+              <span className="text-right">{t("policies.columns.actions", "Actions")}</span>
+            </div>
+            {policies.map((policy) => (
+              <PolicyRow key={policy.id} policy={policy} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

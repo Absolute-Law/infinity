@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -141,7 +140,7 @@ function FileTreeItem({ node, projectName, depth = 0 }: { node: FileNode; projec
   );
 }
 
-function ProjectCard({ project }: { project: Project }) {
+function ProjectItem({ project }: { project: Project }) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const [showFiles, setShowFiles] = useState(false);
@@ -185,37 +184,41 @@ function ProjectCard({ project }: { project: Project }) {
   const templateColor = TEMPLATE_COLORS[project.template] || "bg-muted text-muted-foreground";
 
   return (
-    <Card data-testid={`card-project-${project.name}`}>
-      <CardHeader className="flex flex-row items-start justify-between gap-2 pb-3">
-        <div className="flex-1 min-w-0 space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <CardTitle className="text-base font-mono">{project.name}</CardTitle>
-            {project.template && (
-              <Badge variant="secondary" className={`text-[10px] ${templateColor}`}>
-                {TEMPLATE_LABELS[project.template] || project.template}
-              </Badge>
-            )}
-          </div>
-          {project.description && (
-            <p className="text-sm text-muted-foreground truncate">{project.description}</p>
+    <div className="border border-border rounded-lg overflow-hidden" data-testid={`card-project-${project.name}`}>
+      <div className="px-4 py-3 bg-muted/50 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+          <span className="text-sm font-medium font-mono truncate" data-testid={`text-project-name-${project.name}`}>
+            {project.name}
+          </span>
+          {project.template && (
+            <Badge variant="secondary" className={`text-[10px] ${templateColor}`} data-testid={`badge-template-${project.name}`}>
+              {TEMPLATE_LABELS[project.template] || project.template}
+            </Badge>
           )}
         </div>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1">
+        {project.createdAt && (
+          <span className="text-xs text-muted-foreground shrink-0" data-testid={`text-date-${project.name}`}>
+            {new Date(project.createdAt).toLocaleDateString()}
+          </span>
+        )}
+      </div>
+
+      <div className="px-4 py-3">
+        {project.description && (
+          <p className="text-sm text-muted-foreground mb-3 truncate" data-testid={`text-description-${project.name}`}>
+            {project.description}
+          </p>
+        )}
+
+        <div className="flex items-center gap-4 text-xs text-muted-foreground mb-3">
+          <span className="flex items-center gap-1" data-testid={`text-filecount-${project.name}`}>
             <FileCode className="w-3.5 h-3.5" />
             {project.fileCount} {t("projects.files", "files")}
           </span>
-          <span className="flex items-center gap-1">
+          <span className="flex items-center gap-1" data-testid={`text-dircount-${project.name}`}>
             <Folder className="w-3.5 h-3.5" />
             {project.dirCount} {t("projects.folders", "folders")}
           </span>
-          {project.createdAt && (
-            <span className="text-[10px]">
-              {new Date(project.createdAt).toLocaleDateString()}
-            </span>
-          )}
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -260,7 +263,7 @@ function ProjectCard({ project }: { project: Project }) {
           )}
 
           {!project.hasZip && (
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" className="text-[10px]" data-testid={`badge-nozip-${project.name}`}>
               <PackageOpen className="w-3 h-3" />
               {t("projects.askICE", "Ask ICE to package")}
             </Badge>
@@ -277,30 +280,11 @@ function ProjectCard({ project }: { project: Project }) {
             <Trash2 className="w-3.5 h-3.5" />
           </Button>
         </div>
+      </div>
 
-        {showPreview && (
-          <div className="border rounded-md overflow-hidden" data-testid={`preview-${project.name}`}>
-            <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-muted/50 border-b">
-              <span className="text-xs text-muted-foreground truncate">
-                {t("projects.livePreview", "Live Preview")} - {project.name}
-              </span>
-              <Button size="icon" variant="ghost" onClick={() => setShowPreview(false)}>
-                <X className="w-3.5 h-3.5" />
-              </Button>
-            </div>
-            <iframe
-              src={`/api/projects/${project.name}/preview`}
-              className="w-full bg-white"
-              style={{ height: "400px" }}
-              sandbox="allow-scripts"
-              title={`${project.name} preview`}
-              data-testid={`iframe-preview-${project.name}`}
-            />
-          </div>
-        )}
-
-        {showFiles && (
-          <div className="border rounded-md p-2 max-h-80 overflow-y-auto">
+      {showFiles && (
+        <div className="border-t border-border px-4 py-3" data-testid={`filetree-${project.name}`}>
+          <div className="max-h-80 overflow-y-auto">
             {filesLoading ? (
               <div className="flex items-center justify-center py-4">
                 <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
@@ -310,14 +294,35 @@ function ProjectCard({ project }: { project: Project }) {
                 <FileTreeItem key={node.path} node={node} projectName={project.name} />
               ))
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-2">
+              <p className="text-sm text-muted-foreground text-center py-2" data-testid={`text-nofiles-${project.name}`}>
                 {t("projects.noFiles", "No files found")}
               </p>
             )}
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      )}
+
+      {showPreview && (
+        <div className="border-t border-border" data-testid={`preview-${project.name}`}>
+          <div className="flex items-center justify-between gap-2 px-4 py-2 bg-muted/50">
+            <span className="text-xs text-muted-foreground truncate" data-testid={`text-preview-label-${project.name}`}>
+              {t("projects.livePreview", "Live Preview")} - {project.name}
+            </span>
+            <Button size="icon" variant="ghost" onClick={() => setShowPreview(false)} data-testid={`button-close-preview-${project.name}`}>
+              <X className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+          <iframe
+            src={`/api/projects/${project.name}/preview`}
+            className="w-full bg-white"
+            style={{ height: "400px" }}
+            sandbox="allow-scripts"
+            title={`${project.name} preview`}
+            data-testid={`iframe-preview-${project.name}`}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -329,42 +334,37 @@ export default function ProjectsPage() {
   });
 
   return (
-    <div className="h-full overflow-y-auto p-6">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-bold flex items-center gap-2" data-testid="text-projects-title">
-            <FolderOpen className="w-6 h-6" />
-            {t("projects.title", "Projects")}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {t("projects.subtitle", "Projects built by ICE. Ask ICE to create applications, games, or programs and they will appear here.")}
-          </p>
-        </div>
+    <div className="h-full overflow-y-auto p-8">
+      <div className="max-w-5xl mx-auto">
+        <h1 className="text-3xl font-bold text-foreground mb-8 flex items-center gap-3" data-testid="text-projects-title">
+          <FolderOpen className="w-7 h-7" />
+          {t("projects.title", "Projects")}
+        </h1>
 
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" data-testid="loader-projects" />
           </div>
         ) : projects && projects.length > 0 ? (
-          <div className="grid gap-4">
+          <div className="space-y-4">
             {projects.map((project) => (
-              <ProjectCard key={project.name} project={project} />
+              <ProjectItem key={project.name} project={project} />
             ))}
           </div>
         ) : (
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-16 space-y-4">
+          <div className="border border-border rounded-lg overflow-hidden" data-testid="container-empty-projects">
+            <div className="flex flex-col items-center justify-center py-16 px-4 space-y-4">
               <FolderOpen className="w-16 h-16 text-muted-foreground/30" />
               <div className="text-center space-y-2">
-                <p className="font-medium text-muted-foreground">
+                <p className="font-medium text-muted-foreground" data-testid="text-empty-title">
                   {t("projects.empty", "No projects yet")}
                 </p>
-                <p className="text-sm text-muted-foreground/80 max-w-md">
+                <p className="text-sm text-muted-foreground/80 max-w-md" data-testid="text-empty-hint">
                   {t("projects.emptyHint", 'Go to the Agent page and ask ICE to build something. For example: "Build me a snake game" or "Create a portfolio website"')}
                 </p>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
       </div>
     </div>
