@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Languages } from "lucide-react";
+import { MiniAnimatedLogo } from "@/components/ice-entity-overlay";
 
 interface Pt { x: number; y: number; }
 interface Curve { s: Pt; c1: Pt; c2: Pt; e: Pt; }
@@ -21,37 +22,38 @@ function getICE(cx: number, cy: number, sc: number): Curve[] {
     c2: p(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
   });
 
-  const bx = cx - u * 3.8;
-  const iX = cx - u * 2.0;
-  const cX = cx;
+  const bx = cx - u * 3.6;
+  const iX = cx - u * 1.7;
+  const cX = cx + u * 0.1;
   const eX = cx + u * 2.0;
-  const gx = cx + u * 3.8;
+  const sX = cx + u * 3.3;
+  const gx = cx + u * 4.1;
 
   return [
-    straight(p(bx + u * 0.6, y - H), p(bx, y)),
-    straight(p(bx, y), p(bx + u * 0.6, y + H)),
+    straight(p(bx + u * 0.65, y - H), p(bx, y)),
+    straight(p(bx, y), p(bx + u * 0.65, y + H)),
 
     straight(p(iX, y - H), p(iX, y + H)),
-    straight(p(iX - u * 0.3, y - H), p(iX + u * 0.3, y - H)),
+    straight(p(iX - u * 0.25, y - H), p(iX + u * 0.25, y - H)),
 
-    { s: p(cX + u * 0.6, y - H), c1: p(cX - u * 0.1, y - H * 1.08), c2: p(cX - u * 0.6, y - H * 0.45), e: p(cX - u * 0.6, y) },
-    { s: p(cX - u * 0.6, y), c1: p(cX - u * 0.6, y + H * 0.45), c2: p(cX - u * 0.1, y + H * 1.08), e: p(cX + u * 0.6, y + H) },
+    { s: p(cX + u * 0.55, y - H), c1: p(cX - u * 0.15, y - H * 1.05), c2: p(cX - u * 0.55, y - H * 0.45), e: p(cX - u * 0.55, y) },
+    { s: p(cX - u * 0.55, y), c1: p(cX - u * 0.55, y + H * 0.45), c2: p(cX - u * 0.15, y + H * 1.05), e: p(cX + u * 0.55, y + H) },
 
-    straight(p(eX - u * 0.35, y - H), p(eX - u * 0.35, y + H)),
-    straight(p(eX - u * 0.35, y - H), p(eX + u * 0.5, y - H)),
-    straight(p(eX - u * 0.35, y), p(eX + u * 0.35, y)),
-    straight(p(eX - u * 0.35, y + H), p(eX + u * 0.5, y + H)),
+    straight(p(eX - u * 0.25, y - H), p(eX - u * 0.25, y + H)),
+    straight(p(eX - u * 0.25, y - H), p(eX + u * 0.5, y - H)),
+    straight(p(eX - u * 0.25, y), p(eX + u * 0.35, y)),
+    straight(p(eX - u * 0.25, y + H), p(eX + u * 0.5, y + H)),
 
-    straight(p(gx - u * 0.6, y - H), p(gx, y)),
-    straight(p(gx, y), p(gx - u * 0.6, y + H)),
+    straight(p(sX + u * 0.2, y - H), p(sX - u * 0.2, y + H)),
 
-    straight(p(iX - u * 0.3, y + H), p(iX + u * 0.3, y + H)),
+    straight(p(gx - u * 0.65, y - H), p(gx, y)),
+    straight(p(gx, y), p(gx - u * 0.65, y + H)),
 
     { s: p(bx - u * 0.15, y - H * 1.2), c1: p(cx - u, y - H * 1.35), c2: p(cx + u, y - H * 1.35), e: p(gx + u * 0.15, y - H * 1.2) },
     { s: p(bx - u * 0.15, y + H * 1.2), c1: p(cx - u, y + H * 1.35), c2: p(cx + u, y + H * 1.35), e: p(gx + u * 0.15, y + H * 1.2) },
     straight(p(bx - u * 0.3, y - H * 0.6), p(bx - u * 0.3, y + H * 0.6)),
     straight(p(gx + u * 0.3, y - H * 0.6), p(gx + u * 0.3, y + H * 0.6)),
-    straight(p(gx + u * 0.15, y - H * 0.3), p(gx + u * 0.15, y + H * 0.3)),
+    straight(p(gx + u * 0.45, y - H * 0.5), p(gx + u * 0.45, y + H * 0.5)),
   ];
 }
 
