@@ -34,6 +34,7 @@
     "frameworks": "Frameworks",
     "dashboard": "Dashboard",
     "createTask": "+ Create Task",
+    "createApp": "+ Create App",
     "importCode": "Import code or design",
     "learn": "Learn",
     "documentation": "Documentation",
@@ -918,5 +919,29 @@
     "nextStep3": "Generate deployment files for Docker/cloud hosting",
     "nextStep4": "Download the ZIP and run locally",
     "createAnother": "Create Another Project"
+  },
+  "home": {
+    "greeting": "Hi {{name}}, what do you want to make?",
+    "tabApp": "App",
+    "tabDesign": "Design",
+    "promptPlaceholder": "Describe your idea, '/' for integrations...",
+    "build": "Build",
+    "start": "Start",
+    "appType": {
+      "web-app": "Web app"
+    },
+    "mode": {
+      "auto": "Auto"
+    },
+    "new": "New",
+    "bannerTitle": "Build full-stack apps with ICE Builder",
+    "bannerDesc": "Describe your project, let ICE Agent build it, and preview directly — all from ICE.",
+    "tryNow": "Try it now",
+    "recentApps": "Your recent Apps",
+    "viewAll": "View All",
+    "files": "files",
+    "noApps": "No apps yet. Describe your idea above to get started!",
+    "published": "Published",
+    "private": "Private"
   }
 }

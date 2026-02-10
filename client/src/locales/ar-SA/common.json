@@ -34,6 +34,7 @@
     "frameworks": "أُطر العمل",
     "dashboard": "لوحة التحكم",
     "createTask": "+ إنشاء مهمة",
+    "createApp": "+ إنشاء تطبيق",
     "importCode": "استيراد كود أو تصميم",
     "learn": "تعلّم",
     "documentation": "التوثيق",
@@ -926,5 +927,29 @@
     "nextStep3": "أنشئ ملفات النشر لـ Docker أو الاستضافة السحابية",
     "nextStep4": "حمّل ملف ZIP وشغّله محلياً",
     "createAnother": "إنشاء مشروع آخر"
+  },
+  "home": {
+    "greeting": "مرحباً {{name}}، ماذا تريد أن تصنع؟",
+    "tabApp": "تطبيق",
+    "tabDesign": "تصميم",
+    "promptPlaceholder": "صف فكرتك، '/' للتكاملات...",
+    "build": "بناء",
+    "start": "ابدأ",
+    "appType": {
+      "web-app": "تطبيق ويب"
+    },
+    "mode": {
+      "auto": "تلقائي"
+    },
+    "new": "جديد",
+    "bannerTitle": "ابنِ تطبيقات كاملة مع منشئ ICE",
+    "bannerDesc": "صف مشروعك، دع وكيل ICE يبنيه، وعاينه مباشرة — الكل من ICE.",
+    "tryNow": "جرّب الآن",
+    "recentApps": "تطبيقاتك الأخيرة",
+    "viewAll": "عرض الكل",
+    "files": "ملفات",
+    "noApps": "لا توجد تطبيقات بعد. صف فكرتك أعلاه للبدء!",
+    "published": "منشور",
+    "private": "خاص"
   }
 }

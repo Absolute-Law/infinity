@@ -40,11 +40,13 @@ import IntegrationsPage from "@/pages/integrations";
 import UsagePage from "@/pages/usage";
 import FrameworksPage from "@/pages/frameworks";
 import BuilderPage from "@/pages/builder";
+import HomePage from "@/pages/home";
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={AgentPage} />
+      <Route path="/" component={HomePage} />
+      <Route path="/agent" component={AgentPage} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/task/:id" component={TaskDetail} />
       <Route path="/audit" component={AuditLogs} />

@@ -24,6 +24,7 @@ import {
   UserCog,
   ChevronDown,
   ChevronRight,
+  Bot,
 } from "lucide-react";
 import {
   Sidebar,
@@ -46,7 +47,6 @@ import { useState } from "react";
 
 const primaryNavItems = [
   { titleKey: "nav.home", url: "/", icon: Home },
-  { titleKey: "nav.builder", url: "/builder", icon: Hammer },
   { titleKey: "nav.apps", url: "/projects", icon: FolderOpen },
   { titleKey: "nav.published", url: "/published", icon: Globe },
   { titleKey: "nav.integrations", url: "/integrations", icon: Zap },
@@ -55,6 +55,7 @@ const primaryNavItems = [
 ];
 
 const opsNavItems = [
+  { titleKey: "nav.agent", url: "/agent", icon: Bot },
   { titleKey: "nav.commandCenter", url: "/dashboard", icon: LayoutDashboard },
   { titleKey: "nav.auditLogs", url: "/audit", icon: ScrollText },
   { titleKey: "nav.policies", url: "/policies", icon: ShieldCheck },
@@ -68,7 +69,7 @@ export function AppSidebar() {
   const { t, i18n } = useTranslation();
   const { isAdmin } = useAuth();
   const isRTL = i18n.language === "ar-SA" || document.documentElement.dir === "rtl";
-  const isOpsRoute = ["/dashboard", "/audit", "/policies", "/incidents", "/settings", "/admin"].some(
+  const isOpsRoute = ["/agent", "/dashboard", "/audit", "/policies", "/incidents", "/settings", "/admin"].some(
     path => location === path || (path !== "/" && location.startsWith(path))
   );
   const [opsExpanded, setOpsExpanded] = useState(isOpsRoute);
@@ -140,11 +141,11 @@ export function AppSidebar() {
         <Button
           className="w-full gap-2 justify-center"
           asChild
-          data-testid="button-create-task"
+          data-testid="button-create-app"
         >
-          <Link href="/">
+          <Link href="/builder">
             <Plus className="w-4 h-4" />
-            {t("nav.createTask", "+ Create Task")}
+            {t("nav.createApp", "+ Create App")}
           </Link>
         </Button>
 
