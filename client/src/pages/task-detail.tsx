@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useRoute, Link } from "wouter";
@@ -75,6 +76,7 @@ function StepItem({ step, index }: { step: TaskStep; index: number }) {
 
 function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task: Task; approvalsList: Approval[] }) {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [planReason, setPlanReason] = useState("");
   const [executeReason, setExecuteReason] = useState("");
   const [cooldownActive, setCooldownActive] = useState(false);
@@ -95,10 +97,10 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
       queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId] });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId, "approvals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-      toast({ title: "Plan Approval", description: "Plan approval recorded." });
+      toast({ title: t("task.actions.approvePlan", "Plan Approval"), description: t("task.approval.reason", "Plan approval recorded.") });
     },
     onError: (err: Error) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error", "Error"), description: err.message, variant: "destructive" });
     },
   });
 
@@ -110,10 +112,10 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
       queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId] });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId, "approvals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-      toast({ title: "Execute Approval", description: "Execution approval recorded." });
+      toast({ title: t("task.actions.approveExecution", "Execute Approval"), description: t("task.approval.reason", "Execution approval recorded.") });
     },
     onError: (err: Error) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error", "Error"), description: err.message, variant: "destructive" });
     },
   });
 
@@ -126,10 +128,10 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/audit-logs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId, "runs"] });
-      toast({ title: "Execution", description: "Task execution completed." });
+      toast({ title: t("task.actions.execute", "Execution"), description: t("status.completed", "Task execution completed.") });
     },
     onError: (err: Error) => {
-      toast({ title: "Execution Error", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error", "Error"), description: err.message, variant: "destructive" });
     },
   });
 
@@ -156,25 +158,25 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
     <Card>
       <CardHeader className="flex flex-row items-center gap-2 p-4 pb-2">
         <Shield className="w-4 h-4 text-primary" />
-        <h3 className="text-sm font-medium">Two-Phase Approval</h3>
+        <h3 className="text-sm font-medium">{t("task.approvals", "Approvals")}</h3>
         {isHighRisk && (
-          <Badge variant="destructive" className="text-[10px]">HIGH RISK</Badge>
+          <Badge variant="destructive" className="text-[10px]">{t("risk.high", "HIGH")}</Badge>
         )}
       </CardHeader>
       <CardContent className="p-4 pt-2 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <h4 className="text-xs font-medium text-muted-foreground">Phase A: Plan Approval</h4>
+              <h4 className="text-xs font-medium text-muted-foreground">{t("task.approval.phaseA", "Phase A: Plan Approval")}</h4>
               {planApproval ? (
                 <Badge
                   variant={planApproval.decision === "APPROVE" ? "outline" : "destructive"}
                   className={`text-[10px] ${planApproval.decision === "APPROVE" ? "border-emerald-500 text-emerald-600 dark:text-emerald-400" : ""}`}
                 >
-                  {planApproval.decision === "APPROVE" ? "Approved" : "Rejected"}
+                  {planApproval.decision === "APPROVE" ? t("status.completed", "Approved") : t("status.rejected", "Rejected")}
                 </Badge>
               ) : (
-                <Badge variant="secondary" className="text-[10px]">Pending</Badge>
+                <Badge variant="secondary" className="text-[10px]">{t("status.pending", "Pending")}</Badge>
               )}
             </div>
             {planApproval && planApproval.reason && (
@@ -185,12 +187,12 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
                 {(isHighRisk || riskLevel === "MEDIUM") && (
                   <div>
                     <label className="text-xs text-muted-foreground block mb-1">
-                      {isHighRisk ? "Reason (required for HIGH risk)" : "Reason (optional)"}
+                      {isHighRisk ? t("task.approval.highRiskWarning", "HIGH RISK: Requires detailed justification") : t("task.approval.reason", "Approval Reason")}
                     </label>
                     <Input
                       value={planReason}
                       onChange={(e) => setPlanReason(e.target.value)}
-                      placeholder="Why are you approving this plan?"
+                      placeholder={t("task.approval.reasonPlaceholder", "Enter reason for approval...")}
                       className="text-sm"
                       data-testid="input-plan-reason"
                     />
@@ -204,7 +206,7 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
                     data-testid="button-approve-plan"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 mr-1" />
-                    Approve Plan
+                    {t("task.actions.approvePlan", "Approve Plan")}
                   </Button>
                   <Button
                     size="sm"
@@ -214,7 +216,7 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
                     data-testid="button-reject-plan"
                   >
                     <ShieldAlert className="w-3.5 h-3.5 mr-1" />
-                    Reject
+                    {t("task.actions.reject", "Reject")}
                   </Button>
                 </div>
               </div>
@@ -223,17 +225,17 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
 
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <h4 className="text-xs font-medium text-muted-foreground">Phase B: Execute Approval</h4>
+              <h4 className="text-xs font-medium text-muted-foreground">{t("task.approval.phaseB", "Phase B: Execution Approval")}</h4>
               {executeApproval ? (
                 <Badge
                   variant={executeApproval.decision === "APPROVE" ? "outline" : "destructive"}
                   className={`text-[10px] ${executeApproval.decision === "APPROVE" ? "border-emerald-500 text-emerald-600 dark:text-emerald-400" : ""}`}
                 >
-                  {executeApproval.decision === "APPROVE" ? "Approved" : "Rejected"}
+                  {executeApproval.decision === "APPROVE" ? t("status.completed", "Approved") : t("status.rejected", "Rejected")}
                 </Badge>
               ) : (
                 <Badge variant="secondary" className="text-[10px]">
-                  {planApproval?.decision === "APPROVE" ? "Pending" : "Waiting"}
+                  {planApproval?.decision === "APPROVE" ? t("status.pending", "Pending") : t("common.loading", "Waiting")}
                 </Badge>
               )}
             </div>
@@ -245,12 +247,12 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
                 {(isHighRisk || riskLevel === "MEDIUM") && (
                   <div>
                     <label className="text-xs text-muted-foreground block mb-1">
-                      {isHighRisk ? "Reason (required for HIGH risk)" : "Reason (optional)"}
+                      {isHighRisk ? t("task.approval.highRiskWarning", "HIGH RISK: Requires detailed justification") : t("task.approval.reason", "Approval Reason")}
                     </label>
                     <Input
                       value={executeReason}
                       onChange={(e) => setExecuteReason(e.target.value)}
-                      placeholder="Why are you approving execution?"
+                      placeholder={t("task.approval.reasonPlaceholder", "Enter reason for approval...")}
                       className="text-sm"
                       data-testid="input-execute-reason"
                     />
@@ -270,7 +272,7 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
                     data-testid="button-approve-execute"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 mr-1" />
-                    {cooldownActive ? `Wait ${cooldownSeconds}s...` : "Approve Execution"}
+                    {cooldownActive ? t("task.approval.cooldown", "Cooldown: {{seconds}}s remaining", { seconds: cooldownSeconds }) : t("task.actions.approveExecution", "Approve Execution")}
                   </Button>
                   <Button
                     size="sm"
@@ -280,12 +282,12 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
                     data-testid="button-reject-execute"
                   >
                     <ShieldAlert className="w-3.5 h-3.5 mr-1" />
-                    Reject
+                    {t("task.actions.reject", "Reject")}
                   </Button>
                 </div>
                 {isHighRisk && cooldownActive && (
                   <p className="text-xs text-yellow-500 dark:text-yellow-400">
-                    High-risk cooldown: {cooldownSeconds}s remaining before execution can be approved
+                    {t("task.approval.cooldown", "Cooldown: {{seconds}}s remaining", { seconds: cooldownSeconds })}
                   </p>
                 )}
               </div>
@@ -299,24 +301,24 @@ function ApprovalSection({ taskId, task, approvalsList }: { taskId: string; task
               <AlertDialogTrigger asChild>
                 <Button className="w-full gap-2" data-testid="button-execute-task">
                   <Play className="w-4 h-4" />
-                  Execute Task
+                  {t("task.actions.execute", "Execute")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Confirm Task Execution</AlertDialogTitle>
+                  <AlertDialogTitle>{t("common.confirm", "Confirm")}</AlertDialogTitle>
                   <AlertDialogDescription>
                     Both plan and execution have been approved. This will start the execution of "{task.title}".
                     {isHighRisk && " This is a HIGH RISK operation. Proceed with caution."}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>{t("common.cancel", "Cancel")}</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => executeTask.mutate()}
                     data-testid="button-confirm-execute"
                   >
-                    {executeTask.isPending ? "Executing..." : "Execute Now"}
+                    {executeTask.isPending ? t("common.loading", "Loading...") : t("task.actions.execute", "Execute")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -332,6 +334,7 @@ export default function TaskDetail() {
   const [, params] = useRoute("/task/:id");
   const taskId = params?.id || "";
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const { data: task, isLoading } = useQuery<Task>({
     queryKey: ["/api/tasks", taskId],
@@ -361,10 +364,10 @@ export default function TaskDetail() {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId] });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/audit-logs"] });
-      toast({ title: "Plan Generated", description: "Execution plan has been generated." });
+      toast({ title: t("task.planGenerated", "Plan Generated"), description: t("task.executionPlan", "Execution plan has been generated.") });
     },
     onError: (err: Error) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error", "Error"), description: err.message, variant: "destructive" });
     },
   });
 
@@ -375,10 +378,10 @@ export default function TaskDetail() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId] });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-      toast({ title: "Task Stopped", description: "Task has been halted." });
+      toast({ title: t("task.taskStopped", "Task Stopped"), description: t("task.actions.stop", "Task has been halted.") });
     },
     onError: (err: Error) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error", "Error"), description: err.message, variant: "destructive" });
     },
   });
 
@@ -390,10 +393,10 @@ export default function TaskDetail() {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId] });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/audit-logs"] });
-      toast({ title: "Task Confirmed", description: "Task has been executed." });
+      toast({ title: t("task.taskConfirmed", "Task Confirmed"), description: t("task.actions.execute", "Task has been executed.") });
     },
     onError: (err: Error) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error", "Error"), description: err.message, variant: "destructive" });
     },
   });
 
@@ -408,9 +411,9 @@ export default function TaskDetail() {
       a.download = `ice-evidence-${taskId.slice(0, 8)}-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      toast({ title: "Exported", description: "Evidence pack exported." });
+      toast({ title: t("audit.exported", "Exported"), description: t("task.actions.exportEvidence", "Evidence pack exported.") });
     } catch (err: any) {
-      toast({ title: "Export Failed", description: err.message, variant: "destructive" });
+      toast({ title: t("audit.exportFailed", "Export Failed"), description: err.message, variant: "destructive" });
     }
   };
 
@@ -429,11 +432,11 @@ export default function TaskDetail() {
         <Card>
           <CardContent className="p-12 text-center">
             <XCircle className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-            <h3 className="text-sm font-medium mb-1">Task not found</h3>
+            <h3 className="text-sm font-medium mb-1">{t("task.notFound", "Task not found")}</h3>
             <Link href="/">
               <Button variant="outline" className="mt-3 gap-2" data-testid="button-back-home">
                 <ArrowLeft className="w-4 h-4" />
-                Back to Dashboard
+                {t("common.back", "Back")}
               </Button>
             </Link>
           </CardContent>
@@ -458,7 +461,7 @@ export default function TaskDetail() {
         <Link href="/">
           <Button variant="ghost" size="sm" className="gap-1 -ml-2" data-testid="button-back">
             <ArrowLeft className="w-4 h-4" />
-            Back
+            {t("common.back", "Back")}
           </Button>
         </Link>
         <Button
@@ -469,7 +472,7 @@ export default function TaskDetail() {
           data-testid="button-export-evidence"
         >
           <Download className="w-3.5 h-3.5" />
-          Evidence Pack
+          {t("task.actions.exportEvidence", "Export Evidence")}
         </Button>
       </div>
 
@@ -488,13 +491,13 @@ export default function TaskDetail() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-1">Risk Score</p>
+            <p className="text-xs text-muted-foreground mb-1">{t("task.riskScore", "Risk Score")}</p>
             <RiskBadge score={task.riskScore} />
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-1">Risk Level</p>
+            <p className="text-xs text-muted-foreground mb-1">{t("task.riskLevel", "Risk Level")}</p>
             <Badge
               variant={riskLevel === "HIGH" ? "destructive" : riskLevel === "MEDIUM" ? "outline" : "secondary"}
               className={riskLevel === "MEDIUM" ? "border-yellow-500 text-yellow-600 dark:text-yellow-400" : ""}
@@ -505,18 +508,18 @@ export default function TaskDetail() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-1">Policy Checks</p>
+            <p className="text-xs text-muted-foreground mb-1">{t("task.policyChecks", "Policy Checks")}</p>
             <div className="flex items-center gap-1.5">
               <Shield className="w-4 h-4" />
               <span className={`text-sm font-medium ${task.policyChecksPassed ? "text-emerald-500 dark:text-emerald-400" : "text-muted-foreground"}`}>
-                {task.policyChecksPassed ? "Passed" : "Pending"}
+                {task.policyChecksPassed ? t("task.passed", "Passed") : t("status.pending", "Pending")}
               </span>
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-1">Created</p>
+            <p className="text-xs text-muted-foreground mb-1">{t("task.createdAt", "Created")}</p>
             <span className="text-sm font-mono">{new Date(task.createdAt).toLocaleString()}</span>
           </CardContent>
         </Card>
@@ -525,14 +528,14 @@ export default function TaskDetail() {
       {task.checksum && (
         <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
           <Hash className="w-3 h-3" />
-          Task Checksum: {task.checksum.slice(0, 16)}...
+          {t("task.checksum", "Task Checksum:")} {task.checksum.slice(0, 16)}...
         </div>
       )}
 
       {permissions.length > 0 && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-2">
-            <h3 className="text-sm font-medium">Required Permissions</h3>
+            <h3 className="text-sm font-medium">{t("task.permissions", "Required Permissions")}</h3>
           </CardHeader>
           <CardContent className="p-4 pt-0">
             <div className="flex flex-wrap gap-1.5">
@@ -551,9 +554,9 @@ export default function TaskDetail() {
         <div className="rounded-md border border-destructive bg-destructive/10 p-4 flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-medium text-destructive">High Risk Action</p>
+            <p className="text-sm font-medium text-destructive">{t("task.highRiskAction", "High Risk Action")}</p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              This task has a risk score of {task.riskScore}/100 ({riskLevel}). Dual confirmation with reason text is required. A 5-second cooldown applies before execution approval.
+              {t("task.highRiskDescription", "This task has a risk score of {{score}}/100 ({{level}}). Dual confirmation with reason text is required. A 5-second cooldown applies before execution approval.", { score: task.riskScore, level: riskLevel })}
             </p>
           </div>
         </div>
@@ -568,7 +571,7 @@ export default function TaskDetail() {
             data-testid="button-plan"
           >
             <FileSearch className="w-4 h-4" />
-            {planMutation.isPending ? "Generating Plan..." : "Generate Plan"}
+            {planMutation.isPending ? t("task.generatingPlan", "Generating Plan...") : t("task.actions.generatePlan", "Generate Plan")}
           </Button>
         )}
         {showQuickConfirm && (
@@ -576,23 +579,23 @@ export default function TaskDetail() {
             <AlertDialogTrigger asChild>
               <Button variant="secondary" className="gap-2" data-testid="button-quick-confirm">
                 <Play className="w-4 h-4" />
-                Quick Confirm & Execute
+                {t("task.quickConfirm", "Quick Confirm & Execute")}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Quick Confirm & Execute</AlertDialogTitle>
+                <AlertDialogTitle>{t("task.quickConfirm", "Quick Confirm & Execute")}</AlertDialogTitle>
                 <AlertDialogDescription>
                   This will auto-approve plan and execution, then execute immediately. Only for LOW risk tasks.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t("common.cancel", "Cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => confirmMutation.mutate()}
                   data-testid="button-confirm-quick"
                 >
-                  {confirmMutation.isPending ? "Executing..." : "Confirm"}
+                  {confirmMutation.isPending ? t("common.loading", "Loading...") : t("common.confirm", "Confirm")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -603,18 +606,18 @@ export default function TaskDetail() {
             <AlertDialogTrigger asChild>
               <Button variant="destructive" className="gap-2" data-testid="button-stop">
                 <OctagonX className="w-4 h-4" />
-                Stop
+                {t("task.actions.stop", "Stop")}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Stop Task</AlertDialogTitle>
+                <AlertDialogTitle>{t("task.actions.stop", "Stop")}</AlertDialogTitle>
                 <AlertDialogDescription>This will immediately halt the task and mark in-progress steps as failed.</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t("common.cancel", "Cancel")}</AlertDialogCancel>
                 <AlertDialogAction onClick={() => stopMutation.mutate()} data-testid="button-confirm-stop">
-                  Stop Task
+                  {t("task.actions.stop", "Stop")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -629,9 +632,9 @@ export default function TaskDetail() {
       {steps.length > 0 && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-2">
-            <h3 className="text-sm font-medium">Execution Plan</h3>
+            <h3 className="text-sm font-medium">{t("task.executionPlan", "Execution Plan")}</h3>
             <Badge variant="secondary" className="text-xs">
-              {steps.filter((s) => s.status === "completed").length}/{steps.length} steps
+              {steps.filter((s) => s.status === "completed").length}/{steps.length} {t("task.steps", "Steps")}
             </Badge>
           </CardHeader>
           <CardContent className="p-4 pt-0">
@@ -649,7 +652,7 @@ export default function TaskDetail() {
           <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-2">
             <h3 className="text-sm font-medium flex items-center gap-2">
               <Activity className="w-4 h-4 text-muted-foreground" />
-              Command Runs
+              {t("task.commandRuns", "Command Runs")}
             </h3>
             <Badge variant="secondary" className="text-xs">{runs.length}</Badge>
           </CardHeader>
@@ -685,7 +688,7 @@ export default function TaskDetail() {
         <Card>
           <CardHeader className="flex flex-row items-center gap-2 p-4 pb-2">
             <RotateCcw className="w-4 h-4 text-muted-foreground" />
-            <h3 className="text-sm font-medium">Rollback Plan</h3>
+            <h3 className="text-sm font-medium">{t("task.rollbackPlan", "Rollback Plan")}</h3>
           </CardHeader>
           <CardContent className="p-4 pt-0">
             <p className="text-sm text-muted-foreground">{task.rollbackPlan}</p>
@@ -697,7 +700,7 @@ export default function TaskDetail() {
         <Card>
           <CardHeader className="flex flex-row items-center gap-2 p-4 pb-2">
             <Terminal className="w-4 h-4 text-muted-foreground" />
-            <h3 className="text-sm font-medium">Result</h3>
+            <h3 className="text-sm font-medium">{t("task.result", "Result")}</h3>
           </CardHeader>
           <CardContent className="p-4 pt-0">
             <pre className="text-sm text-muted-foreground font-mono whitespace-pre-wrap bg-muted/50 rounded-md p-3">
@@ -710,8 +713,8 @@ export default function TaskDetail() {
       {logs && logs.length > 0 && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-2">
-            <h3 className="text-sm font-medium">Audit Trail</h3>
-            <Badge variant="secondary" className="text-xs">{logs.length} entries</Badge>
+            <h3 className="text-sm font-medium">{t("audit.title", "Audit Trail")}</h3>
+            <Badge variant="secondary" className="text-xs">{logs.length} {t("audit.entries", "entries")}</Badge>
           </CardHeader>
           <CardContent className="p-4 pt-0">
             <ScrollArea className="max-h-64">

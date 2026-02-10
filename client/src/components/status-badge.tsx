@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import type { TaskStatus } from "@shared/schema";
 import {
@@ -14,68 +15,69 @@ import {
 
 const statusConfig: Record<
   TaskStatus,
-  { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ReactNode; className?: string }
+  { key: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ReactNode; className?: string }
 > = {
   pending: {
-    label: "Pending",
+    key: "pending",
     variant: "secondary",
     icon: <Clock className="w-3 h-3" />,
   },
   planning: {
-    label: "Planning",
+    key: "planning",
     variant: "outline",
     icon: <FileSearch className="w-3 h-3" />,
     className: "border-chart-2 text-chart-2",
   },
   planned: {
-    label: "Planned",
+    key: "planned",
     variant: "outline",
     icon: <FileCheck className="w-3 h-3" />,
     className: "border-chart-4 text-chart-4",
   },
   confirming: {
-    label: "Awaiting Confirm",
+    key: "confirming",
     variant: "outline",
     icon: <ShieldQuestion className="w-3 h-3" />,
     className: "border-yellow-500 dark:border-yellow-400 text-yellow-600 dark:text-yellow-400",
   },
   executing: {
-    label: "Executing",
+    key: "executing",
     variant: "outline",
     icon: <Play className="w-3 h-3" />,
     className: "border-primary text-primary",
   },
   completed: {
-    label: "Completed",
+    key: "completed",
     variant: "outline",
     icon: <CheckCircle2 className="w-3 h-3" />,
     className: "border-emerald-500 dark:border-emerald-400 text-emerald-600 dark:text-emerald-400",
   },
   failed: {
-    label: "Failed",
+    key: "failed",
     variant: "destructive",
     icon: <XCircle className="w-3 h-3" />,
   },
   stopped: {
-    label: "Stopped",
+    key: "stopped",
     variant: "outline",
     icon: <OctagonX className="w-3 h-3" />,
     className: "border-orange-500 dark:border-orange-400 text-orange-600 dark:text-orange-400",
   },
   rejected: {
-    label: "Rejected",
+    key: "rejected",
     variant: "outline",
     icon: <Ban className="w-3 h-3" />,
     className: "border-muted-foreground text-muted-foreground",
   },
   halted: {
-    label: "Halted",
+    key: "halted",
     variant: "destructive",
     icon: <OctagonX className="w-3 h-3" />,
   },
 };
 
 export function StatusBadge({ status }: { status: TaskStatus }) {
+  const { t } = useTranslation();
   const config = statusConfig[status] || statusConfig.pending;
   return (
     <Badge
@@ -84,12 +86,13 @@ export function StatusBadge({ status }: { status: TaskStatus }) {
       data-testid={`badge-status-${status}`}
     >
       {config.icon}
-      {config.label}
+      {t(`status.${config.key}`, config.key)}
     </Badge>
   );
 }
 
 export function SeverityBadge({ severity }: { severity: string }) {
+  const { t } = useTranslation();
   const variants: Record<string, { variant: "default" | "secondary" | "destructive" | "outline"; className?: string }> = {
     info: { variant: "secondary" },
     warning: { variant: "outline", className: "border-yellow-500 dark:border-yellow-400 text-yellow-600 dark:text-yellow-400" },
@@ -99,24 +102,25 @@ export function SeverityBadge({ severity }: { severity: string }) {
   const v = variants[severity] || variants.info;
   return (
     <Badge variant={v.variant} className={`text-xs ${v.className || ""}`} data-testid={`badge-severity-${severity}`}>
-      {severity}
+      {t(`audit.severity.${severity}`, severity)}
     </Badge>
   );
 }
 
 export function RiskBadge({ score }: { score: number }) {
+  const { t } = useTranslation();
   let color = "text-emerald-500 dark:text-emerald-400";
-  let label = "LOW";
+  let key = "low";
   if (score >= 70) {
     color = "text-red-500 dark:text-red-400";
-    label = "HIGH";
+    key = "high";
   } else if (score >= 40) {
     color = "text-yellow-500 dark:text-yellow-400";
-    label = "MEDIUM";
+    key = "medium";
   }
   return (
     <span className={`font-mono text-sm font-semibold ${color}`} data-testid={`text-risk-${score}`}>
-      {score}/100 {label}
+      {score}/100 {t(`risk.${key}`, key.toUpperCase())}
     </span>
   );
 }

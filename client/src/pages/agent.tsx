@@ -303,6 +303,7 @@ function LivePreview({ code, lang }: { code: string; lang: string }) {
 }
 
 function MarkdownContent({ content }: { content: string }) {
+  const { t } = useTranslation();
   const parts = content.split(/(```[\s\S]*?```)/g);
   return (
     <div className="space-y-2 text-sm leading-relaxed">
@@ -321,7 +322,7 @@ function MarkdownContent({ content }: { content: string }) {
                   {isPreviewable && (
                     <Badge variant="secondary" className="text-[8px] px-1 py-0 ml-auto no-default-hover-elevate no-default-active-elevate">
                       <Play className="w-2 h-2 mr-0.5" />
-                      {("Preview")}
+                      {t("projects.preview", "Preview")}
                     </Badge>
                   )}
                 </div>

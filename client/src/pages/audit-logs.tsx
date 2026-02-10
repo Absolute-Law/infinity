@@ -24,11 +24,13 @@ import {
   Link2,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "react-i18next";
 
 export default function AuditLogs() {
   const [severityFilter, setSeverityFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const { data: logs, isLoading } = useQuery<AuditLog[]>({
     queryKey: ["/api/audit-logs"],
@@ -58,9 +60,9 @@ export default function AuditLogs() {
       a.download = `ice-audit-log-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      toast({ title: "Exported", description: "Audit log exported as JSON." });
+      toast({ title: t("audit.exported", "Exported"), description: t("audit.exportedDesc", "Audit log exported as JSON.") });
     } catch (err: any) {
-      toast({ title: "Export Failed", description: err.message, variant: "destructive" });
+      toast({ title: t("audit.exportFailed", "Export Failed"), description: err.message, variant: "destructive" });
     }
   };
 
@@ -70,15 +72,15 @@ export default function AuditLogs() {
         <div>
           <h1 className="text-xl font-bold flex items-center gap-2">
             <ScrollText className="w-5 h-5 text-primary" />
-            Audit Logs
+            {t("audit.title", "Audit Trail")}
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Append-only ledger with hash-chained integrity
+            {t("audit.subtitle", "Immutable, hash-chained event log with cryptographic integrity verification")}
           </p>
         </div>
         <Button variant="outline" className="gap-2" onClick={handleExport} data-testid="button-export-logs">
           <Download className="w-4 h-4" />
-          Export JSON
+          {t("audit.export", "Export JSON")}
         </Button>
       </div>
 
@@ -88,7 +90,7 @@ export default function AuditLogs() {
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search actions, details, task IDs..."
+            placeholder={t("audit.searchPlaceholder", "Search actions, details, task IDs...")}
             className="pl-9"
             data-testid="input-search-logs"
           />
@@ -98,11 +100,11 @@ export default function AuditLogs() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Severity</SelectItem>
-            <SelectItem value="info">Info</SelectItem>
-            <SelectItem value="warning">Warning</SelectItem>
-            <SelectItem value="error">Error</SelectItem>
-            <SelectItem value="critical">Critical</SelectItem>
+            <SelectItem value="all">{t("audit.filters.all", "All")}</SelectItem>
+            <SelectItem value="info">{t("audit.filters.info", "Info")}</SelectItem>
+            <SelectItem value="warning">{t("audit.filters.warn", "Warning")}</SelectItem>
+            <SelectItem value="error">{t("audit.filters.error", "Error")}</SelectItem>
+            <SelectItem value="critical">{t("audit.filters.critical", "Critical")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -123,11 +125,11 @@ export default function AuditLogs() {
         <Card>
           <CardContent className="p-12 text-center">
             <ShieldCheck className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-            <h3 className="text-sm font-medium mb-1">No audit entries</h3>
+            <h3 className="text-sm font-medium mb-1">{t("audit.noLogs", "No audit logs found")}</h3>
             <p className="text-xs text-muted-foreground">
               {searchQuery || severityFilter !== "all"
-                ? "No entries match your current filters."
-                : "All system actions will be recorded here."}
+                ? t("audit.noMatch", "No entries match your current filters.")
+                : t("audit.allRecorded", "All system actions will be recorded here.")}
             </p>
           </CardContent>
         </Card>
@@ -135,12 +137,12 @@ export default function AuditLogs() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2 p-4 pb-2">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-medium">Log Entries</h3>
+              <h3 className="text-sm font-medium">{t("audit.logEntries", "Log Entries")}</h3>
               <Badge variant="secondary" className="text-xs">{filtered.length}</Badge>
             </div>
             <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
               <Link2 className="w-3 h-3" />
-              Hash-chained
+              {t("audit.hashChained", "Hash-chained")}
             </div>
           </CardHeader>
           <CardContent className="p-0">

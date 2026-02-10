@@ -212,7 +212,21 @@
       "constraints": "Constraints (JSON array)",
       "create": "Create Task",
       "cancel": "Cancel"
-    }
+    },
+    "notFound": "Task not found",
+    "riskLevel": "Risk Level",
+    "policyChecks": "Policy Checks",
+    "passed": "Passed",
+    "checksum": "Task Checksum:",
+    "permissions": "Required Permissions",
+    "highRiskAction": "High Risk Action",
+    "highRiskDescription": "This task has a risk score of {{score}}/100 ({{level}}). Dual confirmation with reason text is required. A 5-second cooldown applies before execution approval.",
+    "generatingPlan": "Generating Plan...",
+    "quickConfirm": "Quick Confirm & Execute",
+    "planGenerated": "Plan Generated",
+    "taskStopped": "Task Stopped",
+    "taskConfirmed": "Task Confirmed",
+    "result": "Result"
   },
   "audit": {
     "title": "Audit Trail",
@@ -221,10 +235,20 @@
     "severity": {
       "info": "Info",
       "warn": "Warning",
+      "warning": "Warning",
       "error": "Error",
       "critical": "Critical"
     },
+    "searchPlaceholder": "Search actions, details, task IDs...",
     "noLogs": "No audit logs found",
+    "noMatch": "No entries match your current filters.",
+    "allRecorded": "All system actions will be recorded here.",
+    "logEntries": "Log Entries",
+    "hashChained": "Hash-chained",
+    "exported": "Exported",
+    "exportedDesc": "Audit log exported as JSON.",
+    "exportFailed": "Export Failed",
+    "entries": "entries",
     "filters": {
       "all": "All",
       "info": "Info",
@@ -249,7 +273,13 @@
       "rules": "Rules (JSON array)",
       "create": "Create Policy",
       "cancel": "Cancel"
-    }
+    },
+    "noPolicies": "No policies configured",
+    "noPoliciesHint": "Create policies to control what actions ICE is allowed to perform."
+  },
+  "notFound": {
+    "title": "404 Page Not Found",
+    "message": "The page you're looking for doesn't exist."
   },
   "incidents": {
     "title": "Incident Dashboard",
@@ -261,7 +291,12 @@
       "policy": "Policy",
       "runtime": "Runtime"
     },
-    "noIncidents": "No incidents found"
+    "noIncidents": "No incidents found",
+    "noIncidentsHint": "Drift, tamper, and policy violations will appear here.",
+    "recovery": "Recovery:",
+    "resolution": "Resolution:",
+    "deviation": "Deviation:",
+    "permission": "Permission"
   },
   "voice": {
     "title": "Voice Console",

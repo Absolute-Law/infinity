@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Policy } from "@shared/schema";
@@ -35,6 +36,7 @@ import {
 
 function PolicyCard({ policy }: { policy: Policy }) {
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const togglePolicy = useMutation({
     mutationFn: async () => {
@@ -44,7 +46,7 @@ function PolicyCard({ policy }: { policy: Policy }) {
       queryClient.invalidateQueries({ queryKey: ["/api/policies"] });
     },
     onError: (err: Error) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error", "Error"), description: err.message, variant: "destructive" });
     },
   });
 
@@ -99,6 +101,7 @@ function CreatePolicyDialog() {
   const [description, setDescription] = useState("");
   const [rulesText, setRulesText] = useState("");
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const createPolicy = useMutation({
     mutationFn: async () => {
@@ -112,10 +115,10 @@ function CreatePolicyDialog() {
       setType("allowlist");
       setDescription("");
       setRulesText("");
-      toast({ title: "Policy Created", description: "New policy has been added." });
+      toast({ title: t("policies.form.create", "Create Policy"), description: t("policies.noPoliciesHint", "New policy has been added.") });
     },
     onError: (err: Error) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error", "Error"), description: err.message, variant: "destructive" });
     },
   });
 
@@ -124,16 +127,16 @@ function CreatePolicyDialog() {
       <DialogTrigger asChild>
         <Button className="gap-2" data-testid="button-new-policy">
           <Plus className="w-4 h-4" />
-          New Policy
+          {t("policies.addPolicy", "Add Policy")}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create Policy</DialogTitle>
+          <DialogTitle>{t("policies.form.create", "Create Policy")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 mt-2">
           <div>
-            <label className="text-sm text-muted-foreground mb-1 block">Policy Name</label>
+            <label className="text-sm text-muted-foreground mb-1 block">{t("policies.form.name", "Policy Name")}</label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -142,20 +145,20 @@ function CreatePolicyDialog() {
             />
           </div>
           <div>
-            <label className="text-sm text-muted-foreground mb-1 block">Type</label>
+            <label className="text-sm text-muted-foreground mb-1 block">{t("policies.form.type", "Policy Type")}</label>
             <Select value={type} onValueChange={setType}>
               <SelectTrigger data-testid="select-policy-type">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="allowlist">Allowlist</SelectItem>
-                <SelectItem value="denylist">Denylist</SelectItem>
-                <SelectItem value="classifier">Classifier</SelectItem>
+                <SelectItem value="allowlist">{t("policies.types.allowlist", "Allowlist")}</SelectItem>
+                <SelectItem value="denylist">{t("policies.types.denylist", "Denylist")}</SelectItem>
+                <SelectItem value="classifier">{t("policies.types.classifier", "Classifier")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div>
-            <label className="text-sm text-muted-foreground mb-1 block">Description</label>
+            <label className="text-sm text-muted-foreground mb-1 block">{t("policies.form.description", "Description")}</label>
             <Input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -164,7 +167,7 @@ function CreatePolicyDialog() {
             />
           </div>
           <div>
-            <label className="text-sm text-muted-foreground mb-1 block">Rules (one per line)</label>
+            <label className="text-sm text-muted-foreground mb-1 block">{t("policies.form.rules", "Rules (JSON array)")}</label>
             <Textarea
               value={rulesText}
               onChange={(e) => setRulesText(e.target.value)}
@@ -181,7 +184,7 @@ function CreatePolicyDialog() {
             data-testid="button-submit-policy"
           >
             <ShieldCheck className="w-4 h-4" />
-            {createPolicy.isPending ? "Creating..." : "Create Policy"}
+            {createPolicy.isPending ? t("common.loading", "Loading...") : t("policies.form.create", "Create Policy")}
           </Button>
         </div>
       </DialogContent>
@@ -190,6 +193,7 @@ function CreatePolicyDialog() {
 }
 
 export default function Policies() {
+  const { t } = useTranslation();
   const { data: policies, isLoading } = useQuery<Policy[]>({
     queryKey: ["/api/policies"],
   });
@@ -200,10 +204,10 @@ export default function Policies() {
         <div>
           <h1 className="text-xl font-bold flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-primary" />
-            Policy Engine
+            {t("policies.title", "Policy Engine")}
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Manage allowlists, denylists, and action classifiers
+            {t("policies.subtitle", "Define rules and classifiers for command approval and risk management")}
           </p>
         </div>
         <CreatePolicyDialog />
@@ -224,9 +228,9 @@ export default function Policies() {
         <Card>
           <CardContent className="p-12 text-center">
             <ShieldAlert className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-            <h3 className="text-sm font-medium mb-1">No policies configured</h3>
+            <h3 className="text-sm font-medium mb-1">{t("policies.noPolicies", "No policies configured")}</h3>
             <p className="text-xs text-muted-foreground">
-              Create policies to control what actions ICE is allowed to perform.
+              {t("policies.noPoliciesHint", "Create policies to control what actions ICE is allowed to perform.")}
             </p>
           </CardContent>
         </Card>

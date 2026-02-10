@@ -13,33 +13,34 @@ import {
   Zap,
   ArrowRight,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
-const typeConfig: Record<string, { label: string; icon: React.ReactNode; variant: "destructive" | "outline" | "secondary"; className?: string }> = {
+const typeConfig: Record<string, { labelKey: string; icon: React.ReactNode; variant: "destructive" | "outline" | "secondary"; className?: string }> = {
   DRIFT: {
-    label: "Drift",
+    labelKey: "incidents.types.drift",
     icon: <AlertTriangle className="w-3.5 h-3.5" />,
     variant: "outline",
     className: "border-yellow-500 text-yellow-600 dark:text-yellow-400",
   },
   POLICY_BLOCK: {
-    label: "Policy Block",
+    labelKey: "incidents.types.policy",
     icon: <ShieldAlert className="w-3.5 h-3.5" />,
     variant: "outline",
     className: "border-orange-500 text-orange-600 dark:text-orange-400",
   },
   TAMPER: {
-    label: "Tamper",
+    labelKey: "incidents.types.tamper",
     icon: <Fingerprint className="w-3.5 h-3.5" />,
     variant: "destructive",
   },
   PERMISSION: {
-    label: "Permission",
+    labelKey: "incidents.permission",
     icon: <Lock className="w-3.5 h-3.5" />,
     variant: "outline",
     className: "border-red-500 text-red-600 dark:text-red-400",
   },
   RUNTIME: {
-    label: "Runtime",
+    labelKey: "incidents.types.runtime",
     icon: <Zap className="w-3.5 h-3.5" />,
     variant: "secondary",
   },
@@ -48,6 +49,7 @@ const typeConfig: Record<string, { label: string; icon: React.ReactNode; variant
 function IncidentCard({ incident }: { incident: Incident }) {
   const config = typeConfig[incident.type] || typeConfig.RUNTIME;
   const details = incident.details as Record<string, any> || {};
+  const { t } = useTranslation();
 
   return (
     <Card data-testid={`card-incident-${incident.id}`}>
@@ -61,7 +63,7 @@ function IncidentCard({ incident }: { incident: Incident }) {
               <div className="flex items-center gap-2 flex-wrap mb-1">
                 <Badge variant={config.variant} className={`gap-1 text-[10px] ${config.className || ""}`}>
                   {config.icon}
-                  {config.label}
+                  {t(config.labelKey)}
                 </Badge>
                 <span className="text-[10px] text-muted-foreground font-mono">
                   {new Date(incident.createdAt).toLocaleString()}
@@ -72,13 +74,13 @@ function IncidentCard({ incident }: { incident: Incident }) {
                 <div className="mt-2 space-y-1">
                   {details.recommendation && (
                     <div className="text-xs bg-muted/50 rounded-md p-2">
-                      <span className="text-muted-foreground font-medium">Recovery: </span>
+                      <span className="text-muted-foreground font-medium">{t("incidents.recovery", "Recovery:")} </span>
                       <span className="text-foreground">{details.recommendation}</span>
                     </div>
                   )}
                   {details.resolution && (
                     <div className="text-xs bg-muted/50 rounded-md p-2">
-                      <span className="text-muted-foreground font-medium">Resolution: </span>
+                      <span className="text-muted-foreground font-medium">{t("incidents.resolution", "Resolution:")} </span>
                       <span className="text-foreground">{details.resolution}</span>
                     </div>
                   )}
@@ -89,7 +91,7 @@ function IncidentCard({ incident }: { incident: Incident }) {
                   )}
                   {details.deviation && (
                     <div className="text-xs bg-muted/50 rounded-md p-2">
-                      <span className="text-muted-foreground font-medium">Deviation: </span>
+                      <span className="text-muted-foreground font-medium">{t("incidents.deviation", "Deviation:")} </span>
                       <span className="text-foreground">{details.deviation}</span>
                     </div>
                   )}
@@ -115,6 +117,7 @@ export default function Incidents() {
   const { data: allIncidents, isLoading } = useQuery<Incident[]>({
     queryKey: ["/api/incidents"],
   });
+  const { t } = useTranslation();
 
   const stats = {
     total: allIncidents?.length || 0,
@@ -129,41 +132,41 @@ export default function Incidents() {
       <div>
         <h1 className="text-xl font-bold flex items-center gap-2">
           <AlertTriangle className="w-5 h-5 text-primary" />
-          Incident Dashboard
+          {t("incidents.title", "Incident Dashboard")}
         </h1>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Drift detection, tamper alerts, and policy violations
+          {t("incidents.subtitle", "Drift detection, tamper alerts, and policy violations")}
         </p>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <Card>
           <CardContent className="p-3 text-center">
-            <p className="text-xs text-muted-foreground">Total</p>
+            <p className="text-xs text-muted-foreground">{t("incidents.types.total", "Total")}</p>
             <p className="text-xl font-bold font-mono">{stats.total}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-3 text-center">
-            <p className="text-xs text-yellow-500 dark:text-yellow-400">Drift</p>
+            <p className="text-xs text-yellow-500 dark:text-yellow-400">{t("incidents.types.drift", "Drift")}</p>
             <p className="text-xl font-bold font-mono text-yellow-500 dark:text-yellow-400">{stats.drift}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-3 text-center">
-            <p className="text-xs text-destructive">Tamper</p>
+            <p className="text-xs text-destructive">{t("incidents.types.tamper", "Tamper")}</p>
             <p className="text-xl font-bold font-mono text-destructive">{stats.tamper}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-3 text-center">
-            <p className="text-xs text-orange-500 dark:text-orange-400">Policy</p>
+            <p className="text-xs text-orange-500 dark:text-orange-400">{t("incidents.types.policy", "Policy")}</p>
             <p className="text-xl font-bold font-mono text-orange-500 dark:text-orange-400">{stats.policy}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-3 text-center">
-            <p className="text-xs text-muted-foreground">Runtime</p>
+            <p className="text-xs text-muted-foreground">{t("incidents.types.runtime", "Runtime")}</p>
             <p className="text-xl font-bold font-mono">{stats.runtime}</p>
           </CardContent>
         </Card>
@@ -184,9 +187,9 @@ export default function Incidents() {
         <Card>
           <CardContent className="p-12 text-center">
             <ShieldAlert className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-            <h3 className="text-sm font-medium mb-1">No incidents recorded</h3>
+            <h3 className="text-sm font-medium mb-1">{t("incidents.noIncidents", "No incidents found")}</h3>
             <p className="text-xs text-muted-foreground">
-              Drift, tamper, and policy violations will appear here.
+              {t("incidents.noIncidentsHint", "Drift, tamper, and policy violations will appear here.")}
             </p>
           </CardContent>
         </Card>
