@@ -75,7 +75,7 @@ import {
   Share2,
   Users,
   FileText,
-  Volume2,
+  ArrowLeft,
   PanelLeftOpen,
   Settings2,
 } from "lucide-react";
@@ -400,7 +400,6 @@ export default function AgentPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pendingVoiceRef = useRef<string | null>(null);
-  const greetedRef = useRef(false);
 
   const sendMessageRef = useRef<(() => void) | null>(null);
 
@@ -416,47 +415,12 @@ export default function AgentPage() {
     onVoiceInput: handleVoiceInput,
   });
 
-  const ttsEnabled = entity.isTtsEnabled;
   const entityRef = useRef(entity);
   entityRef.current = entity;
-  const ttsEnabledRef = useRef(ttsEnabled);
-  ttsEnabledRef.current = ttsEnabled;
-
-  const tabIdRef = useRef(() => {
-    let id = sessionStorage.getItem("ice-tab-id");
-    if (!id) {
-      id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-      sessionStorage.setItem("ice-tab-id", id);
-    }
-    return id;
-  });
-
-  const playGreeting = useCallback(() => {
-    if (greetedRef.current || !ttsEnabledRef.current) return;
-    greetedRef.current = true;
-    const lastGreetTab = localStorage.getItem("ice-last-greet-tab");
-    const lastGreetTime = parseInt(localStorage.getItem("ice-last-greet-time") || "0", 10);
-    const now = Date.now();
-    const thisTab = tabIdRef.current();
-    if (lastGreetTab !== thisTab && now - lastGreetTime < 30000) {
-      return;
-    }
-    localStorage.setItem("ice-last-greet-tab", thisTab);
-    localStorage.setItem("ice-last-greet-time", String(now));
-    setTimeout(() => {
-      const lang = document.documentElement.dir === "rtl" ? "ar" : "en";
-      if (lang === "ar") {
-        entityRef.current.speak("أهلاً بك في لا نهاية، من هنا نبدأ كل شيء.", "ar-SA");
-      } else {
-        entityRef.current.speak("Welcome to Infinity. From here, we start everything.", "en-US");
-      }
-    }, 800);
-  }, []);
 
   const startEntitySystems = useCallback(async () => {
     setEntityStarted(true);
-    playGreeting();
-  }, [playGreeting]);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -658,9 +622,6 @@ export default function AgentPage() {
                     body: accumulated.slice(0, 120) + (accumulated.length > 120 ? "..." : ""),
                     tag: "ice-done",
                   });
-                  if (ttsEnabled && accumulated) {
-                    entity.speak(accumulated);
-                  }
                   break;
                 }
 
@@ -798,22 +759,6 @@ export default function AgentPage() {
           </Sheet>
 
           <div className="flex items-center gap-2 ml-auto">
-            {entity.availableVoices.length > 0 && (
-              <Select value={entity.selectedVoiceId} onValueChange={(v) => entity.setSelectedVoiceId(v)}>
-                <SelectTrigger className="w-[140px] text-[11px]" data-testid="select-entity-voice">
-                  <Volume2 className="w-3 h-3 shrink-0" />
-                  <SelectValue placeholder={t("entity.selectVoice", "Voice")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {entity.availableVoices.map((v) => (
-                    <SelectItem key={v.id} value={v.id} className="text-[11px]">
-                      {v.name} ({v.lang})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-
             <Select value={selectedModel} onValueChange={setSelectedModel}>
               <SelectTrigger className="w-[160px] text-[11px]" data-testid="select-model">
                 <Cpu className="w-3 h-3 shrink-0" />
@@ -1001,6 +946,20 @@ export default function AgentPage() {
           </div>
         ) : (
           <>
+            <div className="flex items-center gap-2 flex-wrap px-4 py-2 border-b border-border">
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => setSelectedConversation(null)}
+                data-testid="button-back-to-home"
+                title={t("common.back", "Back")}
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
+              <span className="text-sm text-muted-foreground truncate">
+                {conversations?.find(c => c.id === selectedConversation)?.title || t("agent.newChat", "New Conversation")}
+              </span>
+            </div>
             <ScrollArea className="flex-1">
               <div className="max-w-3xl mx-auto p-6 space-y-6">
                 {allMessages.length === 0 && !isStreaming && (
