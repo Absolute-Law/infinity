@@ -35,6 +35,10 @@ import ShowcasePage from "@/pages/showcase";
 import AdminPage from "@/pages/admin";
 import ScheduledTasksPage from "@/pages/scheduled-tasks";
 import PluginsPage from "@/pages/plugins";
+import PublishedPage from "@/pages/published";
+import IntegrationsPage from "@/pages/integrations";
+import UsagePage from "@/pages/usage";
+import FrameworksPage from "@/pages/frameworks";
 
 function Router() {
   return (
@@ -57,6 +61,10 @@ function Router() {
       <Route path="/admin" component={AdminPage} />
       <Route path="/scheduled-tasks" component={ScheduledTasksPage} />
       <Route path="/plugins" component={PluginsPage} />
+      <Route path="/published" component={PublishedPage} />
+      <Route path="/integrations" component={IntegrationsPage} />
+      <Route path="/usage" component={UsagePage} />
+      <Route path="/frameworks" component={FrameworksPage} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -2,22 +2,32 @@ import { useLocation, Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
 import {
-  Sparkles,
+  Home,
   FolderOpen,
+  Globe,
+  BarChart3,
+  Code2,
+  Lightbulb,
+  BookOpen,
+  Gift,
+  Search,
+  Plus,
+  Import,
+  Zap,
+  OctagonX,
   LayoutDashboard,
   ScrollText,
   ShieldCheck,
   AlertTriangle,
   Settings,
   UserCog,
-  Zap,
-  OctagonX,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarGroupContent,
   SidebarMenu,
   SidebarMenuItem,
@@ -26,16 +36,20 @@ import {
   SidebarFooter,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
-import { queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import type { Incident } from "@shared/schema";
+import { useState } from "react";
 
-const mainNavItems = [
-  { titleKey: "nav.agent", url: "/", icon: Sparkles },
-  { titleKey: "nav.projects", url: "/projects", icon: FolderOpen },
+const primaryNavItems = [
+  { titleKey: "nav.home", url: "/", icon: Home },
+  { titleKey: "nav.apps", url: "/projects", icon: FolderOpen },
+  { titleKey: "nav.published", url: "/published", icon: Globe },
+  { titleKey: "nav.integrations", url: "/integrations", icon: Zap },
+  { titleKey: "nav.usage", url: "/usage", icon: BarChart3 },
+  { titleKey: "nav.frameworks", url: "/frameworks", icon: Code2 },
 ];
 
 const opsNavItems = [
@@ -43,6 +57,7 @@ const opsNavItems = [
   { titleKey: "nav.auditLogs", url: "/audit", icon: ScrollText },
   { titleKey: "nav.policies", url: "/policies", icon: ShieldCheck },
   { titleKey: "nav.incidents", url: "/incidents", icon: AlertTriangle },
+  { titleKey: "nav.settings", url: "/settings", icon: Settings },
 ];
 
 export function AppSidebar() {
@@ -51,6 +66,10 @@ export function AppSidebar() {
   const { t, i18n } = useTranslation();
   const { isAdmin } = useAuth();
   const isRTL = i18n.language === "ar-SA" || document.documentElement.dir === "rtl";
+  const isOpsRoute = ["/dashboard", "/audit", "/policies", "/incidents", "/settings", "/admin"].some(
+    path => location === path || (path !== "/" && location.startsWith(path))
+  );
+  const [opsExpanded, setOpsExpanded] = useState(isOpsRoute);
 
   const { data: allIncidents } = useQuery<Incident[]>({
     queryKey: ["/api/incidents"],
@@ -75,10 +94,11 @@ export function AppSidebar() {
   const renderNavItem = (item: { titleKey: string; url: string; icon: any }) => {
     const isActive = location === item.url || (item.url !== "/" && location.startsWith(item.url));
     const title = t(item.titleKey);
+    const urlSlug = item.url.replace("/", "") || "home";
     return (
       <SidebarMenuItem key={item.titleKey}>
         <SidebarMenuButton asChild isActive={isActive}>
-          <Link href={item.url} data-testid={`link-nav-${item.url.replace("/", "") || "agent"}`}>
+          <Link href={item.url} data-testid={`link-nav-${urlSlug}`}>
             <item.icon className="w-4 h-4" />
             <span>{title}</span>
             {item.titleKey === "nav.incidents" && incidentCount > 0 && (
@@ -94,73 +114,117 @@ export function AppSidebar() {
 
   return (
     <Sidebar side={isRTL ? "right" : "left"}>
-      <SidebarHeader className="p-4 pb-4">
-        <Link href="/">
-          <div className="flex items-center gap-3 cursor-pointer" data-testid="link-home">
-            <div className="flex items-center justify-center w-8 h-8 rounded-md bg-primary">
-              <Zap className="w-4 h-4 text-primary-foreground" />
+      <SidebarHeader className="p-3 space-y-2">
+        <div className="flex items-center justify-between">
+          <Link href="/">
+            <div className="flex items-center gap-2 cursor-pointer" data-testid="link-home">
+              <div className="flex items-center justify-center w-7 h-7 rounded-md bg-primary">
+                <Zap className="w-3.5 h-3.5 text-primary-foreground" />
+              </div>
+              <span className="text-sm font-semibold text-sidebar-foreground">{t("app.title")}</span>
             </div>
-            <div>
-              <h1 className="text-sm font-semibold text-sidebar-foreground">{t("app.title")}</h1>
-              <p className="text-[10px] text-sidebar-foreground/50 leading-none">{t("app.subtitle")}</p>
-            </div>
-          </div>
-        </Link>
+          </Link>
+          <Button size="icon" variant="ghost" className="w-7 h-7 text-sidebar-foreground/60" data-testid="button-sidebar-search">
+            <Search className="w-4 h-4" />
+          </Button>
+        </div>
+
+        <Button
+          className="w-full gap-2 justify-center"
+          asChild
+          data-testid="button-create-task"
+        >
+          <Link href="/">
+            <Plus className="w-4 h-4" />
+            {t("nav.createTask", "+ Create Task")}
+          </Link>
+        </Button>
+
+        <Button
+          variant="ghost"
+          className="w-full gap-2 justify-start text-sidebar-foreground/70 text-xs"
+          data-testid="button-import"
+        >
+          <Import className="w-3.5 h-3.5" />
+          {t("nav.importCode", "Import code or design")}
+        </Button>
       </SidebarHeader>
 
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {mainNavItems.map(renderNavItem)}
+              {primaryNavItems.map(renderNavItem)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel className="text-[10px] uppercase tracking-widest text-sidebar-foreground/40 font-medium">
-            {t("nav.operations", "Operations")}
-          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {opsNavItems.map(renderNavItem)}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-[10px] uppercase tracking-widest text-sidebar-foreground/40 font-medium">
-            {t("nav.system")}
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {renderNavItem({ titleKey: "nav.settings", url: "/settings", icon: Settings })}
-              {isAdmin && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild isActive={location === "/admin"}>
-                    <Link href="/admin" data-testid="link-nav-admin">
-                      <UserCog className="w-4 h-4" />
-                      <span>{t("nav.admin", "User Management")}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  onClick={() => setOpsExpanded(!opsExpanded)}
+                  isActive={isOpsRoute && !opsExpanded}
+                  data-testid="button-ops-toggle"
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  <span>{t("nav.operations", "Operations")}</span>
+                  {incidentCount > 0 && (
+                    <Badge variant="destructive" className="ml-auto text-[10px]">
+                      {incidentCount}
+                    </Badge>
+                  )}
+                  {opsExpanded ? <ChevronDown className="w-3.5 h-3.5 ml-auto" /> : <ChevronRight className="w-3.5 h-3.5 ml-auto" />}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              {opsExpanded && (
+                <>
+                  {opsNavItems.map(renderNavItem)}
+                  {isAdmin && renderNavItem({ titleKey: "nav.admin", url: "/admin", icon: UserCog })}
+                </>
               )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-3">
+      <SidebarFooter className="p-3 space-y-1">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild>
+              <a href="#" className="text-sidebar-foreground/70" data-testid="link-learn">
+                <Lightbulb className="w-4 h-4" />
+                <span>{t("nav.learn", "Learn")}</span>
+              </a>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild>
+              <a href="#" className="text-sidebar-foreground/70" data-testid="link-docs">
+                <BookOpen className="w-4 h-4" />
+                <span>{t("nav.documentation", "Documentation")}</span>
+              </a>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+
         <Button
-          variant="destructive"
-          className="w-full gap-2"
+          variant="ghost"
+          className="w-full gap-2 justify-start text-sidebar-foreground/60 text-xs"
           onClick={() => emergencyStop.mutate()}
           disabled={emergencyStop.isPending}
           data-testid="button-emergency-stop"
         >
-          <OctagonX className="w-4 h-4" />
+          <OctagonX className="w-3.5 h-3.5 text-destructive" />
           {emergencyStop.isPending ? t("common.loading") : t("dashboard.emergencyStop")}
         </Button>
+
+        <div className="pt-1 border-t border-sidebar-border">
+          <p className="text-[10px] text-sidebar-foreground/30 text-center py-1">
+            ICE v2.0 · {t("app.subtitle")}
+          </p>
+        </div>
       </SidebarFooter>
     </Sidebar>
   );

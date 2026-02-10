@@ -877,51 +877,198 @@ export default function AgentPage() {
 
       <div className="flex-1 flex flex-col min-h-0" data-testid="agent-page">
         {!selectedConversation ? (
-          <div className="flex-1 flex flex-col bg-background">
-            <div className="flex-1 flex items-center justify-center">
-              <div className="text-center space-y-6 max-w-md px-6">
-                <div className="space-y-3">
-                  <div className="w-14 h-14 mx-auto rounded-xl bg-primary/10 flex items-center justify-center" data-testid="icon-ice-logo">
-                    <Sparkles className="w-7 h-7 text-primary" />
-                  </div>
-                  <h1 className="text-xl font-semibold text-foreground" data-testid="text-ice-title">
-                    {t("agent.welcomeTitle", "What can I help you with?")}
-                  </h1>
-                  <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto">
-                    {t("agent.welcomeSubtitle", "I can build projects, write code, analyze data, search the web, and much more.")}
-                  </p>
+          <div className="flex-1 overflow-y-auto bg-background">
+            <div className="max-w-2xl mx-auto px-6 pt-16 pb-8">
+              <h1 className="text-2xl font-bold text-foreground mb-8" data-testid="text-ice-title">
+                {t("agent.welcomeGreeting", "Hi{{name}}, what do you want to make?", { name: "" })}
+              </h1>
+
+              <div className="rounded-xl border border-primary/40 overflow-hidden" data-testid="home-prompt-panel">
+                <div className="flex border-b border-border">
+                  <button
+                    className="flex items-center gap-2 px-6 py-3 text-sm font-medium border-b-2 border-primary text-foreground"
+                    data-testid="tab-task"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    {t("agent.tabTask", "Task")}
+                  </button>
+                  <button
+                    className="flex items-center gap-2 px-6 py-3 text-sm font-medium text-muted-foreground border-b-2 border-transparent"
+                    data-testid="tab-chat"
+                    onClick={async () => {
+                      await startEntitySystems();
+                      createConversation.mutate();
+                    }}
+                  >
+                    <PenLine className="w-4 h-4" />
+                    {t("agent.tabChat", "Chat")}
+                  </button>
                 </div>
 
-                <Button
-                  size="lg"
-                  onClick={async () => {
-                    await startEntitySystems();
-                    createConversation.mutate();
-                  }}
-                  disabled={createConversation.isPending}
-                  className="gap-2 px-8"
-                  data-testid="button-start-conversation"
-                >
-                  <Plus className="w-4 h-4" />
-                  {t("agent.newChat", "New Conversation")}
-                </Button>
+                <div className="p-4 space-y-3">
+                  <Textarea
+                    ref={textareaRef}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        if (input.trim()) {
+                          startEntitySystems();
+                          createConversation.mutate();
+                        }
+                      }
+                    }}
+                    placeholder={t("agent.homePlaceholder", "Describe your idea, '/' for integrations...")}
+                    className="resize-none min-h-[120px] border-0 text-sm focus-visible:ring-0 shadow-none"
+                    data-testid="input-home-prompt"
+                  />
 
-                <div className="flex items-center justify-center gap-4 pt-2" data-testid="text-partnerships">
-                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60" data-testid="text-nvidia-partnership">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500" />
-                    {t("agent.nvidiaModels", "NVIDIA models")}
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60" data-testid="text-google-partnership">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-400" />
-                    {t("agent.googleModels", "Google models")}
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60" data-testid="text-meta-partnership">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-indigo-400" />
-                    {t("agent.metaModels", "Meta models")}
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2">
+                      <Select value={selectedModel} onValueChange={setSelectedModel}>
+                        <SelectTrigger className="text-[11px] w-auto gap-1.5 border-0 shadow-none" data-testid="select-build-model">
+                          <Globe className="w-3.5 h-3.5" />
+                          <SelectValue placeholder={t("agent.build", "Build")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="auto" data-testid="select-model-auto">
+                            <div className="flex items-center gap-2">
+                              <Zap className="w-3 h-3 text-primary" />
+                              <span>{t("agent.autoSelect", "Auto Select")}</span>
+                            </div>
+                          </SelectItem>
+                          {models?.map((m) => (
+                            <SelectItem key={m.id} value={m.id}>
+                              <span className="font-medium">{m.name}</span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*,.pdf,.txt,.csv,.json,.md"
+                        className="hidden"
+                        onChange={handleImageUpload}
+                      />
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => fileInputRef.current?.click()}
+                        title={t("agent.uploadFile", "Upload File")}
+                        data-testid="button-upload-file-home"
+                      >
+                        <ImagePlus className="w-4 h-4" />
+                      </Button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => {
+                          if (!entityStarted) startEntitySystems();
+                          else entity.toggleMic();
+                        }}
+                        title={t("agent.startListening", "Voice Input")}
+                        data-testid="button-mic-home"
+                      >
+                        {entity.isMicOn ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        data-testid="button-settings-home"
+                      >
+                        <Settings2 className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        className="gap-2"
+                        onClick={async () => {
+                          await startEntitySystems();
+                          createConversation.mutate();
+                        }}
+                        disabled={createConversation.isPending}
+                        data-testid="button-start-conversation"
+                      >
+                        {createConversation.isPending ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <>
+                            {t("agent.start", "Start")}
+                            <Send className="w-3.5 h-3.5" />
+                          </>
+                        )}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>
+
+              <div className="flex items-center gap-4 mt-4 flex-wrap" data-testid="text-partnerships">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="text-nvidia-partnership">
+                  <Globe className="w-3.5 h-3.5" />
+                  {t("agent.webApp", "Web app")}
+                </div>
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="text-google-partnership">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {t("agent.autoModel", "Auto")}
+                </div>
+              </div>
+
+              {imagePreview && (
+                <div className="mt-4 relative inline-block">
+                  <img src={imagePreview} alt="Upload preview" className="h-20 rounded-lg border border-border" data-testid="img-upload-preview-home" />
+                  <Button size="icon" variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 rounded-full" onClick={() => setImagePreview(null)}>
+                    <X className="w-3 h-3" />
+                  </Button>
+                </div>
+              )}
+
+              {conversations && conversations.length > 0 && (
+                <div className="mt-12">
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-lg font-bold text-foreground" data-testid="text-recent-conversations">
+                      {t("agent.recentConversations", "Your recent conversations")}
+                    </h2>
+                    <Button
+                      variant="ghost"
+                      className="text-xs gap-1 text-muted-foreground"
+                      onClick={() => setConvDrawerOpen(true)}
+                      data-testid="button-view-all-conversations"
+                    >
+                      {t("agent.viewAll", "View All")}
+                      <ChevronRight className="w-3 h-3" />
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {conversations.slice(0, 4).map((conv) => (
+                      <div
+                        key={conv.id}
+                        className="flex items-center gap-3 p-3 rounded-lg border border-border hover-elevate cursor-pointer"
+                        onClick={() => {
+                          setSelectedConversation(conv.id);
+                        }}
+                        data-testid={`card-recent-conv-${conv.id}`}
+                      >
+                        <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center shrink-0">
+                          <Sparkles className="w-5 h-5 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">{conv.title}</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {new Date(conv.createdAt).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
+
             <div className="px-6 py-3 border-t border-border flex items-center justify-center">
               <p className="text-[11px] text-muted-foreground/50" data-testid="text-stats-footer">
                 {t("agent.statsFooter", "28 tools · 21 AI models · unlimited usage")}
