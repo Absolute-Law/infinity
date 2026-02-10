@@ -56,34 +56,42 @@ function getMiniLogo(cx: number, cy: number, sc: number): Curve[] {
 }
 
 function getMiniICE(cx: number, cy: number, sc: number): Curve[] {
-  const u = sc * 0.32, H = sc * 0.55, y = cy;
+  const u = sc * 0.35, H = sc * 0.55, y = cy;
   const st = (a: Pt, b: Pt): Curve => ({
     s: a, e: b,
     c1: mp(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
     c2: mp(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
   });
-  const iX = cx - u * 2.5;
+  const lx = cx - u * 3.2;
+  const iX = cx - u * 1.6;
   const cX = cx;
-  const eX = cx + u * 2.5;
+  const eX = cx + u * 1.6;
+  const rx = cx + u * 3.2;
   return [
+    st(mp(lx + u * 0.5, y - H), mp(lx, y)),
+    st(mp(lx, y), mp(lx + u * 0.5, y + H)),
+
     st(mp(iX, y - H), mp(iX, y + H)),
-    st(mp(iX - u * 0.4, y - H), mp(iX + u * 0.4, y - H)),
-    st(mp(iX - u * 0.4, y + H), mp(iX + u * 0.4, y + H)),
-    { s: mp(cX + u * 0.7, y - H), c1: mp(cX - u * 0.2, y - H * 1.1), c2: mp(cX - u * 0.7, y - H * 0.4), e: mp(cX - u * 0.7, y) },
-    { s: mp(cX - u * 0.7, y), c1: mp(cX - u * 0.7, y + H * 0.4), c2: mp(cX - u * 0.2, y + H * 1.1), e: mp(cX + u * 0.7, y + H) },
-    st(mp(eX - u * 0.5, y - H), mp(eX - u * 0.5, y + H)),
-    st(mp(eX - u * 0.5, y - H), mp(eX + u * 0.5, y - H)),
-    st(mp(eX - u * 0.5, y), mp(eX + u * 0.35, y)),
-    st(mp(eX - u * 0.5, y + H), mp(eX + u * 0.5, y + H)),
-    { s: mp(cx - u * 3.5, y - H * 1.15), c1: mp(cx - u * 1.5, y - H * 1.3), c2: mp(cx + u * 1.5, y - H * 1.3), e: mp(cx + u * 3.5, y - H * 1.15) },
-    { s: mp(cx - u * 3.5, y + H * 1.15), c1: mp(cx - u * 1.5, y + H * 1.3), c2: mp(cx + u * 1.5, y + H * 1.3), e: mp(cx + u * 3.5, y + H * 1.15) },
-    st(mp(cx - u * 3.7, y - H * 0.6), mp(cx - u * 3.7, y + H * 0.6)),
-    st(mp(cx + u * 3.7, y - H * 0.6), mp(cx + u * 3.7, y + H * 0.6)),
-    st(mp(iX - u * 0.3, y - H * 0.3), mp(iX + u * 0.3, y - H * 0.3)),
-    st(mp(cX - u * 0.3, y - H * 0.6), mp(cX + u * 0.3, y + H * 0.6)),
-    st(mp(eX - u * 0.2, y - H * 0.3), mp(eX + u * 0.2, y - H * 0.3)),
-    st(mp(cx - u * 3.2, y - H * 0.9), mp(cx - u * 3.2, y + H * 0.9)),
-    st(mp(cx + u * 3.2, y - H * 0.9), mp(cx + u * 3.2, y + H * 0.9)),
+    st(mp(iX - u * 0.3, y - H), mp(iX + u * 0.3, y - H)),
+
+    { s: mp(cX + u * 0.55, y - H), c1: mp(cX - u * 0.1, y - H * 1.08), c2: mp(cX - u * 0.55, y - H * 0.45), e: mp(cX - u * 0.55, y) },
+    { s: mp(cX - u * 0.55, y), c1: mp(cX - u * 0.55, y + H * 0.45), c2: mp(cX - u * 0.1, y + H * 1.08), e: mp(cX + u * 0.55, y + H) },
+
+    st(mp(eX - u * 0.35, y - H), mp(eX - u * 0.35, y + H)),
+    st(mp(eX - u * 0.35, y - H), mp(eX + u * 0.4, y - H)),
+    st(mp(eX - u * 0.35, y), mp(eX + u * 0.3, y)),
+    st(mp(eX - u * 0.35, y + H), mp(eX + u * 0.4, y + H)),
+
+    st(mp(rx - u * 0.5, y - H), mp(rx, y)),
+    st(mp(rx, y), mp(rx - u * 0.5, y + H)),
+
+    st(mp(iX - u * 0.3, y + H), mp(iX + u * 0.3, y + H)),
+
+    { s: mp(lx - u * 0.15, y - H * 1.15), c1: mp(cx - u, y - H * 1.3), c2: mp(cx + u, y - H * 1.3), e: mp(rx + u * 0.15, y - H * 1.15) },
+    { s: mp(lx - u * 0.15, y + H * 1.15), c1: mp(cx - u, y + H * 1.3), c2: mp(cx + u, y + H * 1.3), e: mp(rx + u * 0.15, y + H * 1.15) },
+    st(mp(lx - u * 0.25, y - H * 0.5), mp(lx - u * 0.25, y + H * 0.5)),
+    st(mp(rx + u * 0.25, y - H * 0.5), mp(rx + u * 0.25, y + H * 0.5)),
+    st(mp(rx + u * 0.12, y - H * 0.25), mp(rx + u * 0.12, y + H * 0.25)),
   ];
 }
 
@@ -144,7 +152,7 @@ export function MiniAnimatedLogo({ size = 64, className = "" }: { size?: number;
       const drifts: { dx: number; dy: number }[] = [];
       const dAmt = 1 - morphT * 0.95;
       for (let pi = 0; pi < 13; pi++) {
-        drifts.push({ dx: Math.sin(t * 0.35 + pi * 1.7) * 1.5 * dAmt, dy: Math.cos(t * 0.28 + pi * 1.3) * 1.2 * dAmt });
+        drifts.push({ dx: Math.sin(t * 0.35 + pi * 1.7) * 0.8 * dAmt, dy: Math.cos(t * 0.28 + pi * 1.3) * 0.6 * dAmt });
       }
 
       function pIdx(ci: number, isEnd: boolean): number {
