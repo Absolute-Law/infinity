@@ -781,6 +781,23 @@ export async function registerRoutes(
     });
   });
 
+  // === INVENTIONS DOWNLOAD ===
+  app.get("/api/inventions/download", async (_req, res) => {
+    const archiver = require("archiver");
+    const path = require("path");
+    const fs = require("fs");
+    const inventionsDir = path.join(process.cwd(), "inventions");
+    if (!fs.existsSync(inventionsDir)) {
+      return res.status(404).json({ message: "Inventions folder not found" });
+    }
+    res.setHeader("Content-Type", "application/zip");
+    res.setHeader("Content-Disposition", "attachment; filename=ICE_Inventions.zip");
+    const archive = archiver("zip", { zlib: { level: 9 } });
+    archive.pipe(res);
+    archive.directory(inventionsDir, "ICE_Inventions");
+    archive.finalize();
+  });
+
   // === EVIDENCE PACK ===
 
   app.get("/api/tasks/:id/evidence", async (req, res) => {
