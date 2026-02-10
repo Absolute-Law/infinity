@@ -170,13 +170,16 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       streamRef.current = stream;
       setCameraStream(stream);
       setIsCameraOn(true);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
     } catch {
       console.warn("Camera access denied");
     }
   }, []);
+
+  useEffect(() => {
+    if (cameraStream && videoRef.current) {
+      videoRef.current.srcObject = cameraStream;
+    }
+  });
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {

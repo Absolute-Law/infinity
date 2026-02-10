@@ -384,6 +384,7 @@ function EntityControlBar({
   onStopSpeaking,
   onToggleTts,
   videoRef,
+  cameraStream,
   availableVoices,
   selectedVoiceId,
   onSelectVoice,
@@ -403,6 +404,7 @@ function EntityControlBar({
   onStopSpeaking: () => void;
   onToggleTts: () => void;
   videoRef: React.RefObject<HTMLVideoElement>;
+  cameraStream: MediaStream | null;
   availableVoices: { name: string; lang: string; id: string }[];
   selectedVoiceId: string;
   onSelectVoice?: (id: string) => void;
@@ -413,6 +415,15 @@ function EntityControlBar({
 }) {
   const { t } = useTranslation();
   const [showCamera, setShowCamera] = useState(false);
+
+  const entityVideoCallback = useCallback((node: HTMLVideoElement | null) => {
+    if (videoRef && 'current' in videoRef) {
+      (videoRef as React.MutableRefObject<HTMLVideoElement | null>).current = node;
+    }
+    if (node && cameraStream) {
+      node.srcObject = cameraStream;
+    }
+  }, [cameraStream, videoRef]);
 
   return (
     <div className="border-b border-border bg-card/30 px-4 py-2" data-testid="entity-control-bar">
@@ -538,7 +549,7 @@ function EntityControlBar({
         <div className="mt-2 flex justify-center">
           <div className="w-48 h-36 rounded-lg overflow-hidden border border-border bg-black">
             <video
-              ref={videoRef}
+              ref={entityVideoCallback}
               autoPlay
               playsInline
               muted
@@ -731,30 +742,43 @@ export default function AgentPage() {
 
   const startWebcam = useCallback(async () => {
     try {
+      if (entity.isCameraOn) {
+        entity.stopCamera();
+        await new Promise(r => setTimeout(r, 300));
+      }
       const mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
       webcamStreamRef.current = mediaStream;
-      if (webcamVideoRef.current) {
-        webcamVideoRef.current.srcObject = mediaStream;
-      }
       setShowWebcam(true);
     } catch {
       toast({ title: t("agent.webcamError", "Could not access camera"), variant: "destructive" });
     }
-  }, [toast, t]);
+  }, [toast, t, entity.isCameraOn, entity.stopCamera]);
+
+  const webcamVideoCallback = useCallback((node: HTMLVideoElement | null) => {
+    (webcamVideoRef as React.MutableRefObject<HTMLVideoElement | null>).current = node;
+    if (node && webcamStreamRef.current) {
+      node.srcObject = webcamStreamRef.current;
+    }
+  }, [showWebcam]);
 
   const captureWebcam = useCallback(() => {
     if (webcamVideoRef.current && canvasRef.current) {
+      const video = webcamVideoRef.current;
+      if (video.videoWidth === 0 || video.videoHeight === 0) {
+        toast({ title: t("agent.cameraNotReady", "Camera not ready yet, please wait a moment"), variant: "destructive" });
+        return;
+      }
       const ctx = canvasRef.current.getContext("2d");
       if (ctx) {
-        canvasRef.current.width = webcamVideoRef.current.videoWidth;
-        canvasRef.current.height = webcamVideoRef.current.videoHeight;
-        ctx.drawImage(webcamVideoRef.current, 0, 0);
+        canvasRef.current.width = video.videoWidth;
+        canvasRef.current.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0);
         const dataUrl = canvasRef.current.toDataURL("image/jpeg", 0.8);
         setImagePreview(dataUrl);
         stopWebcam();
       }
     }
-  }, []);
+  }, [toast, t]);
 
   const stopWebcam = useCallback(() => {
     webcamStreamRef.current?.getTracks().forEach(t => t.stop());
@@ -889,6 +913,7 @@ export default function AgentPage() {
         onStopSpeaking={entity.stopSpeaking}
         onToggleTts={entity.toggleTts}
         videoRef={entity.videoRef as React.RefObject<HTMLVideoElement>}
+        cameraStream={entity.cameraStream}
         availableVoices={entity.availableVoices}
         selectedVoiceId={entity.selectedVoiceId}
         onSelectVoice={entity.setSelectedVoiceId}
@@ -1361,7 +1386,7 @@ export default function AgentPage() {
                           </DialogHeader>
                           <div className="space-y-3">
                             <video
-                              ref={webcamVideoRef}
+                              ref={webcamVideoCallback}
                               autoPlay
                               playsInline
                               muted
