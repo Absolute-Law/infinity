@@ -783,9 +783,9 @@ export async function registerRoutes(
 
   // === INVENTIONS DOWNLOAD ===
   app.get("/api/inventions/download", async (_req, res) => {
-    const archiver = require("archiver");
-    const path = require("path");
-    const fs = require("fs");
+    const archiver = (await import("archiver")).default;
+    const path = await import("path");
+    const fs = await import("fs");
     const inventionsDir = path.join(process.cwd(), "inventions");
     if (!fs.existsSync(inventionsDir)) {
       return res.status(404).json({ message: "Inventions folder not found" });
