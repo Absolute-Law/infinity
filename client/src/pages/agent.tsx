@@ -22,7 +22,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Send,
@@ -414,8 +413,6 @@ function EntityControlBar({
   maxRounds: number;
 }) {
   const { t } = useTranslation();
-  const [showCamera, setShowCamera] = useState(false);
-
   const entityVideoCallback = useCallback((node: HTMLVideoElement | null) => {
     if (videoRef && 'current' in videoRef) {
       (videoRef as React.MutableRefObject<HTMLVideoElement | null>).current = node;
@@ -439,11 +436,7 @@ function EntityControlBar({
           <Button
             size="icon"
             variant={isCameraOn ? "default" : "ghost"}
-            onClick={() => {
-              onToggleCamera();
-              if (!isCameraOn) setShowCamera(true);
-              else setShowCamera(false);
-            }}
+            onClick={onToggleCamera}
             title={isCameraOn ? t("entity.cameraOff", "Turn off camera") : t("entity.cameraOn", "Turn on camera")}
             data-testid="button-entity-camera"
           >
@@ -531,23 +524,11 @@ function EntityControlBar({
           </Select>
         )}
 
-        {isCameraOn && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setShowCamera(!showCamera)}
-            className="text-[10px] gap-1"
-            data-testid="button-toggle-camera-preview"
-          >
-            <Eye className="w-3 h-3" />
-            {showCamera ? t("entity.hideCamera", "Hide") : t("entity.showCamera", "Show")}
-          </Button>
-        )}
       </div>
 
-      {isCameraOn && showCamera && (
+      {isCameraOn && (
         <div className="mt-2 flex justify-center">
-          <div className="w-48 h-36 rounded-lg overflow-hidden border border-border bg-black">
+          <div className="w-48 h-36 rounded-lg overflow-hidden border border-border bg-black relative">
             <video
               ref={entityVideoCallback}
               autoPlay
@@ -579,16 +560,13 @@ export default function AgentPage() {
   const [maxRounds, setMaxRounds] = useState(15);
   const [completedSteps, setCompletedSteps] = useState(0);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [showWebcam, setShowWebcam] = useState(false);
   const [entityStarted, setEntityStarted] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [shareUserId, setShareUserId] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const webcamVideoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const webcamStreamRef = useRef<MediaStream | null>(null);
   const pendingVoiceRef = useRef<string | null>(null);
   const greetedRef = useRef(false);
   const startedRef = useRef(false);
@@ -642,10 +620,6 @@ export default function AgentPage() {
 
   useEffect(() => {
     return () => {
-      if (webcamStreamRef.current) {
-        webcamStreamRef.current.getTracks().forEach(t => t.stop());
-        webcamStreamRef.current = null;
-      }
       entityRef.current.stopCamera();
       entityRef.current.stopMic();
       entityRef.current.stopSpeaking();
@@ -740,51 +714,33 @@ export default function AgentPage() {
     }
   };
 
-  const startWebcam = useCallback(async () => {
-    try {
-      if (entity.isCameraOn) {
-        entity.stopCamera();
-        await new Promise(r => setTimeout(r, 300));
+  const captureFromCamera = useCallback(async () => {
+    if (!entity.isCameraOn) {
+      if (!entityStarted) {
+        await startEntitySystems();
       }
-      const mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-      webcamStreamRef.current = mediaStream;
-      setShowWebcam(true);
-    } catch {
-      toast({ title: t("agent.webcamError", "Could not access camera"), variant: "destructive" });
+      await entity.startCamera();
+      await new Promise(r => setTimeout(r, 500));
     }
-  }, [toast, t, entity.isCameraOn, entity.stopCamera]);
-
-  const webcamVideoCallback = useCallback((node: HTMLVideoElement | null) => {
-    (webcamVideoRef as React.MutableRefObject<HTMLVideoElement | null>).current = node;
-    if (node && webcamStreamRef.current) {
-      node.srcObject = webcamStreamRef.current;
+    const videoEl = entity.videoRef?.current;
+    if (!videoEl || !canvasRef.current) {
+      toast({ title: t("agent.cameraNotReady", "Camera not ready yet, please wait a moment"), variant: "destructive" });
+      return;
     }
-  }, [showWebcam]);
-
-  const captureWebcam = useCallback(() => {
-    if (webcamVideoRef.current && canvasRef.current) {
-      const video = webcamVideoRef.current;
-      if (video.videoWidth === 0 || video.videoHeight === 0) {
-        toast({ title: t("agent.cameraNotReady", "Camera not ready yet, please wait a moment"), variant: "destructive" });
-        return;
-      }
-      const ctx = canvasRef.current.getContext("2d");
-      if (ctx) {
-        canvasRef.current.width = video.videoWidth;
-        canvasRef.current.height = video.videoHeight;
-        ctx.drawImage(video, 0, 0);
-        const dataUrl = canvasRef.current.toDataURL("image/jpeg", 0.8);
-        setImagePreview(dataUrl);
-        stopWebcam();
-      }
+    if (videoEl.videoWidth === 0 || videoEl.videoHeight === 0) {
+      toast({ title: t("agent.cameraNotReady", "Camera not ready yet, please wait a moment"), variant: "destructive" });
+      return;
     }
-  }, [toast, t]);
-
-  const stopWebcam = useCallback(() => {
-    webcamStreamRef.current?.getTracks().forEach(t => t.stop());
-    webcamStreamRef.current = null;
-    setShowWebcam(false);
-  }, []);
+    const ctx = canvasRef.current.getContext("2d");
+    if (ctx) {
+      canvasRef.current.width = videoEl.videoWidth;
+      canvasRef.current.height = videoEl.videoHeight;
+      ctx.drawImage(videoEl, 0, 0);
+      const dataUrl = canvasRef.current.toDataURL("image/jpeg", 0.8);
+      setImagePreview(dataUrl);
+      toast({ title: t("agent.captured", "Photo captured!") });
+    }
+  }, [entity.isCameraOn, entity.startCamera, entity.videoRef, entityStarted, toast, t]);
 
   const sendMessage = async () => {
     if (!input.trim() && !imagePreview) return;
@@ -1367,44 +1323,17 @@ export default function AgentPage() {
                       >
                         {entity.isMicOn ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
                       </Button>
-                      <Dialog open={showWebcam} onOpenChange={(open) => { if (!open) stopWebcam(); }}>
-                        <DialogTrigger asChild>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={startWebcam}
-                            disabled={isStreaming}
-                            title={t("agent.camera", "Camera")}
-                            data-testid="button-camera"
-                          >
-                            <Camera className="w-4 h-4" />
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>{t("agent.camera", "Camera")}</DialogTitle>
-                          </DialogHeader>
-                          <div className="space-y-3">
-                            <video
-                              ref={webcamVideoCallback}
-                              autoPlay
-                              playsInline
-                              muted
-                              className="w-full rounded-lg bg-black"
-                            />
-                            <canvas ref={canvasRef} className="hidden" />
-                            <div className="flex justify-center gap-2">
-                              <Button onClick={captureWebcam} data-testid="button-capture">
-                                <Camera className="w-4 h-4 mr-2" />
-                                {t("agent.capture", "Capture")}
-                              </Button>
-                              <Button variant="outline" onClick={stopWebcam}>
-                                {t("agent.cancel", "Cancel")}
-                              </Button>
-                            </div>
-                          </div>
-                        </DialogContent>
-                      </Dialog>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={captureFromCamera}
+                        disabled={isStreaming}
+                        title={t("agent.capture", "Capture Photo")}
+                        data-testid="button-camera"
+                      >
+                        <Camera className="w-4 h-4" />
+                      </Button>
+                      <canvas ref={canvasRef} className="hidden" />
                     </div>
                     <Textarea
                       ref={textareaRef}
