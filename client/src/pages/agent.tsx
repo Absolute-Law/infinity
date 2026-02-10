@@ -75,11 +75,7 @@ import {
   Share2,
   Users,
   FileText,
-  Video,
-  VideoOff,
   Volume2,
-  VolumeX,
-  AudioLines,
   PanelLeftOpen,
   Settings2,
 } from "lucide-react";
@@ -87,7 +83,6 @@ import { Input } from "@/components/ui/input";
 import type { Conversation, Message } from "@shared/schema";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useIceEntity } from "@/hooks/use-ice-entity";
-import { MiniAnimatedLogo } from "@/components/ice-entity-overlay";
 
 interface AgentModel {
   id: string;
@@ -801,86 +796,6 @@ export default function AgentPage() {
               </div>
             </SheetContent>
           </Sheet>
-
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={() => {
-              startEntitySystems();
-              createConversation.mutate();
-            }}
-            disabled={createConversation.isPending}
-            title={t("agent.newChat", "New Conversation")}
-            data-testid="button-new-conversation"
-          >
-            <Plus className="w-4 h-4" />
-          </Button>
-
-          <div className="h-5 w-px bg-border" />
-
-          <div className="flex items-center gap-1.5">
-            <MiniAnimatedLogo size={20} />
-            <span className="text-xs font-bold text-foreground hidden sm:inline">ICE</span>
-          </div>
-
-          <div className="h-5 w-px bg-border" />
-
-          <div className="flex items-center gap-1">
-            <Button
-              size="icon"
-              variant={entity.isCameraOn ? "default" : "ghost"}
-              onClick={() => { if (!entityStarted) startEntitySystems(); entity.toggleCamera(); }}
-              title={entity.isCameraOn ? t("entity.cameraOff", "Turn off camera") : t("entity.cameraOn", "Turn on camera")}
-              data-testid="button-entity-camera"
-            >
-              {entity.isCameraOn ? <Video className="w-3.5 h-3.5" /> : <VideoOff className="w-3.5 h-3.5" />}
-            </Button>
-
-            <Button
-              size="icon"
-              variant={entity.isMicOn ? "default" : "ghost"}
-              onClick={() => { if (!entityStarted) startEntitySystems(); entity.toggleMic(); }}
-              title={entity.isMicOn ? t("entity.micOff", "Mute microphone") : t("entity.micOn", "Unmute microphone")}
-              data-testid="button-entity-mic"
-            >
-              {entity.isMicOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
-            </Button>
-
-            <Button
-              size="icon"
-              variant={entity.isTtsEnabled ? "default" : "ghost"}
-              onClick={entity.toggleTts}
-              title={entity.isTtsEnabled ? t("entity.ttsOff", "Disable voice") : t("entity.ttsOn", "Enable voice")}
-              data-testid="button-entity-tts"
-            >
-              {entity.isTtsEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-            </Button>
-
-            {entity.isSpeaking && (
-              <Button
-                size="icon"
-                variant="destructive"
-                onClick={entity.stopSpeaking}
-                title={t("entity.stopSpeaking", "Stop speaking")}
-                data-testid="button-entity-stop-speaking"
-              >
-                <X className="w-3.5 h-3.5" />
-              </Button>
-            )}
-          </div>
-
-          {entity.isSpeaking && (
-            <div className="flex items-center gap-1.5">
-              <AudioLines className="w-3.5 h-3.5 text-primary animate-pulse" />
-              <span className="text-primary text-[11px] hidden sm:inline">{t("entity.speaking", "Speaking...")}</span>
-            </div>
-          )}
-          {entity.isListening && !entity.isSpeaking && (
-            <div className="flex items-center gap-1.5">
-              <Mic className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-              <span className="text-emerald-400 text-[11px] hidden sm:inline">{t("entity.listening", "Listening...")}</span>
-            </div>
-          )}
 
           <div className="flex items-center gap-2 ml-auto">
             {entity.availableVoices.length > 0 && (
