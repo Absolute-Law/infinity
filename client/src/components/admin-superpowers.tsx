@@ -31,6 +31,15 @@ import {
   Users,
   Orbit,
   BarChart3,
+  Rocket,
+  Globe2,
+  HeartPulse,
+  Shield,
+  BookOpen,
+  GitBranch,
+  CheckCircle2,
+  XCircle,
+  Target,
 } from "lucide-react";
 import { useState, useMemo } from "react";
 
@@ -400,6 +409,54 @@ export default function AdminSuperpowers() {
     topSwarmTools: { name: string; users: number; count: number }[];
   }>({ queryKey: ["/api/admin/superpowers/swarm"], refetchInterval: 30000 });
 
+  const { data: evoData, isLoading: evoLoading } = useQuery<{
+    currentGeneration: number;
+    totalEvolutions: number;
+    currentSuccessRate: number;
+    failCount: number;
+    topDomain: string;
+    typeBreakdown: Record<string, number>;
+    timeline: {
+      id: string; generation: number; type: string; domain: string; trigger: string;
+      analysis: string; improvement: string; capabilityGain: string | null;
+      status: string; beforeMetrics: any; afterMetrics: any; createdAt: string;
+    }[];
+    genHistory: { gen: number; successRate: number; improvements: number; domain: string }[];
+  }>({ queryKey: ["/api/admin/superpowers/evolution"], refetchInterval: 30000 });
+
+  const { data: galaxyData, isLoading: galaxyLoading } = useQuery<{
+    totalNodes: number;
+    totalConnections: number;
+    avgConfidence: number;
+    totalAccesses: number;
+    topCategories: { name: string; count: number }[];
+    topSources: { name: string; count: number }[];
+    topTags: { name: string; count: number }[];
+    mostAccessed: { id: string; topic: string; accessCount: number; confidence: number }[];
+    mostConnected: { id: string; topic: string; connections: number; confidence: number }[];
+    starMap: {
+      id: string; topic: string; category: string; confidence: number;
+      accessCount: number; connections: string[]; tags: string[]; createdAt: string;
+    }[];
+  }>({ queryKey: ["/api/admin/superpowers/knowledge-galaxy"], refetchInterval: 30000 });
+
+  const { data: healData, isLoading: healLoading } = useQuery<{
+    totalHealings: number;
+    healedCount: number;
+    partialCount: number;
+    failedCount: number;
+    healRate: number;
+    avgHealingTime: number;
+    errorBreakdown: { type: string; total: number; healed: number; healRate: number }[];
+    strategyBreakdown: { strategy: string; total: number; healed: number; successRate: number }[];
+    preventionRules: { rule: string; errorType: string; strategy: string }[];
+    timeline: {
+      id: string; errorType: string; errorMessage: string; diagnosis: string;
+      strategy: string; outcome: string; healingTimeMs: number;
+      preventionRule: string | null; createdAt: string;
+    }[];
+  }>({ queryKey: ["/api/admin/superpowers/healing-matrix"], refetchInterval: 30000 });
+
   const signalNames: Record<string, string> = {
     activity_spike: t("sp.signalActivity", "Activity Spike"),
     risk_escalation: t("sp.signalRisk", "Risk Escalation"),
@@ -470,6 +527,15 @@ export default function AdminSuperpowers() {
           </TabsTrigger>
           <TabsTrigger value="swarm" className="gap-1.5" data-testid="tab-swarm">
             <Orbit className="w-3.5 h-3.5" />{t("sp2.tabSwarm", "Swarm")}
+          </TabsTrigger>
+          <TabsTrigger value="evolution" className="gap-1.5" data-testid="tab-evolution">
+            <Rocket className="w-3.5 h-3.5" />{t("sp3.tabEvolution", "Evolution")}
+          </TabsTrigger>
+          <TabsTrigger value="knowledge" className="gap-1.5" data-testid="tab-knowledge">
+            <Globe2 className="w-3.5 h-3.5" />{t("sp3.tabKnowledge", "Knowledge")}
+          </TabsTrigger>
+          <TabsTrigger value="healing" className="gap-1.5" data-testid="tab-healing">
+            <HeartPulse className="w-3.5 h-3.5" />{t("sp3.tabHealing", "Healing")}
           </TabsTrigger>
         </TabsList>
 
@@ -1171,6 +1237,432 @@ export default function AdminSuperpowers() {
                       </div>
                     ))}
                   </div>
+                </Card>
+              )}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* === SELF-EVOLUTION ENGINE === */}
+        <TabsContent value="evolution" className="space-y-4 mt-4">
+          <Card className="p-5 space-y-2">
+            <div className="flex items-center gap-2">
+              <Rocket className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold">{t("sp3.evoTitle", "Self-Evolution Engine")}</h3>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("sp3.evoDesc", "ICE continuously analyzes its own performance, identifies weaknesses, generates improvement strategies, and tracks its evolution across generations. Each generation represents a measurable capability gain.")}
+            </p>
+          </Card>
+
+          {evoLoading ? <SectionLoader /> : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <Card className="p-4 text-center" data-testid="stat-evo-gen">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp3.generation", "Generation")}</p>
+                  <p className="text-2xl font-bold tabular-nums mt-1 text-primary">{evoData?.currentGeneration || 0}</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-evo-total">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp3.evolutions", "Evolutions")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{evoData?.totalEvolutions || 0}</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-evo-success">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp3.successRate", "Success Rate")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{evoData?.currentSuccessRate || 100}%</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-evo-fails">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp3.failures", "Failures")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1 text-destructive">{evoData?.failCount || 0}</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-evo-domain">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp3.topDomain", "Top Domain")}</p>
+                  <p className="text-sm font-bold mt-1 truncate">{evoData?.topDomain || "—"}</p>
+                </Card>
+              </div>
+
+              {(evoData?.genHistory?.length || 0) > 0 && (
+                <Card className="p-5" data-testid="card-evo-chart">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                    {t("sp3.evolutionChart", "Generation Progress")}
+                  </h4>
+                  <div className="flex items-end gap-1.5 h-24 w-full">
+                    {evoData?.genHistory.map((g) => {
+                      const height = Math.max(g.successRate, 5);
+                      return (
+                        <div key={g.gen} className="flex-1 flex flex-col items-center group relative min-w-0">
+                          <div className="w-full rounded-t-sm bg-primary/60 transition-all" style={{ height: `${height}%` }} />
+                          <span className="text-[7px] text-muted-foreground mt-0.5 tabular-nums">G{g.gen}</span>
+                          <div className="absolute bottom-full mb-1 px-1.5 py-0.5 rounded bg-popover border text-[9px] invisible group-hover:visible whitespace-nowrap z-10">
+                            Gen {g.gen} — {g.successRate}% | {g.domain} | {g.improvements} improvements
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              )}
+
+              <Card className="p-5" data-testid="card-evo-timeline">
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                  {t("sp3.evolutionTimeline", "Evolution Timeline")}
+                </h4>
+                {(evoData?.timeline.length || 0) === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-8">
+                    {t("sp3.evoEmpty", "No evolutions yet. The entity will begin self-evolving as it processes tasks.")}
+                  </p>
+                ) : (
+                  <ScrollArea className="h-64">
+                    <div className="space-y-2">
+                      {evoData?.timeline.map((evo, i) => (
+                        <div key={i} className="flex items-start gap-2 p-2 rounded-md bg-muted/30 border-l-2 border-l-primary/40" data-testid={`evo-entry-${i}`}>
+                          <GitBranch className="w-3.5 h-3.5 mt-0.5 shrink-0 text-primary" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <Badge variant="outline" className="text-[8px] py-0 px-1">Gen {evo.generation}</Badge>
+                              <Badge variant="secondary" className="text-[8px] py-0 px-1">{evo.domain}</Badge>
+                              <span className="text-[10px] text-muted-foreground tabular-nums">
+                                {new Date(evo.createdAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                              </span>
+                            </div>
+                            <p className="text-xs mt-0.5">{evo.capabilityGain || evo.improvement.slice(0, 120)}</p>
+                            <p className="text-[9px] text-muted-foreground mt-0.5">{evo.type} via {evo.trigger}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                )}
+              </Card>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* === KNOWLEDGE GALAXY === */}
+        <TabsContent value="knowledge" className="space-y-4 mt-4">
+          <Card className="p-5 space-y-2">
+            <div className="flex items-center gap-2">
+              <Globe2 className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold">{t("sp3.knowledgeTitle", "Knowledge Galaxy")}</h3>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("sp3.knowledgeDesc", "ICE builds a persistent, ever-growing knowledge graph. Every fact learned, pattern discovered, and insight gained is stored as an interconnected node. The galaxy grows with each interaction, creating an infinite knowledge frontier.")}
+            </p>
+          </Card>
+
+          {galaxyLoading ? <SectionLoader /> : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <Card className="p-4 text-center" data-testid="stat-galaxy-nodes">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp3.knowledgeNodes", "Knowledge Nodes")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{galaxyData?.totalNodes || 0}</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-galaxy-connections">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp3.connections", "Connections")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{galaxyData?.totalConnections || 0}</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-galaxy-confidence">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp3.avgConfidence", "Avg Confidence")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{galaxyData?.avgConfidence || 0}%</p>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-galaxy-accesses">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp3.totalRecalls", "Total Recalls")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{galaxyData?.totalAccesses || 0}</p>
+                </Card>
+              </div>
+
+              {(galaxyData?.starMap?.length || 0) > 0 && (
+                <Card className="p-5" data-testid="card-star-map">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                    {t("sp3.starMap", "Knowledge Star Map")}
+                  </h4>
+                  <div className="aspect-square max-h-72 mx-auto">
+                    <svg viewBox="0 0 300 300" className="w-full h-full" data-testid="knowledge-star-map">
+                      {(() => {
+                        const catColors: Record<string, string> = {
+                          programming: "#3b82f6", science: "#8b5cf6", language: "#ec4899",
+                          math: "#f59e0b", history: "#10b981", user_preference: "#06b6d4",
+                          project_pattern: "#22c55e", debugging: "#ef4444", architecture: "#f97316", general: "#6b7280",
+                        };
+                        const nodes = galaxyData!.starMap;
+                        const positions = nodes.map((n, i) => {
+                          const angle = (i / nodes.length) * Math.PI * 2;
+                          const radius = 40 + (n.confidence / 100) * 90;
+                          return {
+                            ...n,
+                            x: 150 + Math.cos(angle) * radius + (Math.sin(i * 7) * 15),
+                            y: 150 + Math.sin(angle) * radius + (Math.cos(i * 5) * 15),
+                          };
+                        });
+                        const posMap: Record<string, { x: number; y: number }> = {};
+                        for (const p of positions) posMap[p.id] = { x: p.x, y: p.y };
+
+                        return (
+                          <>
+                            {positions.map((p) =>
+                              (p.connections || []).map((connId, ci) => {
+                                const target = posMap[connId];
+                                if (!target) return null;
+                                return <line key={`${p.id}-${ci}`} x1={p.x} y1={p.y} x2={target.x} y2={target.y}
+                                  stroke="currentColor" className="text-muted-foreground" strokeOpacity={0.12} strokeWidth={0.5} />;
+                              })
+                            )}
+                            {positions.map((p) => {
+                              const r = Math.max(3, Math.min(10, p.accessCount * 2 + 3));
+                              return (
+                                <g key={p.id} className="group">
+                                  <circle cx={p.x} cy={p.y} r={r + 2} fill={catColors[p.category] || "#6b7280"} fillOpacity={0.15} />
+                                  <circle cx={p.x} cy={p.y} r={r} fill={catColors[p.category] || "#6b7280"} fillOpacity={0.7} />
+                                  <text x={p.x} y={p.y + r + 8} textAnchor="middle" className="fill-current text-muted-foreground" fontSize="5" fontWeight="500">
+                                    {p.topic.length > 12 ? p.topic.slice(0, 12) + "…" : p.topic}
+                                  </text>
+                                </g>
+                              );
+                            })}
+                          </>
+                        );
+                      })()}
+                    </svg>
+                  </div>
+                  <div className="flex items-center justify-center gap-3 mt-2 flex-wrap">
+                    {["programming", "science", "language", "debugging", "general"].map(cat => (
+                      <span key={cat} className="flex items-center gap-1 text-[9px] text-muted-foreground">
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: { programming: "#3b82f6", science: "#8b5cf6", language: "#ec4899", debugging: "#ef4444", general: "#6b7280" }[cat] }} />
+                        {cat}
+                      </span>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {(galaxyData?.topCategories?.length || 0) > 0 && (
+                  <Card className="p-5 space-y-3" data-testid="card-galaxy-categories">
+                    <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <BookOpen className="w-3.5 h-3.5" />
+                      {t("sp3.topCategories", "Top Categories")}
+                    </h4>
+                    <div className="space-y-2">
+                      {galaxyData?.topCategories.map((cat, i) => (
+                        <div key={i} className="flex items-center justify-between gap-2 text-xs">
+                          <span className="truncate">{cat.name}</span>
+                          <Badge variant="secondary" className="text-[9px] py-0 shrink-0">{cat.count}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                )}
+
+                {(galaxyData?.topTags?.length || 0) > 0 && (
+                  <Card className="p-5 space-y-3" data-testid="card-galaxy-tags">
+                    <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <Target className="w-3.5 h-3.5" />
+                      {t("sp3.topTags", "Top Tags")}
+                    </h4>
+                    <div className="flex flex-wrap gap-1.5">
+                      {galaxyData?.topTags.slice(0, 15).map((tag, i) => (
+                        <Badge key={i} variant="outline" className="text-[9px] gap-1" data-testid={`galaxy-tag-${i}`}>
+                          {tag.name}
+                          <span className="text-muted-foreground">{tag.count}</span>
+                        </Badge>
+                      ))}
+                    </div>
+                  </Card>
+                )}
+              </div>
+
+              {(galaxyData?.mostAccessed?.length || 0) > 0 && (
+                <Card className="p-5 space-y-3" data-testid="card-galaxy-hottest">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5" />
+                    {t("sp3.mostAccessed", "Most Accessed Knowledge")}
+                  </h4>
+                  <div className="space-y-1.5">
+                    {galaxyData?.mostAccessed.map((node, i) => (
+                      <div key={i} className="flex items-center justify-between gap-2 text-xs p-2 rounded-md bg-muted/50">
+                        <span className="font-medium truncate">{node.topic}</span>
+                        <div className="flex items-center gap-2 text-muted-foreground shrink-0">
+                          <span>{node.accessCount}x</span>
+                          <Badge variant="outline" className="text-[8px] py-0 px-1">{node.confidence}%</Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {(galaxyData?.totalNodes || 0) === 0 && (
+                <Card className="p-8 text-center">
+                  <Globe2 className="w-8 h-8 mx-auto text-muted-foreground/30 mb-2" />
+                  <p className="text-xs text-muted-foreground">
+                    {t("sp3.galaxyEmpty", "The Knowledge Galaxy is empty. As ICE learns from conversations and discoveries, nodes will appear here forming an interconnected web of knowledge.")}
+                  </p>
+                </Card>
+              )}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* === HEALING MATRIX === */}
+        <TabsContent value="healing" className="space-y-4 mt-4">
+          <Card className="p-5 space-y-2">
+            <div className="flex items-center gap-2">
+              <HeartPulse className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold">{t("sp3.healingTitle", "Autonomous Healing Matrix")}</h3>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("sp3.healingDesc", "ICE autonomously diagnoses errors, applies recovery strategies, and learns prevention rules. The system becomes more resilient with each healing cycle — errors that were difficult the first time are resolved instantly on recurrence.")}
+            </p>
+          </Card>
+
+          {healLoading ? <SectionLoader /> : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <Card className="p-4 flex flex-col items-center gap-2" data-testid="stat-heal-ring">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp3.healRate", "Heal Rate")}</p>
+                  <div className="relative w-20 h-20 flex items-center justify-center" data-testid="heal-rate-ring">
+                    <svg className="w-20 h-20 -rotate-90" viewBox="0 0 100 100">
+                      <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" className="text-muted" strokeWidth="6" />
+                      <circle cx="50" cy="50" r="38" fill="none"
+                        stroke={(healData?.healRate || 100) >= 80 ? "#22c55e" : (healData?.healRate || 100) >= 50 ? "#eab308" : "#ef4444"}
+                        strokeWidth="6" strokeLinecap="round"
+                        strokeDasharray={`${2 * Math.PI * 38}`}
+                        strokeDashoffset={`${2 * Math.PI * 38 * (1 - (healData?.healRate || 100) / 100)}`}
+                        className="transition-all duration-1000" />
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-lg font-bold tabular-nums">{healData?.healRate || 100}%</span>
+                    </div>
+                  </div>
+                </Card>
+                <Card className="p-4 space-y-2" data-testid="stat-heal-outcomes">
+                  <p className="text-[10px] text-muted-foreground uppercase text-center">{t("sp3.outcomes", "Outcomes")}</p>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-green-500" />{t("sp3.healed", "Healed")}</span>
+                      <span className="font-bold tabular-nums">{healData?.healedCount || 0}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="flex items-center gap-1"><AlertTriangle className="w-3 h-3 text-yellow-500" />{t("sp3.partial", "Partial")}</span>
+                      <span className="font-bold tabular-nums">{healData?.partialCount || 0}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="flex items-center gap-1"><XCircle className="w-3 h-3 text-red-500" />{t("sp3.failed", "Failed")}</span>
+                      <span className="font-bold tabular-nums">{healData?.failedCount || 0}</span>
+                    </div>
+                  </div>
+                </Card>
+                <Card className="p-4 text-center" data-testid="stat-heal-time">
+                  <p className="text-[10px] text-muted-foreground uppercase">{t("sp3.avgHealTime", "Avg Heal Time")}</p>
+                  <p className="text-xl font-bold tabular-nums mt-1">{healData?.avgHealingTime || 0}ms</p>
+                  <p className="text-[9px] text-muted-foreground mt-1">{healData?.totalHealings || 0} {t("sp3.totalHealings", "total healings")}</p>
+                </Card>
+              </div>
+
+              {(healData?.errorBreakdown?.length || 0) > 0 && (
+                <Card className="p-5 space-y-3" data-testid="card-heal-errors">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <Bug className="w-3.5 h-3.5" />
+                    {t("sp3.errorTypes", "Error Type Analysis")}
+                  </h4>
+                  <div className="space-y-2">
+                    {healData?.errorBreakdown.map((err, i) => (
+                      <div key={i} className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-medium">{err.type}</span>
+                          <span className="text-muted-foreground">{err.healed}/{err.total} ({err.healRate}%)</span>
+                        </div>
+                        <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full transition-all duration-500 ${err.healRate >= 80 ? "bg-green-500" : err.healRate >= 50 ? "bg-yellow-500" : "bg-red-500"}`}
+                            style={{ width: `${err.healRate}%` }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {(healData?.strategyBreakdown?.length || 0) > 0 && (
+                <Card className="p-5 space-y-3" data-testid="card-heal-strategies">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <Shield className="w-3.5 h-3.5" />
+                    {t("sp3.strategies", "Healing Strategies")}
+                  </h4>
+                  <div className="space-y-1.5">
+                    {healData?.strategyBreakdown.map((strat, i) => (
+                      <div key={i} className="flex items-center justify-between gap-2 text-xs p-2 rounded-md bg-muted/50">
+                        <span className="font-medium uppercase">{strat.strategy}</span>
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <span>{strat.total}x used</span>
+                          <Badge variant={strat.successRate >= 80 ? "default" : "secondary"} className="text-[8px] py-0 px-1">
+                            {strat.successRate}%
+                          </Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {(healData?.preventionRules?.length || 0) > 0 && (
+                <Card className="p-5 space-y-3" data-testid="card-heal-prevention">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <ShieldAlert className="w-3.5 h-3.5" />
+                    {t("sp3.preventionRules", "Learned Prevention Rules")}
+                  </h4>
+                  <div className="space-y-1.5">
+                    {healData?.preventionRules.map((rule, i) => (
+                      <div key={i} className="p-2 rounded-md bg-muted/30 border-l-2 border-l-green-500/50" data-testid={`prevention-rule-${i}`}>
+                        <p className="text-xs">{rule.rule}</p>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <Badge variant="outline" className="text-[8px] py-0 px-1">{rule.errorType}</Badge>
+                          <Badge variant="secondary" className="text-[8px] py-0 px-1">{rule.strategy}</Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {(healData?.timeline?.length || 0) > 0 && (
+                <Card className="p-5" data-testid="card-heal-timeline">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                    {t("sp3.healingTimeline", "Healing Timeline")}
+                  </h4>
+                  <ScrollArea className="h-64">
+                    <div className="space-y-1.5">
+                      {healData?.timeline.map((h, i) => {
+                        const outcomeColor = h.outcome === "healed" ? "border-l-green-500" : h.outcome === "partial" ? "border-l-yellow-500" : "border-l-red-500";
+                        return (
+                          <div key={i} className={`flex items-start gap-2 p-2 rounded-md bg-muted/30 border-l-2 ${outcomeColor}`} data-testid={`heal-entry-${i}`}>
+                            <HeartPulse className="w-3.5 h-3.5 mt-0.5 shrink-0 text-muted-foreground" />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[10px] text-muted-foreground tabular-nums">
+                                  {new Date(h.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                </span>
+                                <Badge variant="outline" className="text-[8px] py-0 px-1">{h.errorType}</Badge>
+                                <Badge variant={h.outcome === "healed" ? "default" : "destructive"} className="text-[8px] py-0 px-1">
+                                  {h.outcome.toUpperCase()}
+                                </Badge>
+                                <span className="text-[9px] text-muted-foreground">{h.healingTimeMs}ms</span>
+                              </div>
+                              <p className="text-xs mt-0.5 truncate">{h.diagnosis}</p>
+                              <p className="text-[9px] text-muted-foreground mt-0.5">{t("sp3.strategy", "Strategy")}: {h.strategy}</p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </ScrollArea>
+                </Card>
+              )}
+
+              {(healData?.totalHealings || 0) === 0 && (
+                <Card className="p-8 text-center">
+                  <HeartPulse className="w-8 h-8 mx-auto text-muted-foreground/30 mb-2" />
+                  <p className="text-xs text-muted-foreground">
+                    {t("sp3.healEmpty", "No healing records yet. When ICE encounters and autonomously recovers from errors, healing data will appear here.")}
+                  </p>
                 </Card>
               )}
             </div>

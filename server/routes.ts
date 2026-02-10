@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { db } from "./db";
 import type { TaskStep, RiskLevel } from "@shared/schema";
-import { actionLogs, auditLogs as auditLogsTable, tasks, incidents, commandRuns, conversationSummaries, projectReports, scheduledTasks, customTools, memoryEntries } from "@shared/schema";
+import { actionLogs, auditLogs as auditLogsTable, tasks, incidents, commandRuns, conversationSummaries, projectReports, scheduledTasks, customTools, memoryEntries, evolutionRecords, knowledgeNodes, healingRecords } from "@shared/schema";
 import { users } from "@shared/models/auth";
 import { randomUUID, createHash, createHmac } from "crypto";
 import { sql, count, countDistinct, eq, gte, and, desc } from "drizzle-orm";
@@ -2666,6 +2666,226 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error computing swarm intelligence:", error);
       res.status(500).json({ message: "Failed to compute swarm intelligence" });
+    }
+  });
+
+  // ============ ADMIN SUPERPOWERS PHASE 3: EVOLUTION + KNOWLEDGE + HEALING ============
+
+  app.get("/api/admin/superpowers/evolution", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!(await requireAdmin(req, res))) return;
+
+      const [allEvolutions, recentActions] = await Promise.all([
+        db.select().from(evolutionRecords).orderBy(desc(evolutionRecords.createdAt)).limit(100),
+        db.select().from(actionLogs).orderBy(desc(actionLogs.createdAt)).limit(500),
+      ]);
+
+      const totalActions = recentActions.length;
+      const successCount = recentActions.filter(a => a.status === "completed").length;
+      const failCount = recentActions.filter(a => a.status === "failed" || a.status === "error").length;
+      const currentSuccessRate = totalActions > 0 ? Math.round((successCount / totalActions) * 100) : 100;
+
+      const currentGen = allEvolutions.length > 0 ? Math.max(...allEvolutions.map(e => e.generation)) : 0;
+
+      const domainCounts: Record<string, number> = {};
+      for (const e of allEvolutions) {
+        domainCounts[e.domain] = (domainCounts[e.domain] || 0) + 1;
+      }
+      const topDomain = Object.entries(domainCounts).sort(([, a], [, b]) => b - a)[0]?.[0] || "general";
+
+      const typeBreakdown: Record<string, number> = {};
+      for (const e of allEvolutions) {
+        typeBreakdown[e.type] = (typeBreakdown[e.type] || 0) + 1;
+      }
+
+      const timeline = allEvolutions.slice(0, 50).map(e => ({
+        id: e.id,
+        generation: e.generation,
+        type: e.type,
+        domain: e.domain,
+        trigger: e.trigger,
+        analysis: e.analysis,
+        improvement: e.improvement,
+        capabilityGain: e.capabilityGain,
+        status: e.status,
+        beforeMetrics: e.beforeMetrics,
+        afterMetrics: e.afterMetrics,
+        createdAt: e.createdAt,
+      }));
+
+      const genHistory: { gen: number; successRate: number; improvements: number; domain: string }[] = [];
+      const genMap = new Map<number, typeof allEvolutions>();
+      for (const e of allEvolutions) {
+        if (!genMap.has(e.generation)) genMap.set(e.generation, []);
+        genMap.get(e.generation)!.push(e);
+      }
+      for (const [gen, records] of Array.from(genMap.entries()).sort(([a], [b]) => a - b)) {
+        const metrics = records[0].beforeMetrics as any;
+        genHistory.push({
+          gen,
+          successRate: metrics?.successRate || 0,
+          improvements: records.length,
+          domain: records[0].domain,
+        });
+      }
+
+      res.json({
+        currentGeneration: currentGen,
+        totalEvolutions: allEvolutions.length,
+        currentSuccessRate,
+        failCount,
+        topDomain,
+        typeBreakdown,
+        timeline,
+        genHistory,
+        generatedAt: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.error("Error computing evolution data:", error);
+      res.status(500).json({ message: "Failed to compute evolution data" });
+    }
+  });
+
+  app.get("/api/admin/superpowers/knowledge-galaxy", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!(await requireAdmin(req, res))) return;
+
+      const allNodes = await db.select().from(knowledgeNodes).orderBy(desc(knowledgeNodes.createdAt)).limit(500);
+
+      const totalNodes = allNodes.length;
+      const totalConnections = allNodes.reduce((sum, n) => sum + (n.connections?.length || 0), 0);
+      const avgConfidence = totalNodes > 0 ? Math.round(allNodes.reduce((s, n) => s + n.confidence, 0) / totalNodes) : 0;
+      const totalAccesses = allNodes.reduce((s, n) => s + n.accessCount, 0);
+
+      const categoryCounts: Record<string, number> = {};
+      const sourceCounts: Record<string, number> = {};
+      const tagCounts: Record<string, number> = {};
+      for (const n of allNodes) {
+        categoryCounts[n.category] = (categoryCounts[n.category] || 0) + 1;
+        sourceCounts[n.source] = (sourceCounts[n.source] || 0) + 1;
+        for (const tag of (n.tags || [])) {
+          tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+        }
+      }
+
+      const topCategories = Object.entries(categoryCounts).sort(([, a], [, b]) => b - a).slice(0, 10)
+        .map(([name, count]) => ({ name, count }));
+      const topSources = Object.entries(sourceCounts).sort(([, a], [, b]) => b - a)
+        .map(([name, count]) => ({ name, count }));
+      const topTags = Object.entries(tagCounts).sort(([, a], [, b]) => b - a).slice(0, 20)
+        .map(([name, count]) => ({ name, count }));
+
+      const mostAccessed = [...allNodes].sort((a, b) => b.accessCount - a.accessCount).slice(0, 10)
+        .map(n => ({ id: n.id, topic: n.topic, accessCount: n.accessCount, confidence: n.confidence }));
+      const mostConnected = [...allNodes].sort((a, b) => (b.connections?.length || 0) - (a.connections?.length || 0)).slice(0, 10)
+        .map(n => ({ id: n.id, topic: n.topic, connections: n.connections?.length || 0, confidence: n.confidence }));
+
+      const starMap = allNodes.slice(0, 100).map(n => ({
+        id: n.id,
+        topic: n.topic,
+        category: n.category,
+        confidence: n.confidence,
+        accessCount: n.accessCount,
+        connections: n.connections || [],
+        tags: n.tags || [],
+        createdAt: n.createdAt,
+      }));
+
+      res.json({
+        totalNodes,
+        totalConnections,
+        avgConfidence,
+        totalAccesses,
+        topCategories,
+        topSources,
+        topTags,
+        mostAccessed,
+        mostConnected,
+        starMap,
+        generatedAt: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.error("Error computing knowledge galaxy:", error);
+      res.status(500).json({ message: "Failed to compute knowledge galaxy" });
+    }
+  });
+
+  app.get("/api/admin/superpowers/healing-matrix", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!(await requireAdmin(req, res))) return;
+
+      const allHealing = await db.select().from(healingRecords).orderBy(desc(healingRecords.createdAt)).limit(500);
+
+      const totalHealings = allHealing.length;
+      const healedCount = allHealing.filter(h => h.outcome === "healed").length;
+      const partialCount = allHealing.filter(h => h.outcome === "partial").length;
+      const failedCount = allHealing.filter(h => h.outcome === "failed").length;
+      const healRate = totalHealings > 0 ? Math.round((healedCount / totalHealings) * 100) : 100;
+      const avgHealingTime = totalHealings > 0 ? Math.round(allHealing.reduce((s, h) => s + h.healingTimeMs, 0) / totalHealings) : 0;
+
+      const errorTypes: Record<string, { total: number; healed: number }> = {};
+      const strategyCounts: Record<string, { total: number; healed: number }> = {};
+      for (const h of allHealing) {
+        if (!errorTypes[h.errorType]) errorTypes[h.errorType] = { total: 0, healed: 0 };
+        errorTypes[h.errorType].total++;
+        if (h.outcome === "healed") errorTypes[h.errorType].healed++;
+
+        if (!strategyCounts[h.strategy]) strategyCounts[h.strategy] = { total: 0, healed: 0 };
+        strategyCounts[h.strategy].total++;
+        if (h.outcome === "healed") strategyCounts[h.strategy].healed++;
+      }
+
+      const errorBreakdown = Object.entries(errorTypes)
+        .sort(([, a], [, b]) => b.total - a.total)
+        .map(([type, data]) => ({
+          type,
+          total: data.total,
+          healed: data.healed,
+          healRate: data.total > 0 ? Math.round((data.healed / data.total) * 100) : 0,
+        }));
+
+      const strategyBreakdown = Object.entries(strategyCounts)
+        .sort(([, a], [, b]) => b.total - a.total)
+        .map(([strategy, data]) => ({
+          strategy,
+          total: data.total,
+          healed: data.healed,
+          successRate: data.total > 0 ? Math.round((data.healed / data.total) * 100) : 0,
+        }));
+
+      const preventionRules = allHealing
+        .filter(h => h.preventionRule && h.outcome === "healed")
+        .map(h => ({ rule: h.preventionRule!, errorType: h.errorType, strategy: h.strategy }))
+        .slice(0, 20);
+
+      const timeline = allHealing.slice(0, 50).map(h => ({
+        id: h.id,
+        errorType: h.errorType,
+        errorMessage: h.errorMessage.substring(0, 200),
+        diagnosis: h.diagnosis.substring(0, 200),
+        strategy: h.strategy,
+        outcome: h.outcome,
+        healingTimeMs: h.healingTimeMs,
+        preventionRule: h.preventionRule,
+        createdAt: h.createdAt,
+      }));
+
+      res.json({
+        totalHealings,
+        healedCount,
+        partialCount,
+        failedCount,
+        healRate,
+        avgHealingTime,
+        errorBreakdown,
+        strategyBreakdown,
+        preventionRules,
+        timeline,
+        generatedAt: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.error("Error computing healing matrix:", error);
+      res.status(500).json({ message: "Failed to compute healing matrix" });
     }
   });
 

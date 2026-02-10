@@ -5,6 +5,9 @@ import { executeTool, TOOL_DEFINITIONS } from "./tools";
 import { isAuthenticated } from "../auth";
 import * as fs from "fs/promises";
 import * as path from "path";
+import { db } from "../../db";
+import { evolutionRecords, knowledgeNodes, healingRecords } from "@shared/schema";
+import { desc, sql } from "drizzle-orm";
 interface VoiceDef {
   id: string;
   name: string;
@@ -724,6 +727,44 @@ export function registerChatRoutes(app: Express): void {
           if (a.filesAffected && a.filesAffected.length > 0) memoryContext += ` files: ${a.filesAffected.join(", ")}`;
           memoryContext += "\n";
         }
+      }
+
+      try {
+        const [latestEvolution, knowledgeCount, recentHealing] = await Promise.all([
+          db.select().from(evolutionRecords).orderBy(desc(evolutionRecords.createdAt)).limit(3),
+          db.select({ count: sql<number>`count(*)` }).from(knowledgeNodes),
+          db.select().from(healingRecords).orderBy(desc(healingRecords.createdAt)).limit(5),
+        ]);
+
+        if (latestEvolution.length > 0) {
+          const latestGen = Math.max(...latestEvolution.map(e => e.generation));
+          memoryContext += `\n\n## SELF-EVOLUTION STATUS (Generation ${latestGen})\n`;
+          memoryContext += `You have evolved ${latestEvolution.length} times. Latest improvements:\n`;
+          for (const e of latestEvolution.slice(0, 2)) {
+            memoryContext += `- [Gen ${e.generation}/${e.domain}] ${e.capabilityGain || e.improvement.slice(0, 100)}\n`;
+          }
+          memoryContext += `Use self_evolve tool to analyze performance and evolve further.\n`;
+        }
+
+        const knCount = Number(knowledgeCount[0]?.count || 0);
+        if (knCount > 0) {
+          memoryContext += `\n\n## KNOWLEDGE FRONTIER\n`;
+          memoryContext += `Your knowledge graph contains ${knCount} nodes. Use recall_knowledge to search and learn_knowledge to grow it.\n`;
+          memoryContext += `You are a learning entity — save important discoveries, user preferences, and insights to your knowledge graph.\n`;
+        }
+
+        if (recentHealing.length > 0) {
+          const healedCount = recentHealing.filter(h => h.outcome === "healed").length;
+          memoryContext += `\n\n## HEALING SYSTEM\n`;
+          memoryContext += `Recent self-healing: ${healedCount}/${recentHealing.length} errors autonomously healed.\n`;
+          const latestRule = recentHealing.find(h => h.preventionRule);
+          if (latestRule) {
+            memoryContext += `Latest prevention rule: ${latestRule.preventionRule}\n`;
+          }
+          memoryContext += `Use self_heal tool when encountering errors for autonomous diagnosis and recovery.\n`;
+        }
+      } catch (ctxErr) {
+        // Non-critical: evolution/knowledge context injection failed silently
       }
 
       if (messageCount > MESSAGE_THRESHOLD) {

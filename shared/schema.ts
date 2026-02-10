@@ -387,6 +387,81 @@ export type TaskStep = {
 
 export type TaskStatus = "pending" | "planning" | "planned" | "confirming" | "executing" | "completed" | "failed" | "stopped" | "rejected" | "halted";
 
+export const evolutionRecords = pgTable("evolution_records", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id"),
+  generation: integer("generation").notNull().default(1),
+  type: text("type").notNull().default("performance_analysis"),
+  trigger: text("trigger").notNull().default("auto"),
+  analysis: text("analysis").notNull(),
+  improvement: text("improvement").notNull(),
+  domain: text("domain").notNull().default("general"),
+  beforeMetrics: jsonb("before_metrics").default(sql`'{}'::jsonb`),
+  afterMetrics: jsonb("after_metrics").default(sql`'{}'::jsonb`),
+  capabilityGain: text("capability_gain"),
+  status: text("status").notNull().default("applied"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const knowledgeNodes = pgTable("knowledge_nodes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id"),
+  topic: text("topic").notNull(),
+  content: text("content").notNull(),
+  source: text("source").notNull().default("conversation"),
+  category: text("category").notNull().default("general"),
+  confidence: integer("confidence").notNull().default(80),
+  connections: text("connections").array().default(sql`'{}'::text[]`),
+  accessCount: integer("access_count").notNull().default(0),
+  lastAccessed: timestamp("last_accessed"),
+  tags: text("tags").array().default(sql`'{}'::text[]`),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const healingRecords = pgTable("healing_records", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id"),
+  errorType: text("error_type").notNull(),
+  errorMessage: text("error_message").notNull(),
+  diagnosis: text("diagnosis").notNull(),
+  strategy: text("strategy").notNull().default("retry"),
+  fixApplied: text("fix_applied").notNull(),
+  outcome: text("outcome").notNull().default("healed"),
+  healingTimeMs: integer("healing_time_ms").notNull().default(0),
+  preventionRule: text("prevention_rule"),
+  context: text("context"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertEvolutionRecordSchema = createInsertSchema(evolutionRecords).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertKnowledgeNodeSchema = createInsertSchema(knowledgeNodes).omit({
+  id: true,
+  createdAt: true,
+  lastAccessed: true,
+});
+
+export const insertHealingRecordSchema = createInsertSchema(healingRecords).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type EvolutionRecord = typeof evolutionRecords.$inferSelect;
+export type InsertEvolutionRecord = z.infer<typeof insertEvolutionRecordSchema>;
+export type KnowledgeNode = typeof knowledgeNodes.$inferSelect;
+export type InsertKnowledgeNode = z.infer<typeof insertKnowledgeNodeSchema>;
+export type HealingRecord = typeof healingRecords.$inferSelect;
+export type InsertHealingRecord = z.infer<typeof insertHealingRecordSchema>;
+
+export type EvolutionType = "performance_analysis" | "capability_expansion" | "strategy_update" | "prompt_improvement" | "tool_optimization";
+export type EvolutionStatus = "proposed" | "applied" | "measured" | "reverted";
+export type HealingOutcome = "healed" | "partial" | "failed";
+export type HealingStrategy = "retry" | "fallback_model" | "simplify" | "decompose" | "skip" | "patch";
+export type KnowledgeSource = "conversation" | "wikipedia" | "web_search" | "synthesis" | "user_teaching";
+
 export type RiskLevel = "LOW" | "MEDIUM" | "HIGH";
 export type ApprovalPhase = "PLAN" | "EXECUTE";
 export type ApprovalDecision = "APPROVE" | "REJECT";

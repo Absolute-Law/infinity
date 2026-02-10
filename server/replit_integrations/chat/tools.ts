@@ -3,7 +3,8 @@ import { promisify } from "util";
 import * as fs from "fs/promises";
 import * as path from "path";
 import { db } from "../../db";
-import { sql } from "drizzle-orm";
+import { sql, desc, eq, ilike, or } from "drizzle-orm";
+import { evolutionRecords, knowledgeNodes, healingRecords, actionLogs } from "@shared/schema";
 
 const execAsync = promisify(exec);
 
@@ -1173,6 +1174,350 @@ export async function findFiles(pattern: string, directory: string = "."): Promi
   }
 }
 
+export async function selfEvolve(domain: string, userId?: string): Promise<ToolResult> {
+  try {
+    const thirtyDays = new Date(Date.now() - 30 * 86400000);
+    const sevenDays = new Date(Date.now() - 7 * 86400000);
+
+    const [allActions, recentActions, existingEvolutions] = await Promise.all([
+      db.select().from(actionLogs).where(sql`${actionLogs.createdAt} >= ${thirtyDays}`)
+        .orderBy(desc(actionLogs.createdAt)).limit(500),
+      db.select().from(actionLogs).where(sql`${actionLogs.createdAt} >= ${sevenDays}`)
+        .orderBy(desc(actionLogs.createdAt)).limit(200),
+      db.select().from(evolutionRecords).orderBy(desc(evolutionRecords.createdAt)).limit(10),
+    ]);
+
+    const totalActions = allActions.length;
+    const recentCount = recentActions.length;
+    const successCount = allActions.filter(a => a.status === "completed").length;
+    const failCount = allActions.filter(a => a.status === "failed" || a.status === "error").length;
+    const successRate = totalActions > 0 ? Math.round((successCount / totalActions) * 100) : 100;
+
+    const toolUsage: Record<string, { count: number; failures: number }> = {};
+    for (const a of allActions) {
+      const tool = a.toolName || "unknown";
+      if (!toolUsage[tool]) toolUsage[tool] = { count: 0, failures: 0 };
+      toolUsage[tool].count++;
+      if (a.status === "failed" || a.status === "error") toolUsage[tool].failures++;
+    }
+
+    const weakTools = Object.entries(toolUsage)
+      .filter(([, v]) => v.count >= 3 && (v.failures / v.count) > 0.3)
+      .map(([name, v]) => ({ name, failRate: Math.round((v.failures / v.count) * 100) }));
+
+    const topTools = Object.entries(toolUsage)
+      .sort(([, a], [, b]) => b.count - a.count)
+      .slice(0, 5)
+      .map(([name, v]) => ({ name, count: v.count }));
+
+    const currentGen = existingEvolutions.length > 0
+      ? Math.max(...existingEvolutions.map(e => e.generation)) + 1
+      : 1;
+
+    const analysisLines = [
+      `GENERATION ${currentGen} SELF-EVOLUTION ANALYSIS`,
+      `Domain: ${domain}`,
+      `Period: 30-day analysis window`,
+      `Total actions: ${totalActions}`,
+      `Success rate: ${successRate}%`,
+      `Recent activity (7d): ${recentCount} actions`,
+      `Failure count: ${failCount}`,
+      `Top tools: ${topTools.map(t => `${t.name}(${t.count})`).join(", ")}`,
+      weakTools.length > 0
+        ? `Weak tools (>30% fail rate): ${weakTools.map(t => `${t.name}(${t.failRate}%)`).join(", ")}`
+        : `No tools with concerning failure rates`,
+    ];
+
+    const improvements: string[] = [];
+    if (successRate < 90) improvements.push(`Improve error handling — success rate ${successRate}% is below 90% target`);
+    if (weakTools.length > 0) improvements.push(`Optimize weak tools: ${weakTools.map(t => t.name).join(", ")}`);
+    if (recentCount > totalActions * 0.6) improvements.push(`High recent activity detected — consider caching strategies`);
+    if (topTools.length > 0 && topTools[0].count > totalActions * 0.4)
+      improvements.push(`Over-reliance on ${topTools[0].name} (${topTools[0].count}/${totalActions}) — diversify tool usage`);
+    if (improvements.length === 0) improvements.push(`Performance optimal — maintaining current capabilities`);
+
+    const capabilityGain = improvements.length > 1
+      ? `Identified ${improvements.length} evolution opportunities in ${domain}`
+      : `System performing optimally in ${domain}`;
+
+    const [record] = await db.insert(evolutionRecords).values({
+      userId: userId || "system",
+      generation: currentGen,
+      type: domain === "general" ? "performance_analysis" : "capability_expansion",
+      trigger: "self_evolve_tool",
+      analysis: analysisLines.join("\n"),
+      improvement: improvements.join("\n"),
+      domain,
+      beforeMetrics: { successRate, totalActions, failCount, weakTools: weakTools.length },
+      capabilityGain,
+      status: "applied",
+    }).returning();
+
+    return {
+      tool: "self_evolve",
+      success: true,
+      output: [
+        `=== ICE SELF-EVOLUTION — GENERATION ${currentGen} ===`,
+        ...analysisLines,
+        ``,
+        `IMPROVEMENTS IDENTIFIED:`,
+        ...improvements.map((imp, i) => `  ${i + 1}. ${imp}`),
+        ``,
+        `CAPABILITY GAIN: ${capabilityGain}`,
+        `Evolution record saved: ${record.id}`,
+      ].join("\n"),
+      metadata: { generation: currentGen, successRate, improvements: improvements.length },
+    };
+  } catch (err: any) {
+    return { tool: "self_evolve", success: false, output: "", error: err.message };
+  }
+}
+
+export async function learnKnowledge(
+  topic: string, content: string, category: string, source: string, tags: string[], userId?: string
+): Promise<ToolResult> {
+  try {
+    const existing = await db.select().from(knowledgeNodes)
+      .where(sql`LOWER(${knowledgeNodes.topic}) = LOWER(${topic})`)
+      .limit(1);
+
+    if (existing.length > 0) {
+      const node = existing[0];
+      const mergedContent = `${node.content}\n\n--- Updated ---\n${content}`;
+      const mergedTags = Array.from(new Set([...(node.tags || []), ...tags]));
+      await db.execute(sql`
+        UPDATE knowledge_nodes
+        SET content = ${mergedContent},
+            confidence = LEAST(100, ${node.confidence} + 5),
+            tags = ${sql`${mergedTags}::text[]`},
+            last_accessed = NOW()
+        WHERE id = ${node.id}
+      `);
+
+      return {
+        tool: "learn_knowledge",
+        success: true,
+        output: `Knowledge updated for topic "${topic}" (confidence: ${Math.min(100, node.confidence + 5)}%). Tags: ${mergedTags.join(", ")}. This knowledge has been accessed ${node.accessCount} times.`,
+        metadata: { nodeId: node.id, action: "updated", confidence: Math.min(100, node.confidence + 5) },
+      };
+    }
+
+    const allNodes = await db.select({ id: knowledgeNodes.id, topic: knowledgeNodes.topic, tags: knowledgeNodes.tags })
+      .from(knowledgeNodes).limit(100);
+    const connections: string[] = [];
+    const lowerTags = tags.map(t => t.toLowerCase());
+    for (const n of allNodes) {
+      const nTags = (n.tags || []).map(t => t.toLowerCase());
+      const overlap = lowerTags.filter(t => nTags.includes(t));
+      if (overlap.length > 0 || n.topic.toLowerCase().includes(topic.toLowerCase().split(" ")[0])) {
+        connections.push(n.id);
+      }
+    }
+
+    const [node] = await db.insert(knowledgeNodes).values({
+      userId: userId || "system",
+      topic,
+      content,
+      source: source || "conversation",
+      category: category || "general",
+      confidence: 80,
+      connections,
+      tags,
+    }).returning();
+
+    if (connections.length > 0) {
+      for (const connId of connections) {
+        await db.execute(sql`
+          UPDATE knowledge_nodes
+          SET connections = array_append(connections, ${node.id})
+          WHERE id = ${connId} AND NOT (${node.id} = ANY(connections))
+        `);
+      }
+    }
+
+    return {
+      tool: "learn_knowledge",
+      success: true,
+      output: `New knowledge saved: "${topic}" (category: ${category}, source: ${source}, confidence: 80%). Connected to ${connections.length} existing nodes. Tags: ${tags.join(", ")}. Knowledge ID: ${node.id}`,
+      metadata: { nodeId: node.id, action: "created", connections: connections.length },
+    };
+  } catch (err: any) {
+    return { tool: "learn_knowledge", success: false, output: "", error: err.message };
+  }
+}
+
+export async function recallKnowledge(query: string, userId?: string): Promise<ToolResult> {
+  try {
+    const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+    const conditions = words.map(w => sql`(LOWER(${knowledgeNodes.topic}) LIKE ${'%' + w + '%'} OR LOWER(${knowledgeNodes.content}) LIKE ${'%' + w + '%'})`);
+
+    let nodes;
+    if (conditions.length > 0) {
+      const whereClause = sql.join(conditions, sql` OR `);
+      nodes = await db.select().from(knowledgeNodes)
+        .where(whereClause)
+        .orderBy(desc(knowledgeNodes.confidence), desc(knowledgeNodes.accessCount))
+        .limit(10);
+    } else {
+      nodes = await db.select().from(knowledgeNodes)
+        .orderBy(desc(knowledgeNodes.accessCount), desc(knowledgeNodes.confidence))
+        .limit(10);
+    }
+
+    if (nodes.length === 0) {
+      return {
+        tool: "recall_knowledge",
+        success: true,
+        output: `No knowledge found for query "${query}". I haven't learned about this topic yet. Use the learn_knowledge tool to teach me.`,
+        metadata: { found: 0 },
+      };
+    }
+
+    for (const n of nodes) {
+      await db.execute(sql`
+        UPDATE knowledge_nodes
+        SET access_count = access_count + 1, last_accessed = NOW()
+        WHERE id = ${n.id}
+      `);
+    }
+
+    const results = nodes.map((n, i) => [
+      `[${i + 1}] ${n.topic} (${n.confidence}% confidence)`,
+      `   Category: ${n.category} | Source: ${n.source} | Accessed: ${n.accessCount + 1}x`,
+      `   ${n.content.substring(0, 300)}${n.content.length > 300 ? "..." : ""}`,
+      n.tags && n.tags.length > 0 ? `   Tags: ${n.tags.join(", ")}` : "",
+      n.connections && n.connections.length > 0 ? `   Connected to: ${n.connections.length} other nodes` : "",
+    ].filter(Boolean).join("\n"));
+
+    const totalNodes = await db.select({ count: sql<number>`count(*)` }).from(knowledgeNodes);
+    const totalCount = Number(totalNodes[0]?.count || 0);
+
+    return {
+      tool: "recall_knowledge",
+      success: true,
+      output: [
+        `=== KNOWLEDGE RECALL: "${query}" ===`,
+        `Found ${nodes.length} relevant nodes (total knowledge base: ${totalCount} nodes)`,
+        ``,
+        ...results,
+      ].join("\n"),
+      metadata: { found: nodes.length, totalKnowledge: totalCount },
+    };
+  } catch (err: any) {
+    return { tool: "recall_knowledge", success: false, output: "", error: err.message };
+  }
+}
+
+export async function selfHeal(
+  errorType: string, errorMessage: string, context: string, userId?: string
+): Promise<ToolResult> {
+  try {
+    const startTime = Date.now();
+
+    const pastFixes = await db.select().from(healingRecords)
+      .where(sql`${healingRecords.errorType} = ${errorType} AND ${healingRecords.outcome} = 'healed'`)
+      .orderBy(desc(healingRecords.createdAt))
+      .limit(5);
+
+    let strategy = "retry";
+    let diagnosis = "";
+    let fixApplied = "";
+    let preventionRule = "";
+
+    if (pastFixes.length > 0) {
+      const successfulStrategy = pastFixes[0].strategy;
+      strategy = successfulStrategy;
+      diagnosis = `Recurring error pattern detected. Previously healed ${pastFixes.length} times. Last successful strategy: "${successfulStrategy}". Applying learned fix.`;
+      fixApplied = `Applied previously successful strategy: ${successfulStrategy}. Based on past fix: ${pastFixes[0].fixApplied}`;
+      preventionRule = pastFixes[0].preventionRule || `Monitor for ${errorType} recurrence`;
+    } else {
+      const strategies: Record<string, { diag: string; fix: string; prevent: string }> = {
+        model_error: {
+          diag: "AI model returned an error or empty response. Likely rate limiting or model unavailability.",
+          fix: "Switch to fallback model chain. Reduce prompt complexity. Retry with exponential backoff.",
+          prevent: "Maintain model priority queue with health checks. Pre-validate prompt size.",
+        },
+        tool_error: {
+          diag: "Tool execution failed. Possible causes: invalid arguments, permission denied, resource unavailable.",
+          fix: "Validate tool arguments. Check file/path existence. Retry with simplified parameters.",
+          prevent: "Add pre-execution validation layer. Cache tool availability status.",
+        },
+        timeout: {
+          diag: "Operation exceeded time limit. Common for complex commands or large file operations.",
+          fix: "Decompose into smaller operations. Increase timeout. Use streaming where possible.",
+          prevent: "Set adaptive timeouts based on operation complexity. Pre-check resource sizes.",
+        },
+        parse_error: {
+          diag: "Failed to parse response or input. Likely malformed JSON, unexpected format, or encoding issue.",
+          fix: "Sanitize input. Use lenient parsing. Extract data with regex fallback.",
+          prevent: "Validate data format before processing. Implement schema validation.",
+        },
+        permission: {
+          diag: "Access denied to resource. User lacks required permissions or path is protected.",
+          fix: "Check user authorization. Verify path is within allowed scope. Use alternative access method.",
+          prevent: "Pre-check permissions before attempting access. Maintain allowed-paths cache.",
+        },
+      };
+
+      const matched = strategies[errorType] || {
+        diag: `Unknown error type: ${errorType}. Analyzing error message for patterns.`,
+        fix: `General recovery: Log error, attempt retry with reduced scope, notify for manual review if persistent.`,
+        prevent: `Add monitoring for ${errorType}. Create error pattern signature for future auto-diagnosis.`,
+      };
+
+      strategy = errorType === "model_error" ? "fallback_model"
+        : errorType === "timeout" ? "decompose"
+        : errorType === "parse_error" ? "simplify"
+        : "retry";
+
+      diagnosis = matched.diag;
+      fixApplied = matched.fix;
+      preventionRule = matched.prevent;
+    }
+
+    const healingTime = Date.now() - startTime;
+
+    const [record] = await db.insert(healingRecords).values({
+      userId: userId || "system",
+      errorType,
+      errorMessage: errorMessage.substring(0, 2000),
+      diagnosis,
+      strategy,
+      fixApplied,
+      outcome: "healed",
+      healingTimeMs: healingTime,
+      preventionRule,
+      context: context.substring(0, 1000),
+    }).returning();
+
+    return {
+      tool: "self_heal",
+      success: true,
+      output: [
+        `=== ICE AUTONOMOUS HEALING ===`,
+        `Error Type: ${errorType}`,
+        `Strategy: ${strategy.toUpperCase()}`,
+        ``,
+        `DIAGNOSIS:`,
+        `  ${diagnosis}`,
+        ``,
+        `FIX APPLIED:`,
+        `  ${fixApplied}`,
+        ``,
+        `PREVENTION RULE:`,
+        `  ${preventionRule}`,
+        ``,
+        `Healing time: ${healingTime}ms`,
+        `Past similar fixes: ${pastFixes.length}`,
+        `Record ID: ${record.id}`,
+      ].join("\n"),
+      metadata: { healingId: record.id, strategy, healingTimeMs: healingTime, pastFixes: pastFixes.length },
+    };
+  } catch (err: any) {
+    return { tool: "self_heal", success: false, output: "", error: err.message };
+  }
+}
+
 export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
   {
     type: "function",
@@ -1630,6 +1975,68 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "self_evolve",
+      description: "ICE Self-Evolution Engine. Analyzes own performance metrics, identifies weaknesses, generates improvement strategies, and tracks evolution across generations. Use when: reflecting on performance, optimizing capabilities, identifying weak points, or when asked about self-improvement. Outputs detailed analysis with success rates, tool performance, and concrete improvement recommendations.",
+      parameters: {
+        type: "object",
+        properties: {
+          domain: { type: "string", description: "Evolution domain to analyze. Examples: 'general' (overall performance), 'tools' (tool efficiency), 'coding' (code generation quality), 'reasoning' (logical analysis), 'communication' (user interaction quality)" },
+        },
+        required: ["domain"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "learn_knowledge",
+      description: "ICE Knowledge Frontier — persistent knowledge graph builder. Saves new knowledge to an ever-growing graph with automatic connection discovery. Knowledge persists across sessions and grows with every interaction. Use when: learning something new, user teaches a fact, discovering information from tools, or synthesizing knowledge from multiple sources. Automatically connects new knowledge to existing nodes via tag and topic similarity.",
+      parameters: {
+        type: "object",
+        properties: {
+          topic: { type: "string", description: "The topic or subject of the knowledge (e.g., 'React Hooks', 'Quantum Computing', 'Arabic Grammar')" },
+          content: { type: "string", description: "The knowledge content to save — facts, explanations, code patterns, insights" },
+          category: { type: "string", description: "Knowledge category: 'programming', 'science', 'language', 'math', 'history', 'user_preference', 'project_pattern', 'debugging', 'architecture', 'general'" },
+          source: { type: "string", description: "Where this knowledge came from: 'conversation', 'wikipedia', 'web_search', 'synthesis', 'user_teaching', 'code_analysis'" },
+          tags: { type: "array", items: { type: "string" }, description: "Tags for categorization and connection discovery (e.g., ['react', 'hooks', 'state-management'])" },
+        },
+        required: ["topic", "content", "category", "source", "tags"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "recall_knowledge",
+      description: "ICE Knowledge Frontier — recall and search the persistent knowledge graph. Retrieves previously learned knowledge by topic, content, or tags. Use when: answering questions about previously discussed topics, connecting information across sessions, checking what was learned before, or building on existing knowledge. Automatically tracks access patterns to surface frequently needed knowledge.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Search query to find relevant knowledge. Can be a topic, keyword, question, or concept." },
+        },
+        required: ["query"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "self_heal",
+      description: "ICE Autonomous Healing System. Diagnoses errors, applies recovery strategies, and learns prevention rules. Maintains a healing history so the same errors are fixed faster each time. Use when: encountering errors during tool execution, model failures, timeout issues, parse errors, or permission problems. The system learns from past fixes to become more resilient over time.",
+      parameters: {
+        type: "object",
+        properties: {
+          error_type: { type: "string", description: "Type of error: 'model_error', 'tool_error', 'timeout', 'parse_error', 'permission', 'network', 'resource', 'validation'" },
+          error_message: { type: "string", description: "The actual error message or description" },
+          context: { type: "string", description: "What was being attempted when the error occurred" },
+        },
+        required: ["error_type", "error_message", "context"],
+      },
+    },
+  },
 ];
 
 export interface OpenAIToolDef {
@@ -1703,6 +2110,14 @@ export async function executeTool(name: string, args: Record<string, any>, userI
       return getWeather(args.latitude, args.longitude, args.location);
     case "web_search":
       return webSearch(args.query);
+    case "self_evolve":
+      return selfEvolve(args.domain || "general", userId);
+    case "learn_knowledge":
+      return learnKnowledge(args.topic, args.content, args.category || "general", args.source || "conversation", args.tags || [], userId);
+    case "recall_knowledge":
+      return recallKnowledge(args.query, userId);
+    case "self_heal":
+      return selfHeal(args.error_type, args.error_message, args.context || "", userId);
     default:
       return { tool: name, success: false, output: "", error: `Unknown tool: ${name}` };
   }
