@@ -240,123 +240,139 @@ function AnimatedLogo({ height }: { height: string }) {
       ctx.lineCap = "round";
 
       const depthLayers = 3;
-      const depthSpacing = lerp(2.8, 4.0, morphT);
+      const depthSpacing = lerp(3.0, 4.5, morphT);
 
-      for (let layer = depthLayers; layer >= 0; layer--) {
+      for (let layer = depthLayers; layer >= 1; layer--) {
         const layerRatio = layer / depthLayers;
         const dxOff = lightAngle.x * layer * depthSpacing;
         const dyOff = lightAngle.y * layer * depthSpacing;
-
         for (let i = 0; i < N; i++) {
           const cur = curves[i];
           const typ = types[i];
-          const isICELetter = typ === 2;
-          const isBracket = typ === 1;
-
-          let baseAlpha: number, baseLw: number;
-          if (isICELetter) {
-            baseAlpha = lerp(0.7, 1.0, morphT) + 0.04 * Math.sin(t * 0.5 + i);
-            baseLw = lerp(3.5, 6.5, morphT);
-          } else if (isBracket) {
-            baseAlpha = lerp(0.4, 0.65, morphT) + 0.03 * Math.sin(t * 0.5 + i);
-            baseLw = lerp(2.8, 4.5, morphT);
-          } else {
-            baseAlpha = lerp(0.25, 0.45, morphT) + 0.03 * Math.sin(t * 0.5 + i);
-            baseLw = lerp(1.8, 3.0, morphT);
-          }
-
-          const shimmer = 0.12 * Math.sin(t * 2.5 + i * 0.8) * morphT;
-          const layerCurve = layer > 0 ? offsetCurve(cur, dxOff, dyOff) : cur;
-
-          if (layer > 0) {
-            const depthAlpha = baseAlpha * (0.06 + layerRatio * 0.14);
-            const depthLw = baseLw * (0.5 + layerRatio * 0.4);
-            drawBezier(ctx, layerCurve);
-            if (isICELetter) {
-              ctx.strokeStyle = `rgba(20, 75, 110, ${depthAlpha})`;
-            } else if (isBracket) {
-              ctx.strokeStyle = `rgba(15, 55, 85, ${depthAlpha * 0.7})`;
-            } else {
-              ctx.strokeStyle = `rgba(10, 35, 60, ${depthAlpha * 0.5})`;
-            }
-            ctx.lineWidth = depthLw;
-            ctx.stroke();
-            continue;
-          }
-
-          drawBezier(ctx, cur);
-          if (isICELetter) {
-            const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
-            const topLight = 0.12 * Math.sin(t * 0.8 + i * 0.5);
-            grad.addColorStop(0, `rgba(50, 190, 220, ${baseAlpha * 0.85 + shimmer})`);
-            grad.addColorStop(0.35, `rgba(90, 225, 248, ${Math.min(1, baseAlpha + shimmer + topLight)})`);
-            grad.addColorStop(0.65, `rgba(130, 240, 255, ${Math.min(1, baseAlpha + shimmer + 0.12)})`);
-            grad.addColorStop(1, `rgba(40, 170, 200, ${baseAlpha * 0.8 + shimmer})`);
-            ctx.strokeStyle = grad;
-          } else if (isBracket) {
-            const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
-            grad.addColorStop(0, `rgba(65, 178, 215, ${baseAlpha + shimmer * 0.4})`);
-            grad.addColorStop(1, `rgba(55, 155, 195, ${baseAlpha + shimmer * 0.4})`);
-            ctx.strokeStyle = grad;
-          } else {
-            ctx.strokeStyle = `rgba(50, 140, 180, ${baseAlpha})`;
-          }
-          ctx.lineWidth = baseLw;
+          const isICE = typ === 2;
+          const isBrk = typ === 1;
+          const bA = isICE ? lerp(0.7, 1.0, morphT) : isBrk ? lerp(0.4, 0.65, morphT) : lerp(0.25, 0.45, morphT);
+          const bLw = isICE ? lerp(3.5, 6.5, morphT) : isBrk ? lerp(2.8, 4.5, morphT) : lerp(1.8, 3.0, morphT);
+          const dA = bA * (0.05 + layerRatio * 0.15);
+          const dLw = bLw * (0.45 + layerRatio * 0.45);
+          drawBezier(ctx, offsetCurve(cur, dxOff, dyOff));
+          ctx.strokeStyle = isICE ? `rgba(20, 75, 115, ${dA})` : isBrk ? `rgba(15, 55, 90, ${dA * 0.7})` : `rgba(10, 35, 65, ${dA * 0.5})`;
+          ctx.lineWidth = dLw;
           ctx.stroke();
-
-          if (isICELetter && morphT > 0.25) {
-            drawBezier(ctx, offsetCurve(cur, -0.7, -1.1));
-            ctx.strokeStyle = `rgba(210, 250, 255, ${baseAlpha * 0.45 * morphT})`;
-            ctx.lineWidth = baseLw * 0.3;
-            ctx.stroke();
-          }
-
-          if (isBracket && morphT > 0.3) {
-            drawBezier(ctx, offsetCurve(cur, -0.4, -0.7));
-            ctx.strokeStyle = `rgba(190, 240, 255, ${baseAlpha * 0.25 * morphT})`;
-            ctx.lineWidth = baseLw * 0.2;
-            ctx.stroke();
-          }
-
-          const r1 = isICELetter ? lerp(5.5, 7, morphT) : isBracket ? lerp(4, 5, morphT) : lerp(2.5, 2, morphT);
-          const r2 = r1 * 0.85;
-          const dotA = isICELetter ? lerp(0.75, 1, morphT) : isBracket ? lerp(0.45, 0.65, morphT) : lerp(0.3, 0.4, morphT);
-
-          if (isICELetter) {
-            ctx.beginPath();
-            ctx.arc(cur.s.x, cur.s.y, r1 * 2.8, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(70, 210, 240, ${dotA * 0.25})`;
-            ctx.fill();
-          }
-
-          ctx.beginPath();
-          ctx.arc(cur.s.x, cur.s.y, r1, 0, Math.PI * 2);
-          const dg1 = ctx.createRadialGradient(cur.s.x - r1 * 0.3, cur.s.y - r1 * 0.3, 0, cur.s.x, cur.s.y, r1);
-          dg1.addColorStop(0, `rgba(230, 255, 255, ${dotA})`);
-          dg1.addColorStop(1, isICELetter ? `rgba(60, 190, 220, ${dotA * 0.8})` : isBracket ? `rgba(50, 160, 200, ${dotA * 0.7})` : `rgba(40, 130, 170, ${dotA * 0.6})`);
-          ctx.fillStyle = dg1;
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.arc(cur.e.x, cur.e.y, r2, 0, Math.PI * 2);
-          ctx.fillStyle = isICELetter
-            ? `rgba(150, 240, 255, ${dotA * 0.9})`
-            : isBracket
-              ? `rgba(110, 210, 240, ${dotA * 0.85})`
-              : `rgba(60, 160, 200, ${dotA * 0.8})`;
-          ctx.fill();
         }
       }
 
-      if (morphT > 0.2) {
-        const bloomAlpha = 0.1 * morphT * (0.8 + 0.2 * Math.sin(t * 0.8));
-        const bglow = ctx.createRadialGradient(pivotX, pivotY, 0, pivotX, pivotY, 220);
-        bglow.addColorStop(0, `rgba(80, 216, 240, ${bloomAlpha})`);
-        bglow.addColorStop(0.5, `rgba(60, 180, 220, ${bloomAlpha * 0.35})`);
-        bglow.addColorStop(1, `rgba(40, 140, 180, 0)`);
+      for (let i = 0; i < N; i++) {
+        const cur = curves[i];
+        const typ = types[i];
+        const isICE = typ === 2;
+        const isBrk = typ === 1;
+
+        const bA = (isICE ? lerp(0.7, 1.0, morphT) : isBrk ? lerp(0.4, 0.65, morphT) : lerp(0.25, 0.45, morphT)) + 0.04 * Math.sin(t * 0.5 + i);
+        const bLw = isICE ? lerp(3.5, 6.5, morphT) : isBrk ? lerp(2.8, 4.5, morphT) : lerp(1.8, 3.0, morphT);
+        const shim = 0.14 * Math.sin(t * 2.5 + i * 0.8) * morphT;
+
+        drawBezier(ctx, cur);
+        if (isICE) {
+          const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
+          const tL = 0.12 * Math.sin(t * 0.8 + i * 0.5);
+          grad.addColorStop(0, `rgba(45, 185, 218, ${bA * 0.85 + shim})`);
+          grad.addColorStop(0.3, `rgba(85, 222, 245, ${Math.min(1, bA + shim + tL)})`);
+          grad.addColorStop(0.5, `rgba(135, 242, 255, ${Math.min(1, bA + shim + 0.15)})`);
+          grad.addColorStop(0.7, `rgba(85, 222, 245, ${Math.min(1, bA + shim + tL * 0.5)})`);
+          grad.addColorStop(1, `rgba(38, 168, 198, ${bA * 0.8 + shim})`);
+          ctx.strokeStyle = grad;
+        } else if (isBrk) {
+          const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
+          grad.addColorStop(0, `rgba(62, 175, 212, ${bA + shim * 0.4})`);
+          grad.addColorStop(0.5, `rgba(88, 205, 238, ${bA + shim * 0.3})`);
+          grad.addColorStop(1, `rgba(52, 155, 192, ${bA + shim * 0.4})`);
+          ctx.strokeStyle = grad;
+        } else {
+          ctx.strokeStyle = `rgba(50, 140, 180, ${bA})`;
+        }
+        ctx.lineWidth = bLw;
+        ctx.stroke();
+
+        if (isICE) {
+          drawBezier(ctx, offsetCurve(cur, -0.7, -1.1));
+          const hlG = ctx.createLinearGradient(cur.s.x, cur.s.y - 4, cur.e.x, cur.e.y - 4);
+          hlG.addColorStop(0, `rgba(200, 248, 255, ${(bA * 0.45 + shim * 0.6) * morphT})`);
+          hlG.addColorStop(0.5, `rgba(255, 255, 255, ${(bA * 0.55 + shim) * morphT})`);
+          hlG.addColorStop(1, `rgba(180, 242, 255, ${(bA * 0.3) * morphT})`);
+          ctx.strokeStyle = hlG;
+          ctx.lineWidth = bLw * 0.28;
+          ctx.stroke();
+        }
+
+        if (isBrk && morphT > 0.2) {
+          drawBezier(ctx, offsetCurve(cur, -0.4, -0.7));
+          ctx.strokeStyle = `rgba(195, 242, 255, ${bA * 0.28 * morphT})`;
+          ctx.lineWidth = bLw * 0.2;
+          ctx.stroke();
+        }
+
+        if (isICE && morphT > 0.35) {
+          const spT = Math.sin(t * 1.5 + i * 1.2) * 0.5 + 0.5;
+          const spX = lerp(cur.s.x, cur.e.x, spT);
+          const spY = lerp(cur.s.y, cur.e.y, spT) - 1.5;
+          const spR = bLw * 1.1;
+          const sp = ctx.createRadialGradient(spX, spY, 0, spX, spY, spR);
+          sp.addColorStop(0, `rgba(255, 255, 255, ${0.65 * morphT * (0.5 + shim)})`);
+          sp.addColorStop(0.4, `rgba(220, 250, 255, ${0.25 * morphT})`);
+          sp.addColorStop(1, `rgba(180, 240, 255, 0)`);
+          ctx.beginPath();
+          ctx.arc(spX, spY, spR, 0, Math.PI * 2);
+          ctx.fillStyle = sp;
+          ctx.fill();
+        }
+
+        const r1 = isICE ? lerp(5.5, 7.5, morphT) : isBrk ? lerp(4, 5.5, morphT) : lerp(2.5, 2, morphT);
+        const r2 = r1 * 0.82;
+        const dA = isICE ? lerp(0.78, 1, morphT) : isBrk ? lerp(0.45, 0.68, morphT) : lerp(0.3, 0.42, morphT);
+
+        if (isICE) {
+          ctx.beginPath();
+          ctx.arc(cur.s.x, cur.s.y, r1 * 3, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(70, 210, 240, ${dA * 0.22})`;
+          ctx.fill();
+        }
+
         ctx.beginPath();
-        ctx.arc(pivotX, pivotY, 220, 0, Math.PI * 2);
-        ctx.fillStyle = bglow;
+        ctx.arc(cur.s.x, cur.s.y, r1, 0, Math.PI * 2);
+        const dg = ctx.createRadialGradient(cur.s.x - r1 * 0.3, cur.s.y - r1 * 0.3, 0, cur.s.x, cur.s.y, r1);
+        dg.addColorStop(0, `rgba(235, 255, 255, ${dA})`);
+        dg.addColorStop(0.5, isICE ? `rgba(120, 230, 248, ${dA * 0.9})` : `rgba(80, 190, 220, ${dA * 0.8})`);
+        dg.addColorStop(1, isICE ? `rgba(55, 185, 215, ${dA * 0.75})` : isBrk ? `rgba(45, 155, 195, ${dA * 0.65})` : `rgba(35, 125, 165, ${dA * 0.55})`);
+        ctx.fillStyle = dg;
+        ctx.fill();
+
+        if (isICE) {
+          ctx.beginPath();
+          ctx.arc(cur.s.x - r1 * 0.22, cur.s.y - r1 * 0.22, r1 * 0.35, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${dA * 0.45 * morphT})`;
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(cur.e.x, cur.e.y, r2, 0, Math.PI * 2);
+        const dg2 = ctx.createRadialGradient(cur.e.x - r2 * 0.3, cur.e.y - r2 * 0.3, 0, cur.e.x, cur.e.y, r2);
+        dg2.addColorStop(0, `rgba(225, 255, 255, ${dA * 0.92})`);
+        dg2.addColorStop(1, isICE ? `rgba(50, 180, 210, ${dA * 0.7})` : isBrk ? `rgba(40, 155, 195, ${dA * 0.6})` : `rgba(30, 125, 165, ${dA * 0.5})`);
+        ctx.fillStyle = dg2;
+        ctx.fill();
+      }
+
+      if (morphT > 0.15) {
+        const blA = 0.12 * morphT * (0.8 + 0.2 * Math.sin(t * 0.8));
+        const bg = ctx.createRadialGradient(pivotX, pivotY, 0, pivotX, pivotY, 240);
+        bg.addColorStop(0, `rgba(80, 216, 240, ${blA})`);
+        bg.addColorStop(0.4, `rgba(60, 190, 230, ${blA * 0.4})`);
+        bg.addColorStop(0.7, `rgba(45, 160, 200, ${blA * 0.15})`);
+        bg.addColorStop(1, `rgba(30, 120, 160, 0)`);
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 240, 0, Math.PI * 2);
+        ctx.fillStyle = bg;
         ctx.fill();
       }
 
