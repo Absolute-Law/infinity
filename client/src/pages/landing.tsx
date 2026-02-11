@@ -143,7 +143,7 @@ function AnimatedLogo({ height }: { height: string }) {
     window.addEventListener("resize", rebuild);
 
     let t = 0;
-    const PHASE = 16;
+    const PHASE = 10;
     const lightAngle = { x: -0.4, y: -0.6 };
 
     function drawBezier(ctx: CanvasRenderingContext2D, c: Curve) {
@@ -168,7 +168,7 @@ function AnimatedLogo({ height }: { height: string }) {
       const w = parent?.clientWidth || window.innerWidth;
       const h = parent?.clientHeight || window.innerHeight;
       ctx.clearRect(0, 0, w, h);
-      t += 0.005;
+      t += 0.008;
 
       const logo = logoRef.current;
       const ice = iceRef.current;
@@ -176,16 +176,16 @@ function AnimatedLogo({ height }: { height: string }) {
 
       const pos = (t % PHASE) / PHASE;
       let morphT: number;
-      if (pos < 0.20) morphT = 0;
-      else if (pos < 0.38) morphT = ease((pos - 0.20) / 0.18);
-      else if (pos < 0.62) morphT = 1;
-      else if (pos < 0.80) morphT = 1 - ease((pos - 0.62) / 0.18);
+      if (pos < 0.12) morphT = 0;
+      else if (pos < 0.30) morphT = ease((pos - 0.12) / 0.18);
+      else if (pos < 0.60) morphT = 1;
+      else if (pos < 0.78) morphT = 1 - ease((pos - 0.60) / 0.18);
       else morphT = 0;
 
       const pivotX = w / 2;
       const pivotY = h * 0.45;
-      const logoBreath = Math.sin(t * 0.6) * 0.012 * (1 - morphT);
-      const logoRot = Math.sin(t * 0.15) * 0.04 * (1 - morphT);
+      const logoBreath = Math.sin(t * 0.8) * 0.018 * (1 - morphT);
+      const logoRot = Math.sin(t * 0.2) * 0.06 * (1 - morphT);
       const cosR = Math.cos(logoRot);
       const sinR = Math.sin(logoRot);
       const tiltX = Math.sin(t * 0.2) * 0.06;
@@ -203,11 +203,11 @@ function AnimatedLogo({ height }: { height: string }) {
       }
 
       const pointDrifts: { dx: number; dy: number }[] = [];
-      const driftAmt = 1 - morphT * 0.95;
+      const driftAmt = 1 - morphT * 0.85;
       for (let pi = 0; pi < 13; pi++) {
         pointDrifts.push({
-          dx: Math.sin(t * 0.35 + pi * 1.7) * 1.5 * driftAmt,
-          dy: Math.cos(t * 0.28 + pi * 1.3) * 1.2 * driftAmt,
+          dx: Math.sin(t * 0.5 + pi * 1.7) * 2.5 * driftAmt,
+          dy: Math.cos(t * 0.4 + pi * 1.3) * 2.0 * driftAmt,
         });
       }
 
