@@ -450,7 +450,7 @@ function CapabilityPill({ icon: Icon, label }: { icon: typeof Terminal; label: s
   );
 }
 
-function StatsRow({ t }: { t: (k: string, d?: string) => string }) {
+function StatsRow({ t }: { t: any }) {
   const stats = [
     { value: "28+", label: t("landing.statTools", "AI Tools") },
     { value: "21", label: t("landing.statModels", "Free Models") },
