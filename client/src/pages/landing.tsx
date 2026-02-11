@@ -1,8 +1,21 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Languages } from "lucide-react";
-import { MiniAnimatedLogo } from "@/components/ice-entity-overlay";
+import {
+  ArrowRight,
+  Languages,
+  Terminal,
+  Shield,
+  Cpu,
+  Globe,
+  Layers,
+  Zap,
+  Code2,
+  Database,
+  Bot,
+  FolderKanban,
+  ChevronDown,
+} from "lucide-react";
 
 interface Pt { x: number; y: number; }
 interface Curve { s: Pt; c1: Pt; c2: Pt; e: Pt; }
@@ -32,23 +45,17 @@ function getICE(cx: number, cy: number, sc: number): Curve[] {
   return [
     straight(p(bx + u * 0.65, y - H), p(bx, y)),
     straight(p(bx, y), p(bx + u * 0.65, y + H)),
-
     straight(p(iX, y - H), p(iX, y + H)),
     straight(p(iX - u * 0.25, y - H), p(iX + u * 0.25, y - H)),
-
     { s: p(cX + u * 0.55, y - H), c1: p(cX - u * 0.15, y - H * 1.05), c2: p(cX - u * 0.55, y - H * 0.45), e: p(cX - u * 0.55, y) },
     { s: p(cX - u * 0.55, y), c1: p(cX - u * 0.55, y + H * 0.45), c2: p(cX - u * 0.15, y + H * 1.05), e: p(cX + u * 0.55, y + H) },
-
     straight(p(eX - u * 0.25, y - H), p(eX - u * 0.25, y + H)),
     straight(p(eX - u * 0.25, y - H), p(eX + u * 0.5, y - H)),
     straight(p(eX - u * 0.25, y), p(eX + u * 0.35, y)),
     straight(p(eX - u * 0.25, y + H), p(eX + u * 0.5, y + H)),
-
     straight(p(sX + u * 0.2, y - H), p(sX - u * 0.2, y + H)),
-
     straight(p(gx - u * 0.65, y - H), p(gx, y)),
     straight(p(gx, y), p(gx - u * 0.65, y + H)),
-
     { s: p(bx - u * 0.15, y - H * 1.2), c1: p(cx - u, y - H * 1.35), c2: p(cx + u, y - H * 1.35), e: p(gx + u * 0.15, y - H * 1.2) },
     { s: p(bx - u * 0.15, y + H * 1.2), c1: p(cx - u, y + H * 1.35), c2: p(cx + u, y + H * 1.35), e: p(gx + u * 0.15, y + H * 1.2) },
     straight(p(bx - u * 0.3, y - H * 0.6), p(bx - u * 0.3, y + H * 0.6)),
@@ -84,11 +91,9 @@ function getLogo(cx: number, cy: number, sc: number): Curve[] {
   for (let i = 0; i < 6; i++) {
     curves.push(straight(outer[i], outer[(i + 1) % 6]));
   }
-
   for (let i = 0; i < 6; i++) {
     curves.push(straight(c, mid[i]));
   }
-
   for (let i = 0; i < 6; i++) {
     curves.push(straight(mid[i], outer[(i + 1) % 6]));
   }
@@ -108,7 +113,7 @@ function ease(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function AnimatedLogo() {
+function AnimatedLogo({ height }: { height: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef(0);
   const logoRef = useRef<Curve[]>([]);
@@ -120,16 +125,17 @@ function AnimatedLogo() {
 
     const rebuild = () => {
       const dpr = window.devicePixelRatio || 1;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const parent = canvas.parentElement;
+      const w = parent?.clientWidth || window.innerWidth;
+      const h = parent?.clientHeight || window.innerHeight;
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       canvas.style.width = w + "px";
       canvas.style.height = h + "px";
       const ctx = canvas.getContext("2d");
       if (ctx) ctx.scale(dpr, dpr);
-      const cy = h * 0.38;
-      const sc = Math.min(w * 0.32, h * 0.26, 220);
+      const cy = h * 0.45;
+      const sc = Math.min(w * 0.28, h * 0.22, 180);
       logoRef.current = getLogo(w / 2, cy, sc);
       iceRef.current = getICE(w / 2, cy, sc);
     };
@@ -138,7 +144,6 @@ function AnimatedLogo() {
 
     let t = 0;
     const PHASE = 16;
-
     const lightAngle = { x: -0.4, y: -0.6 };
 
     function drawBezier(ctx: CanvasRenderingContext2D, c: Curve) {
@@ -159,8 +164,9 @@ function AnimatedLogo() {
     const render = () => {
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const parent = canvas.parentElement;
+      const w = parent?.clientWidth || window.innerWidth;
+      const h = parent?.clientHeight || window.innerHeight;
       ctx.clearRect(0, 0, w, h);
       t += 0.005;
 
@@ -169,7 +175,6 @@ function AnimatedLogo() {
       if (!logo.length || !ice.length) { frameRef.current = requestAnimationFrame(render); return; }
 
       const pos = (t % PHASE) / PHASE;
-
       let morphT: number;
       if (pos < 0.20) morphT = 0;
       else if (pos < 0.38) morphT = ease((pos - 0.20) / 0.18);
@@ -177,13 +182,12 @@ function AnimatedLogo() {
       else if (pos < 0.80) morphT = 1 - ease((pos - 0.62) / 0.18);
       else morphT = 0;
 
+      const pivotX = w / 2;
+      const pivotY = h * 0.45;
       const logoBreath = Math.sin(t * 0.6) * 0.012 * (1 - morphT);
       const logoRot = Math.sin(t * 0.15) * 0.04 * (1 - morphT);
       const cosR = Math.cos(logoRot);
       const sinR = Math.sin(logoRot);
-      const pivotX = w / 2;
-      const pivotY = h * 0.38;
-
       const tiltX = Math.sin(t * 0.2) * 0.06;
       const tiltY = Math.cos(t * 0.15) * 0.04;
 
@@ -285,7 +289,6 @@ function AnimatedLogo() {
           if (layer > 0) {
             const depthAlpha = baseAlpha * (0.08 + layerRatio * 0.12);
             const depthLw = baseLw * (0.6 + layerRatio * 0.3);
-
             drawBezier(ctx, layerCurve);
             if (isICELetter) {
               ctx.strokeStyle = `rgba(20, 80, 110, ${depthAlpha})`;
@@ -456,11 +459,101 @@ function AnimatedLogo() {
     return () => { window.removeEventListener("resize", rebuild); cancelAnimationFrame(frameRef.current); };
   }, []);
 
-  return <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" aria-hidden="true" data-testid="canvas-animated-lines" />;
+  return (
+    <div className="relative w-full" style={{ height }}>
+      <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" aria-hidden="true" data-testid="canvas-animated-lines" />
+    </div>
+  );
+}
+
+const FEATURES = [
+  { icon: Terminal, key: "feature1" },
+  { icon: Shield, key: "feature2" },
+  { icon: Cpu, key: "feature3" },
+  { icon: Code2, key: "feature4" },
+  { icon: Database, key: "feature5" },
+  { icon: Bot, key: "feature6" },
+];
+
+const CAPABILITIES = [
+  { icon: Layers, key: "cap1" },
+  { icon: Globe, key: "cap2" },
+  { icon: FolderKanban, key: "cap3" },
+  { icon: Zap, key: "cap4" },
+];
+
+function FeatureCard({ icon: Icon, title, desc }: { icon: typeof Terminal; title: string; desc: string }) {
+  return (
+    <div
+      className="group relative p-5 rounded-md transition-all duration-300"
+      style={{
+        background: "rgba(140, 220, 255, 0.03)",
+        border: "1px solid rgba(140, 220, 255, 0.06)",
+      }}
+      data-testid="card-feature"
+    >
+      <div className="flex items-start gap-4">
+        <div
+          className="shrink-0 w-10 h-10 rounded-md flex items-center justify-center"
+          style={{ background: "rgba(80, 200, 240, 0.08)", border: "1px solid rgba(80, 200, 240, 0.12)" }}
+        >
+          <Icon className="w-5 h-5" style={{ color: "rgba(120, 220, 255, 0.9)" }} />
+        </div>
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold text-white/90 mb-1">{title}</h3>
+          <p className="text-xs leading-relaxed text-white/45">{desc}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CapabilityPill({ icon: Icon, label }: { icon: typeof Terminal; label: string }) {
+  return (
+    <div
+      className="flex items-center gap-2.5 px-4 py-2.5 rounded-md"
+      style={{
+        background: "rgba(140, 220, 255, 0.04)",
+        border: "1px solid rgba(140, 220, 255, 0.08)",
+      }}
+      data-testid="pill-capability"
+    >
+      <Icon className="w-4 h-4" style={{ color: "rgba(120, 220, 255, 0.7)" }} />
+      <span className="text-xs font-medium text-white/60">{label}</span>
+    </div>
+  );
+}
+
+function StatsRow({ t }: { t: (k: string, d?: string) => string }) {
+  const stats = [
+    { value: "28+", label: t("landing.statTools", "AI Tools") },
+    { value: "21", label: t("landing.statModels", "Free Models") },
+    { value: "14", label: t("landing.statTemplates", "Templates") },
+    { value: "0", label: t("landing.statCost", "API Cost") },
+  ];
+
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl mx-auto">
+      {stats.map((s, i) => (
+        <div key={i} className="text-center" data-testid={`stat-${i}`}>
+          <div className="text-2xl sm:text-3xl font-bold" style={{
+            background: "linear-gradient(180deg, rgba(180, 240, 255, 0.95) 0%, rgba(80, 200, 240, 0.7) 100%)",
+            WebkitBackgroundClip: "text",
+            WebkitTextFillColor: "transparent",
+            backgroundClip: "text",
+          }}>
+            {s.value}
+          </div>
+          <div className="text-[11px] text-white/35 mt-1 uppercase tracking-wider">{s.label}</div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function LandingPage() {
   const { t, i18n } = useTranslation();
+  const [scrolled, setScrolled] = useState(false);
 
   const toggleLang = () => {
     const next = i18n.language === "ar-SA" ? "en-US" : "ar-SA";
@@ -469,22 +562,47 @@ export default function LandingPage() {
     document.documentElement.lang = next;
   };
 
+  useEffect(() => {
+    const el = document.getElementById("landing-scroll");
+    if (!el) return;
+    const handler = () => setScrolled(el.scrollTop > 40);
+    el.addEventListener("scroll", handler, { passive: true });
+    return () => el.removeEventListener("scroll", handler);
+  }, []);
+
   return (
-    <div className="relative min-h-screen overflow-hidden" style={{
-      background: "radial-gradient(ellipse 120% 80% at 50% 30%, #061420 0%, #071a2e 25%, #050f1e 50%, #030a16 75%, #020610 100%)",
-    }}>
+    <div
+      id="landing-scroll"
+      className="relative overflow-y-auto overflow-x-hidden"
+      style={{
+        height: "100dvh",
+        background: "radial-gradient(ellipse 120% 80% at 50% 20%, #061420 0%, #071a2e 25%, #050f1e 50%, #030a16 75%, #020610 100%)",
+      }}
+    >
       <div className="absolute inset-0 pointer-events-none" style={{
-        background: "radial-gradient(circle at 30% 20%, rgba(80, 200, 240, 0.07) 0%, transparent 50%), radial-gradient(circle at 70% 60%, rgba(100, 180, 255, 0.05) 0%, transparent 40%), radial-gradient(circle at 50% 80%, rgba(60, 160, 220, 0.04) 0%, transparent 50%)",
+        background: "radial-gradient(circle at 30% 20%, rgba(80, 200, 240, 0.06) 0%, transparent 50%), radial-gradient(circle at 70% 60%, rgba(100, 180, 255, 0.04) 0%, transparent 40%), radial-gradient(circle at 50% 80%, rgba(60, 160, 220, 0.03) 0%, transparent 50%)",
       }} />
 
-      <AnimatedLogo />
-
-      <nav className="fixed top-0 w-full z-50" data-testid="landing-nav">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-8 py-5">
-          <span className="text-sm font-medium tracking-wide text-white/30">
-            ICE
-          </span>
+      <nav
+        className="fixed top-0 w-full z-50 transition-all duration-300"
+        style={{
+          background: scrolled ? "rgba(5, 15, 30, 0.85)" : "transparent",
+          backdropFilter: scrolled ? "blur(16px)" : "none",
+          borderBottom: scrolled ? "1px solid rgba(140, 220, 255, 0.06)" : "1px solid transparent",
+        }}
+        data-testid="landing-nav"
+      >
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-6 sm:px-8 py-4">
           <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-md flex items-center justify-center" style={{
+              background: "linear-gradient(135deg, rgba(80, 200, 240, 0.15), rgba(60, 160, 220, 0.08))",
+              border: "1px solid rgba(100, 210, 255, 0.15)",
+            }}>
+              <span className="text-[10px] font-bold" style={{ color: "rgba(140, 230, 255, 0.9)" }}>IC</span>
+            </div>
+            <span className="text-sm font-semibold tracking-wide text-white/50">ICE</span>
+          </div>
+          <div className="flex items-center flex-wrap gap-2">
             <Button
               variant="outline"
               size="icon"
@@ -494,7 +612,12 @@ export default function LandingPage() {
             >
               <Languages className="w-4 h-4" />
             </Button>
-            <Button variant="outline" className="border-white/10 text-white/70 bg-white/5 rounded-full" asChild data-testid="button-login">
+            <Button
+              variant="outline"
+              className="border-white/10 text-white/70 bg-white/5 rounded-full"
+              asChild
+              data-testid="button-login"
+            >
               <a href="/api/login">
                 {t("auth.login", "Sign In")}
                 <ArrowRight className="w-4 h-4" />
@@ -504,41 +627,135 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      <section className="relative z-10 flex flex-col min-h-screen px-6" data-testid="landing-hero">
-        <div className="flex-1" />
-        <div className="text-center pb-20 sm:pb-28 space-y-5">
-          <p className="text-xl sm:text-2xl font-bold tracking-[0.12em] uppercase" data-testid="text-hero-subtitle" style={{
-            background: "linear-gradient(135deg, #4dd8e8 0%, #7ae8f5 25%, #c8f4ff 50%, #7ae8f5 75%, #4dd8e8 100%)",
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-            backgroundClip: "text",
-            textShadow: "none",
-            filter: "drop-shadow(0 0 25px rgba(80, 216, 232, 0.35))",
-          }}>
-            {t("app.subtitle", "Infinite · Control · Everywhere")}
-          </p>
-          <div className="pt-2">
-            <Button
-              size="lg"
-              className="text-white border rounded-full px-10"
+      <section className="relative z-10 flex flex-col" style={{ minHeight: "100dvh" }} data-testid="landing-hero">
+        <AnimatedLogo height="55dvh" />
+
+        <div className="flex-1 flex flex-col items-center justify-start px-6 pb-8">
+          <div className="text-center space-y-4 max-w-xl">
+            <p
+              className="text-lg sm:text-xl font-bold tracking-[0.12em] uppercase"
+              data-testid="text-hero-subtitle"
               style={{
-                background: "linear-gradient(135deg, rgba(80, 200, 240, 0.2), rgba(60, 160, 220, 0.15))",
-                borderColor: "rgba(100, 210, 255, 0.25)",
-                boxShadow: "0 0 20px rgba(100, 210, 255, 0.1), inset 0 1px 0 rgba(255,255,255,0.08)",
+                background: "linear-gradient(135deg, #4dd8e8 0%, #7ae8f5 25%, #c8f4ff 50%, #7ae8f5 75%, #4dd8e8 100%)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
+                textShadow: "none",
+                filter: "drop-shadow(0 0 25px rgba(80, 216, 232, 0.35))",
               }}
-              asChild
-              data-testid="button-get-started"
             >
-              <a href="/api/login">
-                {t("landing.getStarted", "Get Started")}
-                <ArrowRight className="w-4 h-4" />
-              </a>
-            </Button>
+              {t("app.subtitle", "Infinite . Control . Everywhere")}
+            </p>
+
+            <p className="text-sm sm:text-base text-white/40 max-w-md mx-auto leading-relaxed">
+              {t("landing.tagline", "Does Everything. Anything. Anytime. Anywhere.")}
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2" data-testid="hero-actions">
+              <Button
+                size="lg"
+                className="text-white border rounded-full px-10"
+                style={{
+                  background: "linear-gradient(135deg, rgba(80, 200, 240, 0.2), rgba(60, 160, 220, 0.15))",
+                  borderColor: "rgba(100, 210, 255, 0.25)",
+                  boxShadow: "0 0 20px rgba(100, 210, 255, 0.1), inset 0 1px 0 rgba(255,255,255,0.08)",
+                }}
+                asChild
+                data-testid="button-get-started"
+              >
+                <a href="/api/login">
+                  {t("landing.getStarted", "Get Started")}
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-center pb-6">
+          <ChevronDown className="w-5 h-5 text-white/20 animate-bounce" />
+        </div>
+      </section>
+
+      <section className="relative z-10 py-16 px-6" data-testid="landing-stats">
+        <StatsRow t={t} />
+      </section>
+
+      <section className="relative z-10 py-16 px-6" data-testid="landing-features">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-xl sm:text-2xl font-bold text-white/90 mb-2">
+              {t("landing.featuresTitle", "Unlimited Power. Zero Cost.")}
+            </h2>
+            <p className="text-sm text-white/35">
+              {t("landing.featuresSubtitle", "Everything you need to build, execute, and manage complex projects.")}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {FEATURES.map((f) => (
+              <FeatureCard
+                key={f.key}
+                icon={f.icon}
+                title={t(`landing.${f.key}Title`)}
+                desc={t(`landing.${f.key}Desc`)}
+              />
+            ))}
           </div>
         </div>
       </section>
 
-      <footer className="absolute bottom-0 w-full z-10 py-4 px-8">
+      <section className="relative z-10 py-16 px-6" data-testid="landing-capabilities">
+        <div className="max-w-3xl mx-auto">
+          <div className="text-center mb-10">
+            <h2 className="text-lg sm:text-xl font-semibold text-white/80 mb-2">
+              {t("landing.capTitle", "Built for Real Work")}
+            </h2>
+            <p className="text-xs text-white/30">
+              {t("landing.capSubtitle", "From a single command to full project orchestration.")}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {CAPABILITIES.map((c) => (
+              <CapabilityPill
+                key={c.key}
+                icon={c.icon}
+                label={t(`landing.${c.key}Label`)}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="relative z-10 py-20 px-6" data-testid="landing-cta">
+        <div className="max-w-lg mx-auto text-center">
+          <h2 className="text-xl sm:text-2xl font-bold text-white/90 mb-3">
+            {t("landing.ctaTitle", "Start Building Now")}
+          </h2>
+          <p className="text-sm text-white/35 mb-6">
+            {t("landing.ctaDesc", "Sign in to access the full power of ICE — real AI, real tools, real results.")}
+          </p>
+          <Button
+            size="lg"
+            className="text-white border rounded-full px-10"
+            style={{
+              background: "linear-gradient(135deg, rgba(80, 200, 240, 0.2), rgba(60, 160, 220, 0.15))",
+              borderColor: "rgba(100, 210, 255, 0.25)",
+              boxShadow: "0 0 20px rgba(100, 210, 255, 0.1), inset 0 1px 0 rgba(255,255,255,0.08)",
+            }}
+            asChild
+            data-testid="button-cta-start"
+          >
+            <a href="/api/login">
+              {t("landing.getStarted", "Get Started")}
+              <ArrowRight className="w-4 h-4" />
+            </a>
+          </Button>
+        </div>
+      </section>
+
+      <footer className="relative z-10 py-6 px-6" style={{ borderTop: "1px solid rgba(140, 220, 255, 0.04)" }} data-testid="landing-footer">
         <div className="max-w-6xl mx-auto flex flex-wrap items-end justify-between gap-4 text-[10px] text-white/20">
           <div className="flex flex-col gap-0.5">
             <span className="text-white/25">Owned by Absolute</span>

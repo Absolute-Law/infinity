@@ -1201,6 +1201,204 @@ export function registerChatRoutes(app: Express): void {
     }
   });
 
+  app.post("/api/builder/generate", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user?.claims?.sub;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+      const { prompt, template, projectName, phase } = req.body;
+      if (!prompt || typeof prompt !== "string") {
+        return res.status(400).json({ error: "Prompt is required" });
+      }
+
+      const userDir = getUserProjectsDir(userId);
+      await fs.mkdir(userDir, { recursive: true });
+
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+
+      const selectedTemplate = template || "empty";
+      const safeName = (projectName || "my-project").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 50) || "my-project";
+
+      let systemPrompt: string;
+      let userMessage: string;
+
+      if (phase === "plan") {
+        systemPrompt = `You are ICE — an omnipotent AI project builder. You analyze project descriptions and create detailed, actionable build plans. Respond in the same language the user uses (Arabic or English). Do NOT use any tools — just analyze and plan.
+
+Your output must be a numbered list of concrete steps to build the project. Each step should describe what will be created (files, components, features). Be specific — mention actual filenames, technologies, and features.
+
+Format: Return ONLY the numbered plan steps, nothing else. No introduction, no conclusion.`;
+
+        userMessage = `Create a detailed build plan for this project:
+
+Description: ${prompt}
+Template: ${selectedTemplate}
+Project Name: ${safeName}
+
+List the specific steps to build this project, including what files will be created, what technologies will be used, and what features will be implemented.`;
+      } else {
+        systemPrompt = ICE_GOVERNANCE_PROMPT + `
+
+## BUILDER MODE — ACTIVE
+You are in PROJECT BUILDER mode. Build the project completely using your tools.
+
+CRITICAL RULES:
+1. Use create_project FIRST with template "${selectedTemplate}" and name "${safeName}"
+2. Then use write_file to create EVERY file with COMPLETE, PRODUCTION-READY code
+3. Use install_packages if needed
+4. Build EVERYTHING — complete HTML, CSS, JS, backend, configs
+5. Every file must be complete — NO placeholders, NO TODOs, NO "// ..."
+6. After building, use package_project to create a downloadable ZIP
+7. The project directory is: ${userDir}/${safeName}
+8. Be thorough — build a REAL, WORKING project
+
+The user's project description: ${prompt}`;
+
+        userMessage = `Build this project NOW. Use your tools to create it completely:
+
+Project: ${safeName}
+Template: ${selectedTemplate}  
+Description: ${prompt}
+
+Start by creating the project, then write all the files with complete code. Make it production-ready.`;
+      }
+
+      const model = "qwen/qwen3-coder:free";
+
+      const chatMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userMessage },
+      ];
+
+      let fullResponse = "";
+      let toolRound = 0;
+      const maxRounds = phase === "plan" ? 1 : MAX_TOOL_ROUNDS;
+
+      while (toolRound < maxRounds) {
+        toolRound++;
+
+        const requestParams: any = {
+          model,
+          messages: chatMessages,
+          max_tokens: 8192,
+        };
+
+        if (phase !== "plan") {
+          requestParams.tools = TOOL_DEFINITIONS;
+          requestParams.tool_choice = "auto";
+        }
+
+        let response;
+        let lastErr: any = null;
+        const fallbackModels = [
+          "meta-llama/llama-3.3-70b-instruct:free",
+          "google/gemma-3-27b-it:free",
+          "nvidia/nemotron-3-nano-30b-a3b:free",
+          "deepseek/deepseek-chat-v3-0324:free",
+        ];
+        const modelsToTry = [model, ...fallbackModels];
+
+        for (const tryModel of modelsToTry) {
+          try {
+            requestParams.model = tryModel;
+            response = await openrouter.chat.completions.create(requestParams);
+            break;
+          } catch (modelErr: any) {
+            lastErr = modelErr;
+            const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
+            if (errStatus === 404 || errStatus === 429) {
+              await new Promise(r => setTimeout(r, 500));
+              continue;
+            }
+            throw modelErr;
+          }
+        }
+
+        if (!response) {
+          res.write(`data: ${JSON.stringify({ type: "error", error: "All AI models are temporarily busy" })}\n\n`);
+          res.end();
+          return;
+        }
+
+        const choice = response.choices[0];
+        if (!choice) break;
+        const message = choice.message;
+
+        if (message.content) {
+          fullResponse += message.content;
+          res.write(`data: ${JSON.stringify({ type: "token", content: message.content })}\n\n`);
+        }
+
+        if (message.tool_calls && message.tool_calls.length > 0) {
+          chatMessages.push({
+            role: "assistant",
+            content: message.content || null,
+            tool_calls: message.tool_calls,
+          } as any);
+
+          for (const toolCall of message.tool_calls) {
+            const fn = (toolCall as any).function;
+            const fnName = fn.name;
+            let fnArgs: Record<string, any> = {};
+            try { fnArgs = JSON.parse(fn.arguments); } catch {}
+
+            res.write(`data: ${JSON.stringify({
+              type: "tool_call",
+              tool: fnName,
+              args: fnArgs,
+              id: toolCall.id,
+              round: toolRound,
+              maxRounds,
+            })}\n\n`);
+
+            const result = await executeTool(fnName, fnArgs, userId);
+
+            res.write(`data: ${JSON.stringify({
+              type: "tool_result",
+              tool: fnName,
+              result,
+              id: toolCall.id,
+            })}\n\n`);
+
+            chatStorage.createActionLog({
+              userId,
+              actionType: "builder_tool",
+              description: `Builder: ${fnName} for project ${safeName}`,
+              toolName: fnName,
+              input: fnArgs,
+              output: typeof result === "object" ? result : { result },
+              status: (result as any)?.error ? "failed" : "completed",
+              filesAffected: fnArgs.path ? [fnArgs.path] : fnArgs.file_path ? [fnArgs.file_path] : [],
+            }).catch(() => {});
+
+            chatMessages.push({
+              role: "tool",
+              tool_call_id: toolCall.id,
+              content: JSON.stringify(result),
+            } as any);
+          }
+
+          continue;
+        }
+
+        break;
+      }
+
+      res.write(`data: ${JSON.stringify({ type: "done", projectName: safeName })}\n\n`);
+      res.end();
+    } catch (error: any) {
+      console.error("Builder error:", error);
+      if (res.headersSent) {
+        res.write(`data: ${JSON.stringify({ type: "error", error: error.message || "Builder error" })}\n\n`);
+        res.end();
+      } else {
+        res.status(500).json({ error: error.message || "Failed to generate project" });
+      }
+    }
+  });
+
   app.post("/api/agent/execute-tool", isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { tool, args } = req.body;

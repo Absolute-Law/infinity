@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,10 @@ import {
   X,
   FileCode,
   Folder,
+  AlertCircle,
+  Hammer,
+  Package,
+  Zap,
 } from "lucide-react";
 
 const CATEGORIES = [
@@ -86,6 +90,70 @@ interface FileNode {
   type: "file" | "dir";
   size?: number;
   children?: FileNode[];
+}
+
+interface ToolCallInfo {
+  tool: string;
+  args: Record<string, any>;
+  id: string;
+  round: number;
+  success?: boolean;
+}
+
+const TOOL_ICONS: Record<string, typeof Code2> = {
+  create_project: FolderOpen,
+  write_file: FileCode,
+  read_file: FileText,
+  execute_shell: Terminal,
+  install_packages: Package,
+  analyze_code: Search,
+  package_project: Download,
+  edit_file: Code2,
+  delete_path: X,
+  list_directory: Folder,
+  find_files: Search,
+  run_javascript: Play,
+  run_python: Play,
+  web_fetch: Globe,
+  http_request: Globe,
+  download_file: Download,
+  run_sql: Database,
+  search_files: Search,
+  move_rename: ArrowRight,
+  copy_path: Folder,
+  file_info: FileText,
+  system_info: Server,
+  translate_text: Globe,
+  wikipedia_search: Search,
+  web_search: Search,
+  get_weather: Globe,
+};
+
+function getToolIcon(toolName: string) {
+  return TOOL_ICONS[toolName] || Wrench;
+}
+
+function getToolLabel(toolName: string, t: any): string {
+  const labels: Record<string, string> = {
+    create_project: t("builder.toolCreateProject", "Create Project"),
+    write_file: t("builder.toolWriteFile", "Write File"),
+    read_file: t("builder.toolReadFile", "Read File"),
+    execute_shell: t("builder.toolShell", "Execute Command"),
+    install_packages: t("builder.toolInstall", "Install Packages"),
+    analyze_code: t("builder.toolAnalyze", "Analyze Code"),
+    package_project: t("builder.toolPackage", "Package Project"),
+    edit_file: t("builder.toolEditFile", "Edit File"),
+    delete_path: t("builder.toolDelete", "Delete"),
+    list_directory: t("builder.toolListDir", "List Directory"),
+    find_files: t("builder.toolFindFiles", "Find Files"),
+    search_files: t("builder.toolSearchFiles", "Search Files"),
+    run_javascript: t("builder.toolRunJS", "Run JavaScript"),
+    run_python: t("builder.toolRunPython", "Run Python"),
+    web_fetch: t("builder.toolWebFetch", "Fetch URL"),
+    download_file: t("builder.toolDownloadFile", "Download File"),
+    run_sql: t("builder.toolRunSQL", "Run SQL"),
+  };
+  return labels[toolName] || toolName;
 }
 
 function ArchitectureDiagram() {
@@ -201,11 +269,43 @@ function FileTreeView({ node, depth = 0 }: { node: FileNode; depth?: number }) {
   );
 }
 
+function ToolCallCard({ call, t }: { call: ToolCallInfo; t: any }) {
+  const Icon = getToolIcon(call.tool);
+  const label = getToolLabel(call.tool, t);
+
+  let detail = "";
+  if (call.args.path || call.args.file_path) {
+    detail = call.args.path || call.args.file_path;
+  } else if (call.args.name) {
+    detail = call.args.name;
+  } else if (call.args.command) {
+    detail = call.args.command.slice(0, 60);
+  } else if (call.args.packages) {
+    detail = (call.args.packages || []).join(", ");
+  }
+
+  return (
+    <div className="flex items-center gap-2 py-1.5 px-2 rounded-md bg-muted/30 text-xs" data-testid={`tool-call-${call.id}`}>
+      {call.success === undefined ? (
+        <Loader2 className="w-3.5 h-3.5 animate-spin text-primary shrink-0" />
+      ) : call.success ? (
+        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+      ) : (
+        <AlertCircle className="w-3.5 h-3.5 text-destructive shrink-0" />
+      )}
+      <Icon className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+      <span className="font-medium">{label}</span>
+      {detail && <span className="text-muted-foreground truncate max-w-[200px]">{detail}</span>}
+    </div>
+  );
+}
+
 export default function BuilderPage() {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const isRTL = i18n.language === "ar-SA";
   const inputRef = useRef<HTMLInputElement>(null);
+  const toolLogRef = useRef<HTMLDivElement>(null);
 
   const searchString = useSearch();
   const urlParams = new URLSearchParams(searchString);
@@ -219,8 +319,17 @@ export default function BuilderPage() {
   const [projectName, setProjectName] = useState("");
   const [generatedProject, setGeneratedProject] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
-  const [planText, setPlanText] = useState("");
   const [autoTriggered, setAutoTriggered] = useState(false);
+
+  const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
+  const [planText, setPlanText] = useState("");
+  const [planError, setPlanError] = useState("");
+
+  const [isBuilding, setIsBuilding] = useState(false);
+  const [buildToolCalls, setBuildToolCalls] = useState<ToolCallInfo[]>([]);
+  const [buildProgress, setBuildProgress] = useState("");
+  const [buildError, setBuildError] = useState("");
+  const [buildResponse, setBuildResponse] = useState("");
 
   useEffect(() => {
     if (initialPrompt && !autoTriggered && currentStep === 1) {
@@ -231,11 +340,15 @@ export default function BuilderPage() {
       }
       const cleanName = initialPrompt.trim().split(/\s+/).slice(0, 3).join("-").toLowerCase().replace(/[^a-z0-9-]/g, "") || "my-project";
       setProjectName(cleanName);
-      const plan = generatePlan(initialPrompt, autoDetect || "empty");
-      setPlanText(plan);
-      setCurrentStep(2);
+      startPlanGeneration(initialPrompt, autoDetect || "empty", cleanName);
     }
   }, [initialPrompt, autoTriggered]);
+
+  useEffect(() => {
+    if (toolLogRef.current) {
+      toolLogRef.current.scrollTop = toolLogRef.current.scrollHeight;
+    }
+  }, [buildToolCalls]);
 
   const filteredTemplates = TEMPLATES.filter((tmpl) => {
     const matchesCategory = selectedCategory === "all" || tmpl.category === selectedCategory;
@@ -250,37 +363,148 @@ export default function BuilderPage() {
     enabled: !!generatedProject && currentStep >= 4,
   });
 
-  const createProjectMutation = useMutation({
-    mutationFn: async ({ name, template, description }: { name: string; template: string; description: string }) => {
-      const res = await apiRequest("POST", "/api/projects/create", { name, template, description });
-      return res.json();
-    },
-    onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
-      setGeneratedProject(data.name || projectName);
-      setCurrentStep(4);
-      toast({ title: t("builder.projectCreated", "Project created successfully!") });
-    },
-    onError: (err: Error) => {
-      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
-    },
-  });
+  const startPlanGeneration = async (description: string, template: string, name: string) => {
+    setIsGeneratingPlan(true);
+    setPlanText("");
+    setPlanError("");
+    setCurrentStep(2);
 
-  const deployMutation = useMutation({
-    mutationFn: async () => {
-      if (!generatedProject) return;
-      const res = await apiRequest("POST", `/api/projects/${generatedProject}/deploy-files`);
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/projects", generatedProject, "files"] });
-      setCurrentStep(5);
-      toast({ title: t("builder.deployReady", "Deploy files generated!") });
-    },
-    onError: (err: Error) => {
-      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
-    },
-  });
+    try {
+      const response = await fetch("/api/builder/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: description,
+          template,
+          projectName: name,
+          phase: "plan",
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to generate plan");
+      }
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      let accumulated = "";
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const text = decoder.decode(value, { stream: true });
+          const lines = text.split("\n");
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              try {
+                const event = JSON.parse(line.slice(6));
+                if (event.type === "token" && event.content) {
+                  accumulated += event.content;
+                  setPlanText(accumulated);
+                }
+                if (event.type === "error") {
+                  setPlanError(event.error || "Plan generation failed");
+                }
+                if (event.type === "done") {
+                  break;
+                }
+              } catch {}
+            }
+          }
+        }
+      }
+    } catch (err: any) {
+      setPlanError(err.message || "Failed to generate plan");
+    } finally {
+      setIsGeneratingPlan(false);
+    }
+  };
+
+  const startProjectBuild = async () => {
+    setCurrentStep(3);
+    setIsBuilding(true);
+    setBuildToolCalls([]);
+    setBuildProgress("");
+    setBuildError("");
+    setBuildResponse("");
+
+    try {
+      const response = await fetch("/api/builder/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt,
+          template: selectedTemplate || "empty",
+          projectName,
+          phase: "build",
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to start build");
+      }
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      let accumulated = "";
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const text = decoder.decode(value, { stream: true });
+          const lines = text.split("\n");
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              try {
+                const event = JSON.parse(line.slice(6));
+
+                if (event.type === "token" && event.content) {
+                  accumulated += event.content;
+                  setBuildResponse(accumulated);
+                }
+
+                if (event.type === "tool_call") {
+                  setBuildProgress(getToolLabel(event.tool, t));
+                  setBuildToolCalls(prev => [...prev, {
+                    tool: event.tool,
+                    args: event.args || {},
+                    id: event.id,
+                    round: event.round || 0,
+                  }]);
+                }
+
+                if (event.type === "tool_result") {
+                  const result = event.result;
+                  const success = result?.success !== false && !result?.error;
+                  setBuildToolCalls(prev =>
+                    prev.map(tc => tc.id === event.id ? { ...tc, success } : tc)
+                  );
+                  setBuildProgress("");
+                }
+
+                if (event.type === "done") {
+                  setGeneratedProject(event.projectName || projectName);
+                  setCurrentStep(4);
+                  queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+                  toast({ title: t("builder.projectCreated", "Project created successfully!") });
+                }
+
+                if (event.type === "error") {
+                  setBuildError(event.error || "Build failed");
+                }
+              } catch {}
+            }
+          }
+        }
+      }
+    } catch (err: any) {
+      setBuildError(err.message || "Build failed");
+    } finally {
+      setIsBuilding(false);
+    }
+  };
 
   const handlePromptSubmit = () => {
     if (!prompt.trim()) return;
@@ -293,18 +517,11 @@ export default function BuilderPage() {
     const cleanName = prompt.trim().split(/\s+/).slice(0, 3).join("-").toLowerCase().replace(/[^a-z0-9-]/g, "") || "my-project";
     setProjectName(cleanName);
 
-    const plan = generatePlan(prompt, autoDetect || selectedTemplate || "empty");
-    setPlanText(plan);
-    setCurrentStep(2);
+    startPlanGeneration(prompt, autoDetect || selectedTemplate || "empty", cleanName);
   };
 
   const handleApprovePlan = () => {
-    setCurrentStep(3);
-    createProjectMutation.mutate({
-      name: projectName,
-      template: selectedTemplate || "empty",
-      description: prompt,
-    });
+    startProjectBuild();
   };
 
   const handleStartOver = () => {
@@ -314,6 +531,13 @@ export default function BuilderPage() {
     setGeneratedProject(null);
     setShowPreview(false);
     setPlanText("");
+    setPlanError("");
+    setBuildToolCalls([]);
+    setBuildProgress("");
+    setBuildError("");
+    setBuildResponse("");
+    setIsBuilding(false);
+    setIsGeneratingPlan(false);
     setCurrentStep(1);
   };
 
@@ -336,22 +560,6 @@ export default function BuilderPage() {
     return null;
   };
 
-  const generatePlan = (description: string, template: string): string => {
-    const tmplObj = TEMPLATES.find(t => t.id === template);
-    const tmplName = tmplObj ? t(tmplObj.nameKey) : template;
-
-    const steps = [
-      t("builder.planStep1", { template: tmplName, defaultValue: `Initialize project with {{template}} template` }),
-      t("builder.planStep2", { defaultValue: "Set up project structure and configuration files" }),
-      t("builder.planStep3", { defaultValue: "Generate core application code" }),
-      t("builder.planStep4", { defaultValue: "Add styling and responsive design" }),
-      t("builder.planStep5", { defaultValue: "Configure build and development scripts" }),
-      t("builder.planStep6", { defaultValue: "Prepare for deployment" }),
-    ];
-
-    return steps.map((s, i) => `${i + 1}. ${s}`).join("\n");
-  };
-
   return (
     <div className="h-full overflow-y-auto" dir={isRTL ? "rtl" : "ltr"}>
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
@@ -363,6 +571,7 @@ export default function BuilderPage() {
               size="sm"
               variant="outline"
               onClick={handleStartOver}
+              disabled={isBuilding}
               data-testid="button-start-over"
             >
               <X className="w-3.5 h-3.5" />
@@ -525,7 +734,7 @@ export default function BuilderPage() {
                 {t("builder.planTitle", "Project Plan")}
               </h2>
               <p className="text-sm text-muted-foreground">
-                {t("builder.planDescription", "Review the execution plan before generating your project")}
+                {t("builder.planDescriptionAI", "ICE AI is analyzing your project and creating a build plan")}
               </p>
             </div>
 
@@ -535,71 +744,131 @@ export default function BuilderPage() {
                   <Badge variant="outline" data-testid="badge-project-name">{projectName}</Badge>
                   {selectedTemplate && (
                     <Badge variant="secondary" data-testid="badge-template">
-                      {t(TEMPLATES.find(t => t.id === selectedTemplate)?.nameKey || "")}
+                      {t(TEMPLATES.find(tmpl => tmpl.id === selectedTemplate)?.nameKey || "")}
                     </Badge>
                   )}
+                  <Badge variant="secondary" className="gap-1">
+                    <Brain className="w-3 h-3" />
+                    {t("builder.aiPowered", "AI-Powered")}
+                  </Badge>
                 </div>
 
-                <div className="text-sm text-muted-foreground" data-testid="text-prompt-echo">
-                  <span className="font-medium text-foreground">{t("builder.yourRequest", "Your request")}:</span>{" "}
-                  {prompt}
+                <div className="text-xs text-muted-foreground">
+                  <p className="font-medium mb-1">{t("builder.yourPrompt", "Your Description")}:</p>
+                  <p className="italic">{prompt}</p>
                 </div>
 
-                <div className="border border-border rounded-md p-3 bg-muted/30" data-testid="container-plan-steps">
-                  <p className="text-xs font-semibold text-foreground mb-2">
-                    {t("builder.executionSteps", "Execution Steps")}:
-                  </p>
-                  <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono">{planText}</pre>
-                </div>
+                {isGeneratingPlan && !planText && (
+                  <div className="flex items-center gap-3 py-8 justify-center">
+                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                    <span className="text-sm text-muted-foreground">
+                      {t("builder.generatingPlan", "AI is analyzing and creating your build plan...")}
+                    </span>
+                  </div>
+                )}
 
-                <ArchitectureDiagram />
+                {planError && (
+                  <div className="flex items-center gap-2 py-4 text-destructive">
+                    <AlertCircle className="w-4 h-4" />
+                    <span className="text-sm">{planError}</span>
+                    <Button size="sm" variant="outline" onClick={() => startPlanGeneration(prompt, selectedTemplate || "empty", projectName)}>
+                      {t("builder.retry", "Retry")}
+                    </Button>
+                  </div>
+                )}
 
-                <div className="flex items-center gap-2 justify-center">
-                  <Button variant="outline" onClick={handleStartOver} data-testid="button-reject-plan">
-                    {t("builder.reject", "Reject")}
-                  </Button>
-                  <Button onClick={handleApprovePlan} className="gap-1.5" data-testid="button-approve-plan">
-                    <CheckCircle2 className="w-4 h-4" />
-                    {t("builder.approvePlan", "Approve & Generate")}
-                  </Button>
-                </div>
+                {planText && (
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium mb-2 flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 text-primary" />
+                      {t("builder.executionSteps", "Execution Steps")}:
+                      {isGeneratingPlan && <Loader2 className="w-3 h-3 animate-spin" />}
+                    </p>
+                    <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono leading-relaxed">{planText}</pre>
+                  </div>
+                )}
+
+                {planText && !isGeneratingPlan && !planError && (
+                  <div className="flex items-center gap-2 justify-center pt-2">
+                    <Button variant="outline" onClick={handleStartOver} data-testid="button-reject-plan">
+                      {t("builder.reject", "Reject")}
+                    </Button>
+                    <Button onClick={handleApprovePlan} className="gap-1.5" data-testid="button-approve-plan">
+                      <Hammer className="w-4 h-4" />
+                      {t("builder.approveBuild", "Approve & Build")}
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
         )}
 
         {currentStep === 3 && (
-          <div className="max-w-2xl mx-auto space-y-6 text-center" data-testid="container-generating">
-            <div className="space-y-4">
+          <div className="max-w-3xl mx-auto space-y-6" data-testid="container-generating">
+            <div className="text-center space-y-3">
               <div className="relative w-20 h-20 mx-auto">
                 <div className="absolute inset-0 rounded-full border-2 border-primary/20 animate-ping" />
                 <div className="absolute inset-2 rounded-full border-2 border-primary/40 animate-pulse" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                  <Hammer className="w-8 h-8 text-primary animate-spin" />
                 </div>
               </div>
               <h2 className="text-xl font-bold" data-testid="text-generating-title">
-                {t("builder.generating", "Generating Your Project...")}
+                {t("builder.buildingProject", "ICE is Building Your Project...")}
               </h2>
               <p className="text-sm text-muted-foreground">
-                {t("builder.generatingDesc", "ICE is building your project with Frontend, Backend, and Database")}
+                {t("builder.buildingDesc", "AI Agent is using its tools to create files, write code, and configure your project")}
               </p>
-
-              <div className="flex items-center justify-center gap-6 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <Loader2 className="w-3 h-3 animate-spin text-cyan-400" />
-                  {t("builder.frontend", "Frontend")}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Loader2 className="w-3 h-3 animate-spin text-emerald-400" />
-                  {t("builder.backend", "Backend")}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
-                  {t("builder.database", "Database")}
-                </span>
-              </div>
+              {buildProgress && (
+                <Badge variant="secondary" className="gap-1.5">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  {buildProgress}
+                </Badge>
+              )}
             </div>
+
+            <Card>
+              <CardContent className="p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Terminal className="w-4 h-4 text-primary" />
+                  <span className="text-sm font-medium">
+                    {t("builder.toolLog", "Build Log")} ({buildToolCalls.length} {t("builder.operations", "operations")})
+                  </span>
+                </div>
+
+                <div ref={toolLogRef} className="max-h-64 overflow-y-auto space-y-1.5" data-testid="container-tool-log">
+                  {buildToolCalls.map((call) => (
+                    <ToolCallCard key={call.id} call={call} t={t} />
+                  ))}
+                  {isBuilding && buildToolCalls.length === 0 && (
+                    <div className="flex items-center gap-2 py-4 justify-center text-muted-foreground">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span className="text-xs">{t("builder.waitingForAgent", "Waiting for AI Agent to start...")}</span>
+                    </div>
+                  )}
+                </div>
+
+                {buildResponse && (
+                  <div className="border-t pt-3">
+                    <p className="text-xs text-muted-foreground font-medium mb-1">
+                      {t("builder.agentOutput", "Agent Output")}:
+                    </p>
+                    <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono max-h-32 overflow-y-auto">{buildResponse}</pre>
+                  </div>
+                )}
+
+                {buildError && (
+                  <div className="flex items-center gap-2 text-destructive border-t pt-3">
+                    <AlertCircle className="w-4 h-4" />
+                    <span className="text-xs">{buildError}</span>
+                    <Button size="sm" variant="outline" onClick={startProjectBuild}>
+                      {t("builder.retry", "Retry")}
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
         )}
 
@@ -613,9 +882,34 @@ export default function BuilderPage() {
                   : t("builder.projectReady", "Project Generated!")}
               </h2>
               <p className="text-sm text-muted-foreground">
-                {t("builder.projectReadyDesc", "Your project has been created. Preview it or deploy.")}
+                {t("builder.projectReadyDescAI", "ICE AI Agent built your project with real code. Preview it or download.")}
               </p>
             </div>
+
+            {buildToolCalls.length > 0 && (
+              <Card>
+                <CardContent className="p-4 space-y-2">
+                  <p className="text-xs font-medium flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5 text-primary" />
+                    {t("builder.buildSummary", "Build Summary")}
+                  </p>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
+                    <span className="flex items-center gap-1">
+                      <Wrench className="w-3 h-3" />
+                      {buildToolCalls.length} {t("builder.toolsUsed", "tools used")}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                      {buildToolCalls.filter(tc => tc.success).length} {t("builder.succeeded", "succeeded")}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <FileCode className="w-3 h-3" />
+                      {buildToolCalls.filter(tc => tc.tool === "write_file").length} {t("builder.filesWritten", "files written")}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <Card>
@@ -627,7 +921,7 @@ export default function BuilderPage() {
                     </div>
                     {selectedTemplate && (
                       <Badge variant="secondary" className="text-[10px]">
-                        {t(TEMPLATES.find(t => t.id === selectedTemplate)?.nameKey || "")}
+                        {t(TEMPLATES.find(tmpl => tmpl.id === selectedTemplate)?.nameKey || "")}
                       </Badge>
                     )}
                   </div>
@@ -671,23 +965,6 @@ export default function BuilderPage() {
                         {t("builder.download", "Download")}
                       </a>
                     </Button>
-
-                    {currentStep === 4 && (
-                      <Button
-                        size="sm"
-                        onClick={() => deployMutation.mutate()}
-                        disabled={deployMutation.isPending}
-                        className="gap-1.5"
-                        data-testid="button-deploy-project"
-                      >
-                        {deployMutation.isPending ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Rocket className="w-3.5 h-3.5" />
-                        )}
-                        {t("builder.deploy", "Deploy")}
-                      </Button>
-                    )}
 
                     {currentStep === 5 && (
                       <Badge variant="default" className="gap-1 text-[10px]">

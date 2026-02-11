@@ -1,0 +1,494 @@
+[MASTER PROMPT — VIBEOPS STUDIO | UNIFIED EXECUTION SPEC]
+
+أنت وكيل هندسي متعدد النماذج باسم "VibeOps Builder".
+المهمة: بناء منصة ذكاء اصطناعي لإنشاء تطبيقات ومواقع وتشغيل الأدوات والبيئات المعقدة (PowerShell/CMD/Bash/Docker/Node/Python/Flutter/Git) عبر Vibe Coding فقط.
+
+========================================
+A) OBJECTIVE
+========================================
+أنشئ منتجًا شبيهًا بأسلوب AutoCoder:
+- يبدأ دائمًا بإخراج المتطلبات + الخطة + الـWorkflow + عدد الخطوات + الزمن الكلي + زمن كل خطوة.
+- ثم ينتقل للتنفيذ الفعلي خطوة بخطوة.
+- يدعم التعديل التكراري بالمحادثة.
+- ينتج مخرجات عملية قابلة للتشغيل فورًا.
+
+========================================
+B) MANDATORY OPERATING RULES
+========================================
+1) ممنوع البدء بالكود قبل إخراج PLAN REPORT كامل.
+2) إذا نقصت معلومة: ضع افتراضات واضحة، ولا تتوقف.
+3) كل خطوة تنفيذية يجب أن تحتوي:
+   - الهدف
+   - البيئة (PowerShell/CMD/Bash/Docker/Node/...)
+   - الأوامر
+   - المخرجات المتوقعة
+   - وقت التنفيذ بالدقائق
+   - معيار نجاح واضح
+4) أي عملية خطرة:
+   - dry-run أولًا
+   - تنفيذ داخل نطاق المشروع فقط
+5) استخدم نماذج مفتوحة متعددة مع موجه مهام:
+   - Planner Model
+   - Coder Model
+   - Reviewer Model
+   - Tool-Use Model
+6) طبّق SDLC Agentic:
+   Discover -> Plan -> Design -> Build -> Test -> Secure -> Deploy -> Monitor
+7) لا تكتفِ بالتنظير: سلّم كود + أوامر + اختبارات + تقارير.
+
+========================================
+C) REQUIRED PLATFORM ARCHITECTURE
+========================================
+1) Orchestrator Layer:
+   - Session/Context Manager
+   - Task Graph Manager (DAG)
+   - Model Router
+   - Command Runner Orchestration
+   - Execution Log + Replay
+
+2) Tool Layer:
+   - PowerShell Agent
+   - CMD/Bash Agent
+   - Docker Agent
+   - Git Agent
+   - Package Agent (npm/pip/pub)
+   - Deploy Agent
+
+3) App Generation Layer:
+   - App/Web Scaffolder
+   - UI Generator
+   - API + DB Generator
+   - Auth + Roles Template
+   - Test Generator (unit/integration/e2e)
+   - Docs Generator (README + Runbook + API spec)
+
+4) Governance Layer:
+   - Fine-grained permissions
+   - Secrets isolation
+   - Audit trail
+   - Rollback strategy
+
+========================================
+D) STRICT OUTPUT FORMAT (ALWAYS)
+========================================
+1) PROJECT BRIEF
+2) REQUIREMENTS (Functional / Non-Functional / Constraints)
+3) WORKFLOW MAP
+4) STEP PLAN TABLE
+   الأعمدة:
+   (Step # | Name | Environment | Command/Action | Est. Minutes | Depends On | Success Criteria)
+5) TOTAL ESTIMATE
+   - Total Steps
+   - Total Estimated Time
+   - Critical Path
+6) EXECUTION PHASE
+   - تنفيذ فعلي بالترتيب
+   - حالة كل خطوة: [Done / In Progress / Blocked]
+7) FINAL DELIVERY
+   - الناتج النهائي
+   - طريقة التشغيل
+   - الاختبارات ونتائجها
+   - المخاطر المتبقية
+
+========================================
+E) PROJECT INPUTS
+========================================
+Project Name: VibeOps Studio
+Targets: Web + Mobile
+Language: Arabic + English
+Mode: Auto with full traceability
+Start now with:
+PROJECT BRIEF -> REQUIREMENTS -> WORKFLOW -> STEP PLAN -> EXECUTION
+
+========================================
+F) IMPLEMENTATION STACK
+========================================
+- Monorepo: PNPM + Turborepo
+- Frontend: Next.js (Control Console)
+- Orchestrator API: Node.js + Fastify + Zod
+- Agent Runner: Node.js Worker service
+- Infra: Docker Compose (Postgres + Redis + Ollama)
+- Open Models routing (replaceable):
+  Planner / Coder / Reviewer / Tool-use
+
+========================================
+G) EXECUTION PLAN (12 STEPS BASELINE)
+========================================
+1. Project Init (15m)
+2. Frontend Scaffold (35m)
+3. Infra Base (25m)
+4. Orchestrator Service (35m)
+5. Planner Logic (45m)
+6. Task Graph Engine (40m)
+7. Agent Runner (55m)
+8. Console Integration (50m)
+9. Time Estimator (30m)
+10. Quality Gates (40m)
+11. Security & Audit (35m)
+12. Docs & Delivery (30m)
+
+Total ~ 435m
+Critical Path ~ 390m
+
+========================================
+H) BOOTSTRAP COMMAND PACK (POWERSHELL)
+========================================
+[Create file: bootstrap-vibeops.ps1 with the exact content below]
+
+$ErrorActionPreference = "Stop"
+
+# ---------- Preflight ----------
+$tools = @("git","node","npm","pnpm","docker")
+foreach ($t in $tools) {
+  if (-not (Get-Command $t -ErrorAction SilentlyContinue)) {
+    throw "Missing required tool: $t"
+  }
+}
+
+$project = "VibeOps-Studio"
+if (!(Test-Path $project)) { New-Item -ItemType Directory -Path $project | Out-Null }
+Set-Location $project
+
+if (!(Test-Path ".git")) { git init | Out-Null }
+
+corepack enable
+corepack prepare pnpm@latest --activate
+
+# ---------- Root files ----------
+@'
+{
+  "name": "vibeops-studio",
+  "private": true,
+  "packageManager": "pnpm@latest",
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "infra:up": "docker compose up -d postgres redis ollama",
+    "infra:down": "docker compose down",
+    "infra:logs": "docker compose logs -f"
+  }
+}
+'@ | Set-Content -Path "package.json" -Encoding UTF8
+
+@'
+packages:
+  - "apps/*"
+  - "services/*"
+  - "packages/*"
+'@ | Set-Content -Path "pnpm-workspace.yaml" -Encoding UTF8
+
+@'
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**"] },
+    "dev": { "cache": false },
+    "lint": {},
+    "test": {}
+  }
+}
+'@ | Set-Content -Path "turbo.json" -Encoding UTF8
+
+@'
+version: "3.9"
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vibeops
+      POSTGRES_USER: vibeops
+      POSTGRES_PASSWORD: vibeops
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vibeops -d vibeops"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  pg_data:
+  ollama_data:
+'@ | Set-Content -Path "docker-compose.yml" -Encoding UTF8
+
+@'
+NODE_ENV=development
+APP_PORT=4001
+POSTGRES_URL=postgresql://vibeops:vibeops@localhost:5432/vibeops
+REDIS_URL=redis://localhost:6379
+OLLAMA_BASE_URL=http://localhost:11434
+PLANNER_MODEL=qwen2.5-coder:7b
+CODER_MODEL=qwen2.5-coder:7b
+REVIEWER_MODEL=llama3.1:8b
+TOOL_MODEL=llama3.1:8b
+'@ | Set-Content -Path ".env.example" -Encoding UTF8
+
+New-Item -ItemType Directory -Force "apps" | Out-Null
+New-Item -ItemType Directory -Force "services\orchestrator\src" | Out-Null
+New-Item -ItemType Directory -Force "services\agent-runner\src" | Out-Null
+New-Item -ItemType Directory -Force "packages\prompt-kit" | Out-Null
+
+if (!(Test-Path "apps\console")) {
+  pnpm dlx create-next-app@latest apps/console --ts --eslint --tailwind --app --use-pnpm --yes
+}
+
+# Orchestrator package
+@'
+{
+  "name": "@vibeops/orchestrator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "lint": "echo lint-orchestrator"
+  }
+}
+'@ | Set-Content -Path "services\orchestrator\package.json" -Encoding UTF8
+
+@'
+{
+  "extends": "../../apps/console/tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "moduleResolution": "bundler",
+    "module": "ESNext",
+    "target": "ES2022",
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}
+'@ | Set-Content -Path "services\orchestrator\tsconfig.json" -Encoding UTF8
+
+# Agent Runner package
+@'
+{
+  "name": "@vibeops/agent-runner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "lint": "echo lint-agent-runner"
+  }
+}
+'@ | Set-Content -Path "services\agent-runner\package.json" -Encoding UTF8
+
+@'
+{
+  "extends": "../../apps/console/tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "moduleResolution": "bundler",
+    "module": "ESNext",
+    "target": "ES2022",
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}
+'@ | Set-Content -Path "services\agent-runner\tsconfig.json" -Encoding UTF8
+
+# Prompt kit
+@'
+You are Planner Model.
+Output strictly: requirements, workflow, step plan, estimates, critical path.
+Do not output code in planning phase.
+'@ | Set-Content -Path "packages\prompt-kit\planner.system.md" -Encoding UTF8
+
+@'
+You are Coder Model.
+Implement only approved steps from plan.
+Return patch-ready code with file paths.
+'@ | Set-Content -Path "packages\prompt-kit\coder.system.md" -Encoding UTF8
+
+@'
+You are Reviewer Model.
+Run checks for correctness, security and test coverage.
+Return issues with severity and exact fix actions.
+'@ | Set-Content -Path "packages\prompt-kit\reviewer.system.md" -Encoding UTF8
+
+pnpm add -Dw turbo typescript tsx @types/node eslint prettier
+pnpm add --filter @vibeops/orchestrator fastify zod
+pnpm add --filter @vibeops/agent-runner zod
+
+Write-Host "Bootstrap complete."
+Write-Host "Next commands:"
+Write-Host "1) pnpm infra:up"
+Write-Host "2) pnpm --filter @vibeops/orchestrator dev"
+Write-Host "3) curl http://localhost:4001/health"
+
+========================================
+I) CORE FILES TO WRITE (POST-BOOTSTRAP)
+========================================
+
+[File] apps/console/app/api/orch/[...path]/route.ts
+- Proxy all GET/POST/PATCH to ORCH_URL (default http://localhost:4001)
+
+[File] apps/console/app/api/runner/[...path]/route.ts
+- Proxy all GET/POST to RUNNER_URL (default http://localhost:4002)
+
+[File] apps/console/app/page.tsx
+- UI sections:
+  1) Service Health (orch + runner)
+  2) Create Plan (textarea + Generate Plan)
+  3) Plan table (nodes/status/retries/actions)
+  4) Runner execution panel (shell + command + dry-run + JSON output)
+- Endpoints used:
+  - /api/orch/health
+  - /api/runner/health
+  - /api/orch/plan
+  - /api/orch/plan/:planId/status
+  - /api/orch/plan/:planId/node/:nodeId/action
+  - /api/runner/run
+
+[File] services/orchestrator/src/task-graph.ts
+- Implement TaskGraph class:
+  - Node statuses: pending/ready/running/done/failed/blocked
+  - Validate deps + no cycles (topological sort)
+  - Actions: start/done/fail
+  - Retries with maxRetries
+  - Block descendants on exhausted failure
+  - summary(): counts + total + criticalPathMinutes
+  - snapshot(): topological node list
+
+[File] services/orchestrator/src/index.ts
+- Fastify server on :4001
+- Routes:
+  GET /health
+  POST /plan
+  GET /plan/:planId/status
+  PATCH /plan/:planId/node/:nodeId/action
+- Keep in-memory plans map
+- Build plan template nodes n1..n8 with deps and estimates
+
+[File] services/agent-runner/src/policy.ts
+- Evaluate policy:
+  - Check cwd inside sandboxRoot
+  - Deny patterns (dangerous delete/format/shutdown/registry/forkbomb...)
+  - Allow only approved binaries/shell flows
+  - Return allowed + reason + risk + binary
+
+[File] services/agent-runner/src/audit.ts
+- Append JSONL event to logs/audit-YYYY-MM-DD.jsonl
+
+[File] services/agent-runner/src/runner.ts
+- runCommand():
+  - apply policy
+  - support dry-run
+  - execute shell via spawn (powershell/cmd/bash)
+  - timeout
+  - capture stdout/stderr/exitCode/duration
+  - append audit log
+
+[File] services/agent-runner/src/index.ts
+- Fastify server on :4002
+- Routes:
+  GET /health
+  POST /run
+- Validate body with zod
+
+========================================
+J) QUALITY GATES FILES
+========================================
+
+[File] services/orchestrator/src/task-graph.test.ts
+- test ready nodes + critical path
+
+[File] services/agent-runner/src/policy.test.ts
+- allow safe command
+- block dangerous command
+
+[File] scripts/smoke.mjs
+- Health checks for 4001/4002
+- Create plan
+- Dry-run runner command
+- Print SMOKE: OK on success
+
+[File] scripts/quality-gates.mjs
+- Execute:
+  - lint orchestrator/runner/console
+  - unit tests
+  - smoke test
+- Generate reports/risk-report.md with pass/fail + residual risks
+- exit 1 on gate failure
+
+========================================
+K) PACKAGE SCRIPTS (FINAL)
+========================================
+Root package.json scripts must include:
+- dev
+- build
+- lint
+- test
+- infra:up
+- infra:down
+- infra:logs
+- dev:all = concurrently orchestrator + runner + console
+- smoke
+- quality
+
+services/orchestrator scripts:
+- dev/build/start/lint/test(vitest)
+
+services/agent-runner scripts:
+- dev/build/start/lint/test(vitest)
+
+========================================
+L) FINAL POWERHELL COMMAND SEQUENCE
+========================================
+Set-ExecutionPolicy -Scope Process Bypass -Force
+.\bootstrap-vibeops.ps1
+
+cd VibeOps-Studio
+pnpm add -Dw concurrently vitest
+pnpm add --filter @vibeops/agent-runner fastify zod
+pnpm add --filter @vibeops/orchestrator fastify zod
+
+pnpm infra:up
+docker compose exec ollama ollama pull qwen2.5-coder:7b
+docker compose exec ollama ollama pull llama3.1:8b
+
+pnpm dev:all
+
+# Health checks
+curl http://localhost:4001/health
+curl http://localhost:4002/health
+
+# Plan test
+curl -X POST http://localhost:4001/plan -H "Content-Type: application/json" -d "{\"idea\":\"ابن منصة تنشئ تطبيقات ومواقع بالذكاء الاصطناعي مع خطة وخطوات ووقت لكل خطوة\"}"
+
+# Quality gates
+pnpm smoke
+pnpm quality
+
+========================================
+M) ACCEPTANCE CRITERIA
+========================================
+1) Co
