@@ -143,7 +143,7 @@ function AnimatedLogo({ height }: { height: string }) {
     window.addEventListener("resize", rebuild);
 
     let t = 0;
-    const PHASE = 7;
+    const PHASE = 8;
     const lightAngle = { x: -0.4, y: -0.6 };
 
     function drawBezier(ctx: CanvasRenderingContext2D, c: Curve) {
@@ -176,20 +176,22 @@ function AnimatedLogo({ height }: { height: string }) {
 
       const pos = (t % PHASE) / PHASE;
       let morphT: number;
-      if (pos < 0.10) morphT = 0;
-      else if (pos < 0.28) morphT = ease((pos - 0.10) / 0.18);
-      else if (pos < 0.58) morphT = 1;
-      else if (pos < 0.76) morphT = 1 - ease((pos - 0.58) / 0.18);
-      else morphT = 0;
+      let isStill: boolean;
+      if (pos < 0.375) { morphT = 0; isStill = true; }
+      else if (pos < 0.50) { morphT = ease((pos - 0.375) / 0.125); isStill = false; }
+      else if (pos < 0.875) { morphT = 1; isStill = true; }
+      else { morphT = 1 - ease((pos - 0.875) / 0.125); isStill = false; }
 
       const pivotX = w / 2;
       const pivotY = h * 0.45;
-      const logoBreath = Math.sin(t * 1.4) * 0.028 * (1 - morphT);
-      const logoRot = Math.sin(t * 0.45) * 0.09 * (1 - morphT);
+
+      const moveFactor = isStill ? 0 : 1;
+      const logoBreath = Math.sin(t * 1.4) * 0.028 * moveFactor;
+      const logoRot = Math.sin(t * 0.45) * 0.09 * moveFactor;
       const cosR = Math.cos(logoRot);
       const sinR = Math.sin(logoRot);
-      const tiltX = Math.sin(t * 0.3) * 0.08;
-      const tiltY = Math.cos(t * 0.25) * 0.06;
+      const tiltX = Math.sin(t * 0.3) * 0.08 * moveFactor;
+      const tiltY = Math.cos(t * 0.25) * 0.06 * moveFactor;
 
       function rotatePoint(pt: Pt): Pt {
         const dx = pt.x - pivotX;
@@ -203,7 +205,7 @@ function AnimatedLogo({ height }: { height: string }) {
       }
 
       const pointDrifts: { dx: number; dy: number }[] = [];
-      const driftAmt = 1 - morphT * 0.8;
+      const driftAmt = isStill ? 0 : 1;
       for (let pi = 0; pi < 13; pi++) {
         pointDrifts.push({
           dx: Math.sin(t * 0.9 + pi * 1.7) * 4.0 * driftAmt,
