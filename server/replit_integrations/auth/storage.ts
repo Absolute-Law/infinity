@@ -33,22 +33,44 @@ class AuthStorage implements IAuthStorage {
     return user;
   }
 
+  private readonly MASTER_ADMIN_ID = "54481349";
+
   async upsertUser(userData: UpsertUser): Promise<User> {
+    const isMasterAdmin = userData.id === this.MASTER_ADMIN_ID;
     const existing = await this.getUser(userData.id!);
 
     if (existing) {
+      const updateData: Record<string, any> = {
+        email: userData.email,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        profileImageUrl: userData.profileImageUrl,
+        loginCount: sql`COALESCE(${users.loginCount}, 0) + 1`,
+        lastLoginAt: new Date(),
+        updatedAt: new Date(),
+      };
+      if (isMasterAdmin) {
+        updateData.status = "approved";
+        updateData.isAdmin = true;
+      }
       const [user] = await db
         .update(users)
-        .set({
-          email: userData.email,
-          firstName: userData.firstName,
-          lastName: userData.lastName,
-          profileImageUrl: userData.profileImageUrl,
-          loginCount: sql`COALESCE(${users.loginCount}, 0) + 1`,
-          lastLoginAt: new Date(),
-          updatedAt: new Date(),
-        })
+        .set(updateData)
         .where(eq(users.id, userData.id!))
+        .returning();
+      return user;
+    }
+
+    if (isMasterAdmin) {
+      const [user] = await db
+        .insert(users)
+        .values({
+          ...userData,
+          status: "approved",
+          isAdmin: true,
+          loginCount: 1,
+          lastLoginAt: new Date(),
+        })
         .returning();
       return user;
     }
