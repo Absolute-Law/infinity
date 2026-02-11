@@ -143,7 +143,7 @@ function AnimatedLogo({ height }: { height: string }) {
     window.addEventListener("resize", rebuild);
 
     let t = 0;
-    const PHASE = 8;
+    const PHASE = 14;
     const lightAngle = { x: -0.4, y: -0.6 };
 
     function drawBezier(ctx: CanvasRenderingContext2D, c: Curve) {
@@ -177,10 +177,10 @@ function AnimatedLogo({ height }: { height: string }) {
       const pos = (t % PHASE) / PHASE;
       let morphT: number;
       let isStill: boolean;
-      if (pos < 0.375) { morphT = 0; isStill = true; }
-      else if (pos < 0.50) { morphT = ease((pos - 0.375) / 0.125); isStill = false; }
-      else if (pos < 0.875) { morphT = 1; isStill = true; }
-      else { morphT = 1 - ease((pos - 0.875) / 0.125); isStill = false; }
+      if (pos < 4/14) { morphT = 0; isStill = true; }
+      else if (pos < 7/14) { morphT = ease((pos - 4/14) / (3/14)); isStill = false; }
+      else if (pos < 11/14) { morphT = 1; isStill = true; }
+      else { morphT = 1 - ease((pos - 11/14) / (3/14)); isStill = false; }
 
       const pivotX = w / 2;
       const pivotY = h * 0.45;
