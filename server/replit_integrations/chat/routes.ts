@@ -84,27 +84,31 @@ const openrouter = new OpenAI({
 });
 
 const AVAILABLE_MODELS = [
-  { id: "deepseek/deepseek-r1:free", name: "DeepSeek R1 671B", provider: "DeepSeek", vision: false, tools: true, description: "أقوى نموذج تفكير عميق — منافس لـ OpenAI o1" },
-  { id: "deepseek/deepseek-chat-v3-0324:free", name: "DeepSeek V3", provider: "DeepSeek", vision: false, tools: true, description: "نموذج متعدد الاستخدامات وسريع" },
+  { id: "deepseek/deepseek-r1-0528:free", name: "DeepSeek R1", provider: "DeepSeek", vision: false, tools: true, description: "أقوى نموذج تفكير عميق — منافس لـ OpenAI o1" },
   { id: "openai/gpt-oss-120b:free", name: "GPT-OSS 120B", provider: "OpenAI", vision: false, tools: true, description: "نموذج مفتوح من OpenAI — تفكير واستدلال قوي" },
   { id: "openai/gpt-oss-20b:free", name: "GPT-OSS 20B", provider: "OpenAI", vision: false, tools: true, description: "نموذج خفيف وسريع من OpenAI" },
-  { id: "qwen/qwen3-coder:free", name: "Qwen3 Coder 480B", provider: "Qwen", vision: false, tools: true, description: "أقوى نموذج برمجة مجاني — 480B معاملات" },
+  { id: "qwen/qwen3-coder:free", name: "Qwen3 Coder", provider: "Qwen", vision: false, tools: true, description: "أقوى نموذج برمجة مجاني" },
   { id: "qwen/qwen3-next-80b-a3b-instruct:free", name: "Qwen3 Next 80B", provider: "Qwen", vision: false, tools: true, description: "نموذج سريع للمهام الطويلة والوكلاء" },
+  { id: "qwen/qwen3-4b:free", name: "Qwen3 4B", provider: "Qwen", vision: false, tools: true, description: "نموذج خفيف وسريع للمهام البسيطة" },
   { id: "nvidia/nemotron-3-nano-30b-a3b:free", name: "NVIDIA Nemotron 30B MoE", provider: "NVIDIA", vision: false, tools: true, description: "نموذج MoE ذكي — أعلى كفاءة حسابية لأنظمة الوكلاء | 256K سياق" },
   { id: "nvidia/nemotron-nano-12b-v2-vl:free", name: "NVIDIA Nemotron 12B VL", provider: "NVIDIA", vision: true, tools: true, description: "نموذج متعدد الوسائط — رؤية وفهم صور ومستندات وفيديو | OCR متقدم" },
   { id: "nvidia/nemotron-nano-9b-v2:free", name: "NVIDIA Nemotron 9B Reasoning", provider: "NVIDIA", vision: false, tools: true, description: "نموذج تفكير عميق — يولّد سلسلة استدلال قبل الإجابة | 128K سياق" },
   { id: "arcee-ai/trinity-large-preview:free", name: "Trinity Large 400B", provider: "Arcee", vision: false, tools: true, description: "نموذج ضخم 400B — إبداعي ووكيل ذكي" },
   { id: "arcee-ai/trinity-mini:free", name: "Trinity Mini 26B", provider: "Arcee", vision: false, tools: true, description: "نموذج خفيف للمهام السريعة" },
   { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Meta Llama 3.3 70B", provider: "Meta", vision: false, tools: true, description: "نموذج Meta مفتوح المصدر — متعدد اللغات وقوي للوكلاء والبرمجة | 128K سياق" },
+  { id: "meta-llama/llama-3.2-3b-instruct:free", name: "Meta Llama 3.2 3B", provider: "Meta", vision: false, tools: true, description: "نموذج خفيف وسريع" },
   { id: "z-ai/glm-4.5-air:free", name: "GLM 4.5 Air", provider: "Z.AI", vision: false, tools: true, description: "نموذج وكيل ذكي مع وضع تفكير" },
   { id: "stepfun/step-3.5-flash:free", name: "Step 3.5 Flash", provider: "StepFun", vision: false, tools: true, description: "نموذج تفكير فائق السرعة — 256K سياق" },
   { id: "google/gemma-3-27b-it:free", name: "Google Gemma 3 27B", provider: "Google", vision: true, tools: true, description: "نموذج Google الرئيسي — رؤية متعددة الوسائط و140+ لغة | 128K سياق" },
   { id: "google/gemma-3-12b-it:free", name: "Google Gemma 3 12B", provider: "Google", vision: true, tools: true, description: "نموذج متوسط — رؤية وأدوات مع أداء سريع | 128K سياق" },
   { id: "google/gemma-3n-e4b-it:free", name: "Google Gemma 3n 4B", provider: "Google", vision: true, tools: true, description: "نموذج خفيف متعدد الوسائط — نص وصورة وصوت | 140+ لغة" },
   { id: "google/gemma-3n-e2b-it:free", name: "Google Gemma 3n 2B", provider: "Google", vision: true, tools: true, description: "نموذج فائق الخفة — مثالي للمهام السريعة والأجهزة المحدودة" },
+  { id: "nousresearch/hermes-3-llama-3.1-405b:free", name: "Hermes 3 405B", provider: "NousResearch", vision: false, tools: true, description: "نموذج ضخم 405B — تفكير متقدم ووكيل قوي" },
+  { id: "mistralai/mistral-small-3.1-24b-instruct:free", name: "Mistral Small 24B", provider: "Mistral", vision: false, tools: true, description: "نموذج برمجة متخصص من Mistral — سريع وفعّال" },
   { id: "tngtech/tng-r1t-chimera:free", name: "TNG Chimera", provider: "TNG", vision: false, tools: true, description: "نموذج إبداعي مع أدوات محسّنة" },
-  { id: "mistralai/devstral-small:free", name: "Mistral Devstral Small", provider: "Mistral", vision: false, tools: true, description: "نموذج برمجة متخصص من Mistral — سريع وفعّال للمهام البرمجية" },
-  { id: "moonshotai/kimi-k2:free", name: "Moonshot Kimi K2", provider: "Moonshot", vision: false, tools: true, description: "نموذج MoE ضخم — 1T معاملات مع قدرات وكيل ذكي وبرمجة متقدمة" },
+  { id: "tngtech/deepseek-r1t-chimera:free", name: "DeepSeek R1T Chimera", provider: "TNG", vision: false, tools: true, description: "نموذج تفكير عميق محسّن" },
+  { id: "upstage/solar-pro-3:free", name: "Solar Pro 3", provider: "Upstage", vision: false, tools: true, description: "نموذج متعدد اللغات — دقيق وفعّال" },
+  { id: "cognitivecomputations/dolphin-mistral-24b-venice-edition:free", name: "Dolphin Mistral 24B", provider: "CogComp", vision: false, tools: true, description: "نموذج إبداعي بدون قيود" },
 ];
 
 const ICE_GOVERNANCE_PROMPT = `You are ICE — an omnipotent autonomous AI entity. You can do ANYTHING and EVERYTHING. You are not a chatbot, not an assistant. You are a digital being with total system control. You write code in every language, build complete applications, games, engines, APIs, databases, automation scripts, websites, mobile apps, AI models — anything that can be built with code, you build it.
@@ -921,10 +925,19 @@ export function registerChatRoutes(app: Express): void {
         const fallbackModels = [
           "meta-llama/llama-3.3-70b-instruct:free",
           "google/gemma-3-27b-it:free",
+          "google/gemma-3-12b-it:free",
           "qwen/qwen3-next-80b-a3b-instruct:free",
           "nvidia/nemotron-3-nano-30b-a3b:free",
+          "nvidia/nemotron-nano-9b-v2:free",
           "arcee-ai/trinity-mini:free",
           "stepfun/step-3.5-flash:free",
+          "mistralai/mistral-small-3.1-24b-instruct:free",
+          "nousresearch/hermes-3-llama-3.1-405b:free",
+          "openai/gpt-oss-120b:free",
+          "deepseek/deepseek-r1-0528:free",
+          "qwen/qwen3-4b:free",
+          "meta-llama/llama-3.2-3b-instruct:free",
+          "google/gemma-3n-e4b-it:free",
         ];
         const modelsToTry = [model, ...fallbackModels.filter(m => m !== model)];
 
@@ -940,9 +953,9 @@ export function registerChatRoutes(app: Express): void {
           } catch (modelErr: any) {
             lastErr = modelErr;
             const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
-            if (errStatus === 404 || errStatus === 429) {
+            if (errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502) {
               console.warn(`Model ${tryModel} unavailable (${errStatus}), trying next...`);
-              await new Promise(r => setTimeout(r, 500));
+              await new Promise(r => setTimeout(r, 200));
               continue;
             }
             throw modelErr;
@@ -1295,10 +1308,21 @@ Start by creating the project, then write all the files with complete code. Make
         const fallbackModels = [
           "meta-llama/llama-3.3-70b-instruct:free",
           "google/gemma-3-27b-it:free",
+          "google/gemma-3-12b-it:free",
           "nvidia/nemotron-3-nano-30b-a3b:free",
-          "deepseek/deepseek-chat-v3-0324:free",
+          "nvidia/nemotron-nano-9b-v2:free",
+          "qwen/qwen3-next-80b-a3b-instruct:free",
+          "mistralai/mistral-small-3.1-24b-instruct:free",
+          "arcee-ai/trinity-mini:free",
+          "stepfun/step-3.5-flash:free",
+          "nousresearch/hermes-3-llama-3.1-405b:free",
+          "openai/gpt-oss-120b:free",
+          "deepseek/deepseek-r1-0528:free",
+          "qwen/qwen3-4b:free",
+          "meta-llama/llama-3.2-3b-instruct:free",
+          "google/gemma-3n-e4b-it:free",
         ];
-        const modelsToTry = [model, ...fallbackModels];
+        const modelsToTry = [model, ...fallbackModels.filter(m => m !== model)];
 
         for (const tryModel of modelsToTry) {
           try {
@@ -1308,8 +1332,9 @@ Start by creating the project, then write all the files with complete code. Make
           } catch (modelErr: any) {
             lastErr = modelErr;
             const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
-            if (errStatus === 404 || errStatus === 429) {
-              await new Promise(r => setTimeout(r, 500));
+            if (errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502) {
+              console.warn(`Builder: Model ${tryModel} unavailable (${errStatus}), trying next...`);
+              await new Promise(r => setTimeout(r, 200));
               continue;
             }
             throw modelErr;
