@@ -1380,7 +1380,7 @@ export function registerChatRoutes(app: Express): void {
           } catch (modelErr: any) {
             lastErr = modelErr;
             const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
-            if (errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502) {
+            if (errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402) {
               console.warn(`Model ${tryModel} unavailable (${errStatus}), trying next...`);
               await new Promise(r => setTimeout(r, 200));
               continue;
@@ -1818,9 +1818,9 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
           } catch (modelErr: any) {
             lastErr = modelErr;
             const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
-            if (errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502) {
+            if (errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402) {
               console.warn(`Builder: Model ${tryModel} unavailable (${errStatus}), trying next...`);
-              await new Promise(r => setTimeout(r, 200));
+              await new Promise(r => setTimeout(r, 300));
               continue;
             }
             throw modelErr;
