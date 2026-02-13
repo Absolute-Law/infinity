@@ -1,4 +1,4 @@
-import { Switch, Route, useLocation } from "wouter";
+import { Switch, Route, useLocation, Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -184,8 +184,10 @@ function AuthenticatedApp() {
             <div className="flex items-center gap-1.5">
               <SidebarTrigger data-testid="button-sidebar-toggle" />
               <BackButton />
-              <MiniLogo size={28} />
-              <span className="text-sm font-bold tracking-wider gold-shimmer-text" data-testid="text-header-logo">Infinity</span>
+              <Link href="/" className="flex items-center gap-1.5 cursor-pointer" data-testid="link-header-home">
+                <MiniLogo size={28} />
+                <span className="text-sm font-bold tracking-wider gold-shimmer-text" data-testid="text-header-logo">Infinity</span>
+              </Link>
             </div>
             <div className="flex items-center gap-1">
               <InstallButton />

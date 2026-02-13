@@ -1,167 +1,116 @@
 import { useEffect, useRef } from "react";
 
 interface Pt { x: number; y: number; }
-interface Curve { s: Pt; c1: Pt; c2: Pt; e: Pt; }
 
-const N = 18;
-function p(x: number, y: number): Pt { return { x, y }; }
-
-function getInfinity(cx: number, cy: number, sc: number): Curve[] {
-  const r = sc * 1.8;
-  const h = r * 0.55;
-  const w = r * 1.1;
-  const straight = (a: Pt, b: Pt): Curve => ({
-    s: a, e: b,
-    c1: p(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
-    c2: p(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
-  });
-  const curves: Curve[] = [];
-  const segs = 8;
-  for (let i = 0; i < segs; i++) {
-    const t0 = (i / segs) * Math.PI * 2;
-    const t1 = ((i + 1) / segs) * Math.PI * 2;
-    const infX = (t: number) => cx + w * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t));
-    const infY = (t: number) => cy + h * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t));
-    const tA = t0, tB = t0 + (t1 - t0) / 3, tC = t0 + 2 * (t1 - t0) / 3, tD = t1;
-    curves.push({ s: p(infX(tA), infY(tA)), c1: p(infX(tB), infY(tB)), c2: p(infX(tC), infY(tC)), e: p(infX(tD), infY(tD)) });
-  }
-  const innerR = r * 0.35;
-  const innerSegs = 4;
-  for (let i = 0; i < innerSegs; i++) {
-    const t0 = (i / innerSegs) * Math.PI * 2;
-    const t1 = ((i + 1) / innerSegs) * Math.PI * 2;
-    const infX = (t: number) => cx + innerR * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t)) * 1.8;
-    const infY = (t: number) => cy + innerR * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t)) * 1.8;
-    curves.push({ s: p(infX(t0), infY(t0)), c1: p(infX(t0 + (t1 - t0) / 3), infY(t0 + (t1 - t0) / 3)), c2: p(infX(t0 + 2 * (t1 - t0) / 3), infY(t0 + 2 * (t1 - t0) / 3)), e: p(infX(t1), infY(t1)) });
-  }
-  while (curves.length > N) curves.pop();
-  while (curves.length < N) curves.push(straight(p(cx, cy), p(cx + 0.01, cy + 0.01)));
-  return curves;
-}
-
-function getLogo(cx: number, cy: number, sc: number): Curve[] {
-  const r1 = sc * 0.95;
-  const r2 = r1 * 0.5;
-  const hexPt = (r: number, i: number, n: number, offset: number = 0): Pt => {
-    const a = (Math.PI * 2 * i) / n - Math.PI / 2 + offset;
-    return p(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-  };
-  const c = p(cx, cy);
-  const outer: Pt[] = [];
-  for (let i = 0; i < 6; i++) outer.push(hexPt(r1, i, 6));
-  const mid: Pt[] = [];
-  for (let i = 0; i < 6; i++) mid.push(hexPt(r2, i, 6, Math.PI / 6));
-  const straight = (a: Pt, b: Pt): Curve => ({
-    s: a, e: b,
-    c1: p(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
-    c2: p(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
-  });
-  const curves: Curve[] = [];
-  for (let i = 0; i < 6; i++) curves.push(straight(outer[i], outer[(i + 1) % 6]));
-  for (let i = 0; i < 6; i++) curves.push(straight(c, mid[i]));
-  for (let i = 0; i < 6; i++) curves.push(straight(mid[i], outer[(i + 1) % 6]));
-  while (curves.length > N) curves.pop();
-  return curves;
-}
-
-function lerp(a: number, b: number, t: number) { return a + (b - a) * t; }
-function lPt(a: Pt, b: Pt, t: number): Pt { return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) }; }
-function lCv(a: Curve, b: Curve, t: number): Curve {
-  return { s: lPt(a.s, b.s, t), c1: lPt(a.c1, b.c1, t), c2: lPt(a.c2, b.c2, t), e: lPt(a.e, b.e, t) };
-}
-function ease(t: number) {
-  if (t <= 0) return 0;
-  if (t >= 1) return 1;
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function hexPoint(cx: number, cy: number, r: number, i: number, offset = 0): Pt {
+  const a = (Math.PI * 2 * i) / 6 - Math.PI / 2 + offset;
+  return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
 }
 
 export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLAttributes<HTMLCanvasElement>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef(0);
-  const logoRef = useRef<Curve[]>([]);
-  const infinityRef = useRef<Curve[]>([]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const dpr = window.devicePixelRatio || 1;
-    const w = size;
-    const h = size;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    canvas.style.width = w + "px";
-    canvas.style.height = h + "px";
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    canvas.style.width = size + "px";
+    canvas.style.height = size + "px";
     const setupCtx = canvas.getContext("2d");
     if (setupCtx) setupCtx.scale(dpr, dpr);
 
-    const sc = size * 0.32;
-    logoRef.current = getLogo(w / 2, h / 2, sc);
-    infinityRef.current = getInfinity(w / 2, h / 2, sc);
-
     let t = 0;
-    const PHASE = 14;
+    const cx = size / 2;
+    const cy = size / 2;
 
     const render = () => {
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
-      ctx.clearRect(0, 0, w, h);
-      t += 0.016;
+      ctx.clearRect(0, 0, size, size);
+      t += 0.012;
 
-      const logo = logoRef.current;
-      const inf = infinityRef.current;
-      if (!logo.length || !inf.length) { frameRef.current = requestAnimationFrame(render); return; }
+      const pulse = Math.sin(t * 1.8) * 0.03;
+      const glowPulse = 0.15 + Math.sin(t * 1.2) * 0.1;
 
-      const pos = (t % PHASE) / PHASE;
-      let morphT: number;
-      let isStill: boolean;
-      if (pos < 4/14) { morphT = 0; isStill = true; }
-      else if (pos < 7/14) { morphT = ease((pos - 4/14) / (3/14)); isStill = false; }
-      else if (pos < 11/14) { morphT = 1; isStill = true; }
-      else { morphT = 1 - ease((pos - 11/14) / (3/14)); isStill = false; }
+      const outerR = size * 0.38 * (1 + pulse);
+      const midR = size * 0.26 * (1 + pulse * 0.6);
+      const innerR = size * 0.14 * (1 + pulse * 0.3);
 
-      const moveFactor = isStill ? 0 : 1;
-      const breath = Math.sin(t * 1.4) * 0.02 * moveFactor;
+      const goldH = "43";
+      const goldCore = `hsla(${goldH}, 80%, 55%,`;
+      const goldBright = `hsla(${goldH}, 85%, 65%,`;
+      const goldDim = `hsla(${goldH}, 70%, 40%,`;
 
-      const gold = [210, 185, 110];
-      const silver = [170, 170, 185];
+      const glowGrad = ctx.createRadialGradient(cx, cy, innerR * 0.5, cx, cy, outerR * 1.3);
+      glowGrad.addColorStop(0, `${goldCore}${glowPulse * 0.4})`);
+      glowGrad.addColorStop(0.6, `${goldCore}${glowPulse * 0.15})`);
+      glowGrad.addColorStop(1, `${goldCore}0)`);
+      ctx.fillStyle = glowGrad;
+      ctx.fillRect(0, 0, size, size);
 
-      for (let i = 0; i < N; i++) {
-        const c = lCv(logo[i], inf[i], morphT);
-        const scale = 1 + breath;
-        const cx = w / 2;
-        const cy = h / 2;
-
-        const transform = (pt: Pt): Pt => ({
-          x: cx + (pt.x - cx) * scale,
-          y: cy + (pt.y - cy) * scale,
-        });
-
-        const s = transform(c.s);
-        const c1 = transform(c.c1);
-        const c2 = transform(c.c2);
-        const e = transform(c.e);
-
-        const mix = i / N;
-        const r = Math.round(lerp(gold[0], silver[0], mix));
-        const g = Math.round(lerp(gold[1], silver[1], mix));
-        const b = Math.round(lerp(gold[2], silver[2], mix));
-        const alpha = 0.5 + (i / N) * 0.5;
-
+      const drawHex = (r: number, color: string, lw: number, rot = 0) => {
         ctx.beginPath();
-        ctx.moveTo(s.x, s.y);
-        ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y);
-        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
-        ctx.lineWidth = 1.2;
-        ctx.lineCap = "round";
+        for (let i = 0; i < 6; i++) {
+          const pt = hexPoint(cx, cy, r, i, rot);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.lineJoin = "round";
         ctx.stroke();
+      };
 
+      drawHex(outerR, `${goldCore}0.85)`, size > 40 ? 2 : 1.2);
+
+      const slowRot = Math.sin(t * 0.5) * 0.08;
+      drawHex(midR, `${goldBright}0.5)`, size > 40 ? 1.5 : 0.8, slowRot);
+
+      drawHex(innerR, `${goldDim}0.6)`, size > 40 ? 1 : 0.6, -slowRot * 0.5);
+
+      for (let i = 0; i < 6; i++) {
+        const outer = hexPoint(cx, cy, outerR, i);
+        const mid = hexPoint(cx, cy, midR, i, slowRot);
         ctx.beginPath();
-        ctx.arc(s.x, s.y, 0.8, 0, Math.PI * 2);
-        ctx.arc(e.x, e.y, 0.8, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha * 0.5})`;
+        ctx.moveTo(outer.x, outer.y);
+        ctx.lineTo(mid.x, mid.y);
+        ctx.strokeStyle = `${goldCore}0.25)`;
+        ctx.lineWidth = size > 40 ? 0.8 : 0.5;
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < 6; i++) {
+        const mid = hexPoint(cx, cy, midR, i, slowRot);
+        const inner = hexPoint(cx, cy, innerR, i, -slowRot * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(mid.x, mid.y);
+        ctx.lineTo(inner.x, inner.y);
+        ctx.strokeStyle = `${goldDim}0.2)`;
+        ctx.lineWidth = size > 40 ? 0.6 : 0.4;
+        ctx.stroke();
+      }
+
+      const dotR = size > 40 ? 2 : 1;
+      for (let i = 0; i < 6; i++) {
+        const pt = hexPoint(cx, cy, outerR, i);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, dotR, 0, Math.PI * 2);
+        ctx.fillStyle = `${goldBright}0.9)`;
         ctx.fill();
       }
+
+      const centerGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, innerR * 0.8);
+      centerGlow.addColorStop(0, `${goldBright}${0.2 + glowPulse * 0.3})`);
+      centerGlow.addColorStop(1, `${goldCore}0)`);
+      ctx.fillStyle = centerGlow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, innerR * 0.8, 0, Math.PI * 2);
+      ctx.fill();
 
       frameRef.current = requestAnimationFrame(render);
     };
