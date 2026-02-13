@@ -34,13 +34,6 @@ function getInfinity(cx: number, cy: number, sc: number): Curve[] {
     const infY = (t: number) => cy + innerR * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t)) * 1.8;
     curves.push({ s: p(infX(t0), infY(t0)), c1: p(infX(t0 + (t1 - t0) / 3), infY(t0 + (t1 - t0) / 3)), c2: p(infX(t0 + 2 * (t1 - t0) / 3), infY(t0 + 2 * (t1 - t0) / 3)), e: p(infX(t1), infY(t1)) });
   }
-  curves.push(straight(p(cx - w * 0.1, cy - h * 0.6), p(cx + w * 0.1, cy + h * 0.6)));
-  curves.push(straight(p(cx - w * 0.05, cy - h * 0.3), p(cx + w * 0.05, cy + h * 0.3)));
-  const beamLen = w * 0.3;
-  curves.push(straight(p(cx + w - beamLen * 0.5, cy - h * 0.5), p(cx + w + beamLen * 0.3, cy - h * 0.8)));
-  curves.push(straight(p(cx - w - beamLen * 0.3, cy + h * 0.8), p(cx - w + beamLen * 0.5, cy + h * 0.5)));
-  curves.push(straight(p(cx + w - beamLen * 0.5, cy + h * 0.5), p(cx + w + beamLen * 0.3, cy + h * 0.8)));
-  curves.push(straight(p(cx - w - beamLen * 0.3, cy - h * 0.8), p(cx - w + beamLen * 0.5, cy - h * 0.5)));
   while (curves.length > N) curves.pop();
   while (curves.length < N) curves.push(straight(p(cx, cy), p(cx + 0.01, cy + 0.01)));
   return curves;
@@ -116,8 +109,8 @@ export function MiniLogo({ size = 32 }: { size?: number }) {
       t += 0.016;
 
       const logo = logoRef.current;
-      const ice = infinityRef.current;
-      if (!logo.length || !ice.length) { frameRef.current = requestAnimationFrame(render); return; }
+      const inf = infinityRef.current;
+      if (!logo.length || !inf.length) { frameRef.current = requestAnimationFrame(render); return; }
 
       const pos = (t % PHASE) / PHASE;
       let morphT: number;
@@ -130,11 +123,11 @@ export function MiniLogo({ size = 32 }: { size?: number }) {
       const moveFactor = isStill ? 0 : 1;
       const breath = Math.sin(t * 1.4) * 0.02 * moveFactor;
 
-      const isDark = document.documentElement.classList.contains("dark");
-      const baseColor = isDark ? [160, 120, 255] : [100, 60, 200];
+      const gold = [210, 185, 110];
+      const silver = [170, 170, 185];
 
       for (let i = 0; i < N; i++) {
-        const c = lCv(logo[i], ice[i], morphT);
+        const c = lCv(logo[i], inf[i], morphT);
         const scale = 1 + breath;
         const cx = w / 2;
         const cy = h / 2;
@@ -149,19 +142,24 @@ export function MiniLogo({ size = 32 }: { size?: number }) {
         const c2 = transform(c.c2);
         const e = transform(c.e);
 
+        const mix = i / N;
+        const r = Math.round(lerp(gold[0], silver[0], mix));
+        const g = Math.round(lerp(gold[1], silver[1], mix));
+        const b = Math.round(lerp(gold[2], silver[2], mix));
         const alpha = 0.5 + (i / N) * 0.5;
+
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
         ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y);
-        ctx.strokeStyle = `rgba(${baseColor[0]}, ${baseColor[1]}, ${baseColor[2]}, ${alpha})`;
+        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
         ctx.lineWidth = 1.2;
         ctx.lineCap = "round";
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(s.x, s.y, 1, 0, Math.PI * 2);
-        ctx.arc(e.x, e.y, 1, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${baseColor[0]}, ${baseColor[1]}, ${baseColor[2]}, ${alpha * 0.6})`;
+        ctx.arc(s.x, s.y, 0.8, 0, Math.PI * 2);
+        ctx.arc(e.x, e.y, 0.8, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha * 0.5})`;
         ctx.fill();
       }
 

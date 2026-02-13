@@ -124,12 +124,9 @@ export function AppSidebar() {
           <Link href="/">
             <div className="flex items-center gap-2 cursor-pointer" data-testid="link-home">
               <div className="relative flex items-center justify-center w-7 h-7 rounded-md" style={{
-                background: "linear-gradient(135deg, hsl(192 85% 55%), hsl(200 80% 45%), hsl(195 75% 40%))",
-                boxShadow: "0 3px 8px rgba(0, 20, 40, 0.4), 0 0 12px rgba(80, 216, 240, 0.25), inset 0 1px 0 rgba(255,255,255,0.25), inset 0 -1px 2px rgba(0, 40, 80, 0.3)",
+                background: "linear-gradient(135deg, hsl(43 80% 45%), hsl(38 75% 38%))",
+                boxShadow: "0 2px 6px rgba(0, 0, 0, 0.5), 0 0 8px rgba(210, 185, 110, 0.15)",
               }}>
-                <div className="absolute inset-0 rounded-md" style={{
-                  background: "linear-gradient(180deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 40%, rgba(0,0,0,0) 50%, rgba(0,20,40,0.15) 100%)",
-                }} />
                 <Zap className="w-3.5 h-3.5 text-white relative z-10 drop-shadow-sm" />
               </div>
               <span className="text-sm font-semibold text-sidebar-foreground">{t("app.title")}</span>

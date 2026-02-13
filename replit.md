@@ -22,12 +22,12 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
 - **Two-Phase Approval**: A critical workflow requiring Phase A (plan approval) and Phase B (execution approval) before execution with a signed token.
 - **Risk Scoring**: Tasks are assigned a risk score from 0-100 (LOW <40, MEDIUM 40-69, HIGH 70+).
 - **UI/UX**: Bilingual UI (Arabic/English) with automatic RTL support, dark mode by default, and a responsive design.
-- **Animated Widget Avatar**: An SVG-based animated mascot in `client/src/components/widget-avatar.tsx` displays various states (idle, thinking, processing, success, error, listening) with time-of-day color adaptation.
+- **Animated Infinity Logo**: A canvas-based animated infinity symbol (∞) in `client/src/components/widget-avatar.tsx` renders in gold tones with state-responsive animations (idle, thinking, processing, success, error, listening). No face/eyes/mouth — purely geometric.
 - **PWA Support**: Includes a manifest, service worker for network-first caching, and an install prompt.
 - **Authentication & Admin Approval**: Uses Replit Auth (OpenID Connect). The first user is admin; subsequent users require admin approval via a generated code. Global middleware enforces authentication and approval on most API routes.
 - **Persistent Memory System**: Automatically summarizes conversations exceeding 30 messages using an LLM. Action logs record all tool executions. Summaries and action logs are injected into the AI's system prompt for enhanced context.
 - **Infinity Entity (Proactive AI)**: Manages camera stream, continuous speech recognition, and Google TTS. An overlay provides a draggable floating panel with live camera, mic/speaker status, and voice bars. It activates on the first conversation with a proactive greeting.
-- **Landing Page Animation**: Features a hexagonal shape morphing into "Infinity" text using bezier curves with deep blue gradient background, per-point drift animation (2.5px), and shimmering gradient effect.
+- **Landing Page**: Clean minimal black background with gold shimmer typography. No decorative shapes or animations. Feature cards, stats section, and CTA in gold/black theme.
 - **Admin Dashboard**: Comprehensive 4-tab dashboard (Overview/Users/System/Superpowers) with 25+ stat cards, real-time metrics (15s refresh), progress bars, user management with approve/reject/code-copy actions. API endpoint queries 20+ tables concurrently.
 - **Admin Superpowers** (12 revolutionary features):
   1. **Behavioral DNA Fingerprinting**: Generates unique per-user behavioral fingerprints from command patterns, tool usage, risk affinity, timing, diversity. Visualized as color DNA strands with anomaly detection.
@@ -44,6 +44,7 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
   12. **Autonomous Healing Matrix**: Error diagnosis with retry/fallback/decompose/simplify strategies, prevention rule learning, and heal rate tracking.
 
 ## Recent Changes
+- **Feb 13, 2026**: Complete visual redesign — premium black/gold aesthetic. Removed all faces, decorative shapes, and weird colors. Widget avatar replaced with animated infinity symbol (canvas-drawn, no face). Landing page stripped to minimal black background with gold shimmer text. Home page redesigned with terminal output area and command input. Color scheme: pure black (#050505) backgrounds, gold accents (hsl 43 80% 55%), silver secondaries. All violet/purple tones removed.
 - **Feb 13, 2026**: Complete rebrand from "ICE" to "Infinity" — all files, DB tables (infinity_jobs, infinity_agents), API routes (/api/infinity/*), UI text, translations (en-US, ar-SA), PWA manifest, index.html meta tags, and documentation updated. Old ice-* files deleted.
 
 ## Key File Mappings (Post-Rebrand)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
 type AvatarState = "idle" | "thinking" | "processing" | "success" | "error" | "listening";
 
@@ -8,242 +8,137 @@ interface WidgetAvatarProps {
   className?: string;
 }
 
-function getTimeOfDay(): "morning" | "afternoon" | "evening" | "night" {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) return "morning";
-  if (hour >= 12 && hour < 17) return "afternoon";
-  if (hour >= 17 && hour < 21) return "evening";
-  return "night";
-}
-
-function getTimeColors(time: ReturnType<typeof getTimeOfDay>) {
-  switch (time) {
-    case "morning":
-      return { core: "#34d399", ring: "#6ee7b7", particle: "#fbbf24", bg: "rgba(52,211,153,0.08)" };
-    case "afternoon":
-      return { core: "#2dd4bf", ring: "#5eead4", particle: "#38bdf8", bg: "rgba(45,212,191,0.08)" };
-    case "evening":
-      return { core: "#818cf8", ring: "#a5b4fc", particle: "#f472b6", bg: "rgba(129,140,248,0.08)" };
-    case "night":
-      return { core: "#6366f1", ring: "#818cf8", particle: "#c084fc", bg: "rgba(99,102,241,0.08)" };
-  }
-}
-
 function getStateConfig(state: AvatarState) {
   switch (state) {
-    case "idle":
-      return { animation: "inf-breathe", speed: "3s", eyeState: "open", mouthState: "smile" };
-    case "thinking":
-      return { animation: "inf-think", speed: "1.5s", eyeState: "look-up", mouthState: "neutral" };
-    case "processing":
-      return { animation: "inf-process", speed: "0.8s", eyeState: "focused", mouthState: "working" };
-    case "success":
-      return { animation: "inf-celebrate", speed: "0.6s", eyeState: "happy", mouthState: "grin" };
-    case "error":
-      return { animation: "inf-shake", speed: "0.4s", eyeState: "worried", mouthState: "frown" };
-    case "listening":
-      return { animation: "inf-pulse-listen", speed: "1s", eyeState: "open", mouthState: "open" };
+    case "idle": return { speed: 3, glow: 0.3 };
+    case "thinking": return { speed: 1.5, glow: 0.5 };
+    case "processing": return { speed: 0.6, glow: 0.7 };
+    case "success": return { speed: 0.8, glow: 0.9 };
+    case "error": return { speed: 0.4, glow: 0.6 };
+    case "listening": return { speed: 1, glow: 0.6 };
   }
 }
 
 export function WidgetAvatar({ state, size = 48, className = "" }: WidgetAvatarProps) {
-  const [time, setTime] = useState(getTimeOfDay());
-  const [particles, setParticles] = useState<number[]>([0, 1, 2, 3, 4]);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const frameRef = useRef(0);
 
   useEffect(() => {
-    const interval = setInterval(() => setTime(getTimeOfDay()), 60000);
-    return () => clearInterval(interval);
-  }, []);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-  useEffect(() => {
-    if (state === "success") {
-      setParticles([0, 1, 2, 3, 4, 5, 6, 7]);
-      const t = setTimeout(() => setParticles([0, 1, 2, 3, 4]), 2000);
-      return () => clearTimeout(t);
-    }
-  }, [state]);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    canvas.style.width = size + "px";
+    canvas.style.height = size + "px";
+    const setupCtx = canvas.getContext("2d");
+    if (setupCtx) setupCtx.scale(dpr, dpr);
 
-  const colors = getTimeColors(time);
-  const config = getStateConfig(state);
-  const s = size;
-  const cx = s / 2;
-  const cy = s / 2;
-  const coreR = s * 0.22;
-  const ringR = s * 0.35;
+    const config = getStateConfig(state);
+    let t = 0;
+
+    const render = () => {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, size, size);
+      t += 0.016;
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const w = size * 0.34;
+      const h = size * 0.2;
+
+      const breathe = 1 + Math.sin(t * (2 * Math.PI / config.speed)) * 0.04;
+      const rotation = state === "processing" ? t * 2 : 0;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rotation);
+      ctx.scale(breathe, breathe);
+
+      const glowPulse = config.glow + Math.sin(t * 2) * 0.1;
+      const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 0.45);
+      gradient.addColorStop(0, `rgba(210, 180, 100, ${glowPulse * 0.15})`);
+      gradient.addColorStop(1, `rgba(210, 180, 100, 0)`);
+      ctx.fillStyle = gradient;
+      ctx.fillRect(-size / 2, -size / 2, size, size);
+
+      const steps = 100;
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const angle = (i / steps) * Math.PI * 2;
+        const denom = 1 + Math.sin(angle) * Math.sin(angle);
+        const x = w * Math.cos(angle) / denom;
+        const y = h * Math.sin(angle) * Math.cos(angle) / denom;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = `rgba(210, 185, 110, ${0.8 + Math.sin(t * 1.5) * 0.15})`;
+      ctx.lineWidth = size * 0.035;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const angle = (i / steps) * Math.PI * 2;
+        const denom = 1 + Math.sin(angle) * Math.sin(angle);
+        const x = w * 0.85 * Math.cos(angle) / denom;
+        const y = h * 0.85 * Math.sin(angle) * Math.cos(angle) / denom;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = `rgba(200, 175, 105, ${0.25 + Math.sin(t * 1.2) * 0.1})`;
+      ctx.lineWidth = size * 0.015;
+      ctx.stroke();
+
+      ctx.restore();
+
+      if (state === "error") {
+        const shake = Math.sin(t * 20) * 1.5 * Math.max(0, 1 - t * 0.3);
+        ctx.translate(shake, 0);
+      }
+
+      frameRef.current = requestAnimationFrame(render);
+    };
+
+    frameRef.current = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(frameRef.current);
+  }, [size, state]);
 
   return (
     <div
       className={`relative ${className}`}
-      style={{ width: s, height: s }}
+      style={{ width: size, height: size }}
       data-testid="widget-avatar"
       data-state={state}
-      data-time={time}
     >
-      <svg
-        width={s}
-        height={s}
-        viewBox={`0 0 ${s} ${s}`}
-        className={`inf-avatar-svg ${config.animation}`}
-        style={{ animationDuration: config.speed }}
-      >
-        <defs>
-          <radialGradient id={`avatar-glow-${state}`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={colors.core} stopOpacity="0.3" />
-            <stop offset="100%" stopColor={colors.core} stopOpacity="0" />
-          </radialGradient>
-          <filter id="avatar-blur">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="1.5" />
-          </filter>
-        </defs>
-
-        <circle cx={cx} cy={cy} r={ringR + 4} fill={`url(#avatar-glow-${state})`} className="inf-glow-circle" />
-
-        <circle
-          cx={cx} cy={cy} r={ringR}
-          fill="none"
-          stroke={colors.ring}
-          strokeWidth="1.5"
-          strokeDasharray={state === "processing" ? "8 4" : state === "thinking" ? "3 6" : "none"}
-          opacity="0.5"
-          className={state === "processing" ? "inf-ring-spin" : state === "thinking" ? "inf-ring-pulse" : ""}
-        />
-
-        <circle
-          cx={cx} cy={cy} r={coreR}
-          fill={colors.core}
-          opacity="0.9"
-          className="inf-core"
-        />
-        <circle
-          cx={cx} cy={cy} r={coreR * 0.6}
-          fill="white"
-          opacity="0.15"
-          className="inf-inner-light"
-        />
-
-        {renderEyes(cx, cy, coreR, config.eyeState)}
-        {renderMouth(cx, cy, coreR, config.mouthState)}
-
-        {particles.map((i) => {
-          const angle = (i / particles.length) * Math.PI * 2;
-          const dist = ringR + 2;
-          const px = cx + Math.cos(angle) * dist;
-          const py = cy + Math.sin(angle) * dist;
-          return (
-            <circle
-              key={i}
-              cx={px}
-              cy={py}
-              r={state === "success" ? 2.5 : 1.5}
-              fill={i % 2 === 0 ? colors.particle : colors.ring}
-              opacity="0.7"
-              className={`inf-particle inf-particle-${i}`}
-              style={{ animationDelay: `${i * 0.15}s` }}
-            />
-          );
-        })}
-      </svg>
+      <canvas
+        ref={canvasRef}
+        className="block"
+        style={{ width: size, height: size }}
+      />
     </div>
   );
 }
 
-function renderEyes(cx: number, cy: number, r: number, eyeState: string) {
-  const eyeSpacing = r * 0.4;
-  const eyeY = cy - r * 0.15;
-  const eyeR = r * 0.12;
-
-  switch (eyeState) {
-    case "happy":
-      return (
-        <>
-          <path d={`M ${cx - eyeSpacing - eyeR} ${eyeY} Q ${cx - eyeSpacing} ${eyeY - eyeR * 2} ${cx - eyeSpacing + eyeR} ${eyeY}`} fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-          <path d={`M ${cx + eyeSpacing - eyeR} ${eyeY} Q ${cx + eyeSpacing} ${eyeY - eyeR * 2} ${cx + eyeSpacing + eyeR} ${eyeY}`} fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-        </>
-      );
-    case "worried":
-      return (
-        <>
-          <circle cx={cx - eyeSpacing} cy={eyeY + 1} r={eyeR * 1.1} fill="white" opacity="0.9" />
-          <circle cx={cx + eyeSpacing} cy={eyeY + 1} r={eyeR * 1.1} fill="white" opacity="0.9" />
-        </>
-      );
-    case "look-up":
-      return (
-        <>
-          <circle cx={cx - eyeSpacing} cy={eyeY - 1.5} r={eyeR} fill="white" opacity="0.9" className="inf-eye-think" />
-          <circle cx={cx + eyeSpacing} cy={eyeY - 1.5} r={eyeR} fill="white" opacity="0.9" className="inf-eye-think" />
-        </>
-      );
-    case "focused":
-      return (
-        <>
-          <rect x={cx - eyeSpacing - eyeR} y={eyeY - eyeR * 0.4} width={eyeR * 2} height={eyeR * 0.8} rx={eyeR * 0.3} fill="white" opacity="0.9" />
-          <rect x={cx + eyeSpacing - eyeR} y={eyeY - eyeR * 0.4} width={eyeR * 2} height={eyeR * 0.8} rx={eyeR * 0.3} fill="white" opacity="0.9" />
-        </>
-      );
-    default:
-      return (
-        <>
-          <circle cx={cx - eyeSpacing} cy={eyeY} r={eyeR} fill="white" opacity="0.9" />
-          <circle cx={cx + eyeSpacing} cy={eyeY} r={eyeR} fill="white" opacity="0.9" />
-        </>
-      );
-  }
-}
-
-function renderMouth(cx: number, cy: number, r: number, mouthState: string) {
-  const mouthY = cy + r * 0.3;
-  const mouthW = r * 0.35;
-
-  switch (mouthState) {
-    case "grin":
-      return (
-        <path d={`M ${cx - mouthW} ${mouthY} Q ${cx} ${mouthY + mouthW * 1.5} ${cx + mouthW} ${mouthY}`} fill="none" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
-      );
-    case "frown":
-      return (
-        <path d={`M ${cx - mouthW * 0.6} ${mouthY + 2} Q ${cx} ${mouthY - 1} ${cx + mouthW * 0.6} ${mouthY + 2}`} fill="none" stroke="white" strokeWidth="1" strokeLinecap="round" />
-      );
-    case "working":
-      return (
-        <circle cx={cx} cy={mouthY + 1} r={mouthW * 0.3} fill="white" opacity="0.7" className="inf-mouth-work" />
-      );
-    case "open":
-      return (
-        <ellipse cx={cx} cy={mouthY + 1} rx={mouthW * 0.35} ry={mouthW * 0.45} fill="white" opacity="0.6" />
-      );
-    case "neutral":
-      return (
-        <line x1={cx - mouthW * 0.4} y1={mouthY + 1} x2={cx + mouthW * 0.4} y2={mouthY + 1} stroke="white" strokeWidth="1" strokeLinecap="round" opacity="0.7" />
-      );
-    default:
-      return (
-        <path d={`M ${cx - mouthW * 0.5} ${mouthY} Q ${cx} ${mouthY + mouthW * 0.8} ${cx + mouthW * 0.5} ${mouthY}`} fill="none" stroke="white" strokeWidth="1" strokeLinecap="round" />
-      );
-  }
-}
-
 export function MiniAvatar({ state, size = 24 }: { state: AvatarState; size?: number }) {
-  const time = getTimeOfDay();
-  const colors = getTimeColors(time);
-  const config = getStateConfig(state);
-
   return (
     <div
-      className={`inf-avatar-svg ${config.animation} rounded-full flex items-center justify-center shrink-0`}
-      style={{
-        width: size,
-        height: size,
-        background: `linear-gradient(135deg, ${colors.core}, ${colors.ring})`,
-        animationDuration: config.speed,
-      }}
+      className="flex items-center justify-center shrink-0"
+      style={{ width: size, height: size }}
       data-testid="widget-mini-avatar"
       data-state={state}
     >
-      <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 16 16">
-        {renderEyes(8, 7, 6, config.eyeState)}
-        {renderMouth(8, 7, 6, config.mouthState)}
-      </svg>
+      <span
+        className="gold-shimmer-text font-bold"
+        style={{ fontSize: size * 0.65, lineHeight: 1 }}
+      >
+        &#8734;
+      </span>
     </div>
   );
 }

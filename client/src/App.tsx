@@ -164,7 +164,7 @@ function AuthenticatedApp() {
             <div className="flex items-center gap-1.5">
               <SidebarTrigger data-testid="button-sidebar-toggle" />
               <MiniLogo size={28} />
-              <span className="text-sm font-bold tracking-wider bg-gradient-to-r from-violet-400 to-indigo-400 bg-clip-text text-transparent" data-testid="text-header-logo">Infinity</span>
+              <span className="text-sm font-bold tracking-wider gold-shimmer-text" data-testid="text-header-logo">Infinity</span>
             </div>
             <div className="flex items-center gap-1">
               <InstallButton />
