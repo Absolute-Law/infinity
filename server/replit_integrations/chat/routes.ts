@@ -83,6 +83,72 @@ const openrouter = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
 });
 
+const groqClient = process.env.GROQ_API_KEY ? new OpenAI({
+  baseURL: "https://api.groq.com/openai/v1",
+  apiKey: process.env.GROQ_API_KEY,
+}) : null;
+
+const googleAIClient = process.env.GOOGLE_AI_API_KEY ? new OpenAI({
+  baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+  apiKey: process.env.GOOGLE_AI_API_KEY,
+}) : null;
+
+const GROQ_MODELS = [
+  "llama-3.3-70b-versatile",
+  "mixtral-8x7b-32768",
+  "gemma2-9b-it",
+  "llama-3.1-8b-instant",
+];
+
+const GOOGLE_AI_MODELS = [
+  "gemini-2.0-flash",
+  "gemini-1.5-flash",
+];
+
+async function tryExternalProviders(
+  messages: any[],
+  maxTokens: number = 4096,
+  tools?: any[],
+): Promise<{ response: any; provider: string; model: string } | null> {
+  if (groqClient) {
+    for (const gModel of GROQ_MODELS) {
+      try {
+        const params: any = { model: gModel, messages, max_tokens: maxTokens };
+        if (tools && tools.length > 0) {
+          params.tools = tools;
+          params.tool_choice = "auto";
+        }
+        const resp = await groqClient.chat.completions.create(params);
+        console.log(`[Groq] Success with ${gModel}`);
+        return { response: resp, provider: "Groq", model: gModel };
+      } catch (e: any) {
+        const st = e?.status || e?.statusCode || e?.response?.status;
+        console.warn(`[Groq] ${gModel} failed (${st})`);
+        if (st === 401) break;
+        continue;
+      }
+    }
+  }
+
+  if (googleAIClient) {
+    for (const gModel of GOOGLE_AI_MODELS) {
+      try {
+        const params: any = { model: gModel, messages, max_tokens: maxTokens };
+        const resp = await googleAIClient.chat.completions.create(params);
+        console.log(`[GoogleAI] Success with ${gModel}`);
+        return { response: resp, provider: "GoogleAI", model: gModel };
+      } catch (e: any) {
+        const st = e?.status || e?.statusCode || e?.response?.status;
+        console.warn(`[GoogleAI] ${gModel} failed (${st})`);
+        if (st === 401 || st === 403) break;
+        continue;
+      }
+    }
+  }
+
+  return null;
+}
+
 const AVAILABLE_MODELS = [
   { id: "deepseek/deepseek-r1-0528:free", name: "DeepSeek R1", provider: "DeepSeek", vision: false, tools: true, description: "أقوى نموذج تفكير عميق — منافس لـ OpenAI o1" },
   { id: "openai/gpt-oss-120b:free", name: "GPT-OSS 120B", provider: "OpenAI", vision: false, tools: true, description: "نموذج مفتوح من OpenAI — تفكير واستدلال قوي" },
@@ -1390,6 +1456,15 @@ export function registerChatRoutes(app: Express): void {
         }
 
         if (!response) {
+          console.log("[MultiProvider] OpenRouter exhausted, trying Groq/GoogleAI...");
+          const extResult = await tryExternalProviders(chatMessages, 8192, modelInfo?.tools ? TOOL_DEFINITIONS : undefined);
+          if (extResult) {
+            response = extResult.response;
+            console.log(`[MultiProvider] Success via ${extResult.provider}/${extResult.model}`);
+          }
+        }
+
+        if (!response) {
           const errMsg = "All AI models are temporarily busy. Please try again in a moment.";
           res.write(`data: ${JSON.stringify({ type: "token", content: errMsg })}\n\n`);
           res.write(`data: ${JSON.stringify({ type: "done" })}\n\n`);
@@ -1824,6 +1899,15 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
               continue;
             }
             throw modelErr;
+          }
+        }
+
+        if (!response) {
+          console.log("[Builder-MultiProvider] OpenRouter exhausted, trying Groq/GoogleAI...");
+          const extResult = await tryExternalProviders(chatMessages, 8192);
+          if (extResult) {
+            response = extResult.response;
+            console.log(`[Builder-MultiProvider] Success via ${extResult.provider}/${extResult.model}`);
           }
         }
 
