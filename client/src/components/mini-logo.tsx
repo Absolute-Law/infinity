@@ -6,6 +6,88 @@ interface Curve { s: Pt; c1: Pt; c2: Pt; e: Pt; }
 const N = 18;
 function p(x: number, y: number): Pt { return { x, y }; }
 
+function getTextCurves(cx: number, cy: number, sc: number): Curve[] {
+  const straight = (a: Pt, b: Pt): Curve => ({
+    s: a, e: b,
+    c1: p(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
+    c2: p(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
+  });
+
+  const offCanvas = document.createElement("canvas");
+  const fontSize = sc * 0.9;
+  const canvasW = Math.ceil(sc * 8);
+  const canvasH = Math.ceil(sc * 3);
+  offCanvas.width = canvasW;
+  offCanvas.height = canvasH;
+  const offCtx = offCanvas.getContext("2d");
+  if (!offCtx) {
+    const curves: Curve[] = [];
+    while (curves.length < N) curves.push(straight(p(cx, cy), p(cx + 0.01, cy + 0.01)));
+    return curves;
+  }
+
+  offCtx.fillStyle = "white";
+  offCtx.font = `bold ${fontSize}px "Inter", "Segoe UI", Arial, sans-serif`;
+  offCtx.textAlign = "center";
+  offCtx.textBaseline = "middle";
+  offCtx.fillText("Infinity", canvasW / 2, canvasH / 2);
+
+  const imgData = offCtx.getImageData(0, 0, canvasW, canvasH);
+  const edgePoints: Pt[] = [];
+
+  for (let py = 0; py < canvasH; py++) {
+    for (let px = 0; px < canvasW; px++) {
+      const idx = (py * canvasW + px) * 4;
+      const a = imgData.data[idx + 3];
+      if (a < 128) continue;
+      let isEdge = false;
+      for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        const nx = px + dx, ny = py + dy;
+        if (nx < 0 || ny < 0 || nx >= canvasW || ny >= canvasH) { isEdge = true; break; }
+        const nIdx = (ny * canvasW + nx) * 4;
+        if (imgData.data[nIdx + 3] < 128) { isEdge = true; break; }
+      }
+      if (isEdge) {
+        edgePoints.push(p(
+          cx + (px - canvasW / 2),
+          cy + (py - canvasH / 2)
+        ));
+      }
+    }
+  }
+
+  if (edgePoints.length < 4) {
+    const curves: Curve[] = [];
+    while (curves.length < N) curves.push(straight(p(cx, cy), p(cx + 0.01, cy + 0.01)));
+    return curves;
+  }
+
+  edgePoints.sort((a, b) => {
+    const angleA = Math.atan2(a.y - cy, a.x - cx);
+    const angleB = Math.atan2(b.y - cy, b.x - cx);
+    return angleA - angleB;
+  });
+
+  const curves: Curve[] = [];
+  const step = edgePoints.length / N;
+  for (let i = 0; i < N; i++) {
+    const idxA = Math.floor(i * step) % edgePoints.length;
+    const idxB = Math.floor((i + 1) * step) % edgePoints.length;
+    const idxC1 = Math.floor(i * step + step * 0.33) % edgePoints.length;
+    const idxC2 = Math.floor(i * step + step * 0.66) % edgePoints.length;
+    curves.push({
+      s: edgePoints[idxA],
+      c1: edgePoints[idxC1],
+      c2: edgePoints[idxC2],
+      e: edgePoints[idxB],
+    });
+  }
+
+  while (curves.length > N) curves.pop();
+  while (curves.length < N) curves.push(straight(p(cx, cy), p(cx + 0.01, cy + 0.01)));
+  return curves;
+}
+
 function getLogo(cx: number, cy: number, sc: number): Curve[] {
   const r1 = sc * 0.95;
   const r2 = r1 * 0.5;
@@ -32,7 +114,10 @@ function getLogo(cx: number, cy: number, sc: number): Curve[] {
 }
 
 function lerp(a: number, b: number, t: number) { return a + (b - a) * t; }
-
+function lPt(a: Pt, b: Pt, t: number): Pt { return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) }; }
+function lCv(a: Curve, b: Curve, t: number): Curve {
+  return { s: lPt(a.s, b.s, t), c1: lPt(a.c1, b.c1, t), c2: lPt(a.c2, b.c2, t), e: lPt(a.e, b.e, t) };
+}
 function ease(t: number) {
   if (t <= 0) return 0;
   if (t >= 1) return 1;
@@ -43,6 +128,7 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef(0);
   const logoRef = useRef<Curve[]>([]);
+  const textRef = useRef<Curve[]>([]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -60,6 +146,7 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
 
     const sc = size * 0.32;
     logoRef.current = getLogo(w / 2, h / 2, sc);
+    textRef.current = getTextCurves(w / 2, h / 2, sc);
 
     let t = 0;
     const PHASE = 14;
@@ -71,79 +158,58 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
       t += 0.016;
 
       const logo = logoRef.current;
-      if (!logo.length) { frameRef.current = requestAnimationFrame(render); return; }
+      const target = textRef.current;
+      if (!logo.length || !target.length) { frameRef.current = requestAnimationFrame(render); return; }
 
       const pos = (t % PHASE) / PHASE;
       let morphT: number;
-      if (pos < 4/14) { morphT = 0; }
-      else if (pos < 7/14) { morphT = ease((pos - 4/14) / (3/14)); }
-      else if (pos < 11/14) { morphT = 1; }
-      else { morphT = 1 - ease((pos - 11/14) / (3/14)); }
+      let isStill: boolean;
+      if (pos < 4/14) { morphT = 0; isStill = true; }
+      else if (pos < 7/14) { morphT = ease((pos - 4/14) / (3/14)); isStill = false; }
+      else if (pos < 11/14) { morphT = 1; isStill = true; }
+      else { morphT = 1 - ease((pos - 11/14) / (3/14)); isStill = false; }
 
-      const hexAlpha = 1 - morphT;
-      const textAlpha = morphT;
+      const moveFactor = isStill ? 0 : 1;
+      const breath = Math.sin(t * 1.4) * 0.02 * moveFactor;
 
-      const gold = [210, 185, 110];
-      const silver = [170, 170, 185];
+      const goldA = [210, 185, 110];
+      const goldB = [190, 165, 90];
 
-      if (hexAlpha > 0.01) {
-        const breath = Math.sin(t * 1.4) * 0.015;
-        const scale = 1 + breath * (1 - morphT);
+      for (let i = 0; i < N; i++) {
+        const c = lCv(logo[i], target[i], morphT);
+        const scale = 1 + breath;
         const cx = w / 2;
         const cy = h / 2;
 
-        for (let i = 0; i < N; i++) {
-          const c = logo[i];
+        const transform = (pt: Pt): Pt => ({
+          x: cx + (pt.x - cx) * scale,
+          y: cy + (pt.y - cy) * scale,
+        });
 
-          const transform = (pt: Pt): Pt => ({
-            x: cx + (pt.x - cx) * scale,
-            y: cy + (pt.y - cy) * scale,
-          });
+        const s = transform(c.s);
+        const c1 = transform(c.c1);
+        const c2 = transform(c.c2);
+        const e = transform(c.e);
 
-          const s = transform(c.s);
-          const c1 = transform(c.c1);
-          const c2 = transform(c.c2);
-          const e = transform(c.e);
+        const mix = i / N;
+        const r = Math.round(lerp(goldA[0], goldB[0], mix));
+        const g = Math.round(lerp(goldA[1], goldB[1], mix));
+        const b = Math.round(lerp(goldA[2], goldB[2], mix));
+        const alpha = 0.5 + (i / N) * 0.5;
 
-          const mix = i / N;
-          const r = Math.round(lerp(gold[0], silver[0], mix));
-          const g = Math.round(lerp(gold[1], silver[1], mix));
-          const b = Math.round(lerp(gold[2], silver[2], mix));
-          const a = (0.5 + (i / N) * 0.5) * hexAlpha;
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y);
+        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        ctx.lineWidth = 1.2;
+        ctx.lineCap = "round";
+        ctx.stroke();
 
-          ctx.beginPath();
-          ctx.moveTo(s.x, s.y);
-          ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y);
-          ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${a})`;
-          ctx.lineWidth = 1.2;
-          ctx.lineCap = "round";
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, 0.8, 0, Math.PI * 2);
-          ctx.arc(e.x, e.y, 0.8, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a * 0.5})`;
-          ctx.fill();
-        }
-      }
-
-      if (textAlpha > 0.01) {
-        ctx.save();
-        ctx.globalAlpha = textAlpha;
-
-        const fontSize = size > 40 ? sc * 1.35 : sc * 1.6;
-        ctx.font = `700 ${fontSize}px "Inter", "Segoe UI", system-ui, sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.letterSpacing = `${sc * 0.08}px`;
-
-        ctx.shadowColor = `rgba(${gold[0]}, ${gold[1]}, ${gold[2]}, 0.4)`;
-        ctx.shadowBlur = size > 40 ? 8 : 3;
-        ctx.fillStyle = `rgb(${gold[0]}, ${gold[1]}, ${gold[2]})`;
-        ctx.fillText("Infinity", w / 2, h / 2);
-
-        ctx.shadowBlur = 0;
-        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 0.8, 0, Math.PI * 2);
+        ctx.arc(e.x, e.y, 0.8, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha * 0.5})`;
+        ctx.fill();
       }
 
       frameRef.current = requestAnimationFrame(render);
