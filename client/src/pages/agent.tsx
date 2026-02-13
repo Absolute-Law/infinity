@@ -78,6 +78,7 @@ import {
   ArrowLeft,
   PanelLeftOpen,
   Settings2,
+  Crown,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import type { Conversation, Message } from "@shared/schema";
@@ -137,8 +138,9 @@ interface OrchestrationInfo {
   currentAgent: string;
   currentAgentAr: string;
   currentModel: string;
-  subtasks: { id: number; description: string; agent: string; agentName: string; agentNameAr: string; model: string }[];
-  agentsUsed: { id: string; name?: string; nameAr?: string }[];
+  chief?: { name: string; nameAr: string; icon: string; toolCount: number };
+  subtasks: { id: number; description: string; agent: string; agentName: string; agentNameAr: string; icon?: string; model: string }[];
+  agentsUsed: { id: string; name?: string; nameAr?: string; icon?: string }[];
 }
 
 const TOOL_ICONS: Record<string, any> = {
@@ -623,6 +625,7 @@ export default function AgentPage() {
                       currentAgent: e.subtasks?.[0]?.agentName || "",
                       currentAgentAr: e.subtasks?.[0]?.agentNameAr || "",
                       currentModel: e.subtasks?.[0]?.model || "",
+                      chief: e.chief || null,
                       subtasks: e.subtasks || [],
                       agentsUsed: e.agents || [],
                     });
@@ -895,12 +898,17 @@ export default function AgentPage() {
         </div>
 
         {isStreaming && orchestration && (
-          <div className="mt-2 p-2 rounded-md bg-primary/5 border border-primary/20 space-y-1.5" data-testid="container-orchestration">
+          <div className="mt-2 p-2.5 rounded-md bg-primary/5 border border-primary/20 space-y-2" data-testid="container-orchestration">
             <div className="flex items-center gap-2 text-[11px]">
-              <Sparkles className="w-3.5 h-3.5 text-primary" />
-              <span className="font-medium text-primary">{t("agent.chiefEngineer", "Chief Engineer")}</span>
-              <span className="text-muted-foreground">— {orchestration.strategy}</span>
+              <div className="flex items-center justify-center w-5 h-5 rounded-full bg-primary/20">
+                <Crown className="w-3 h-3 text-primary" />
+              </div>
+              <span className="font-semibold text-primary">{orchestration.chief?.nameAr || t("agent.chiefEngineer", "Chief Engineer")}</span>
+              {orchestration.chief?.toolCount && (
+                <Badge variant="outline" className="text-[8px] font-mono">{orchestration.chief.toolCount} {t("agent.tools", "Tools")}</Badge>
+              )}
             </div>
+            <div className="text-[10px] text-muted-foreground">{orchestration.strategy}</div>
             <div className="flex items-center gap-1.5 flex-wrap">
               {orchestration.subtasks.map((st, idx) => {
                 const isDone = idx < orchestration.completedSubtasks;
@@ -909,16 +917,17 @@ export default function AgentPage() {
                   <Badge
                     key={st.id}
                     variant={isDone ? "default" : isCurrent ? "secondary" : "outline"}
-                    className={`text-[9px] ${isCurrent ? "animate-pulse" : ""}`}
+                    className={`text-[9px] gap-1 ${isCurrent ? "animate-pulse" : ""}`}
                   >
-                    {isDone ? <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" /> : isCurrent ? <Loader2 className="w-2.5 h-2.5 mr-0.5 animate-spin" /> : null}
+                    {isDone ? <CheckCircle2 className="w-2.5 h-2.5" /> : isCurrent ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : null}
                     {st.agentNameAr || st.agentName}
                   </Badge>
                 );
               })}
             </div>
             {orchestration.currentAgent && (
-              <div className="text-[10px] text-muted-foreground">
+              <div className="text-[10px] text-muted-foreground flex items-center gap-1.5">
+                <Zap className="w-2.5 h-2.5 text-primary" />
                 {orchestration.currentAgentAr || orchestration.currentAgent} • {orchestration.currentModel.split("/").pop()?.replace(":free", "")}
               </div>
             )}

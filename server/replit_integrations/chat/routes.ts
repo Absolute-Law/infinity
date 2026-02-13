@@ -323,69 +323,137 @@ interface AgentProfile {
   name: string;
   nameAr: string;
   role: string;
+  roleAr: string;
   primaryModel: string;
   fallbackModels: string[];
   specialties: string[];
   toolSubset?: string[];
+  isCore?: boolean;
+  icon?: string;
 }
 
+function getWorkerAgent(agentId: string): AgentProfile {
+  return AGENT_REGISTRY.find(a => a.id === agentId && !a.isCore)
+    || AGENT_REGISTRY.find(a => a.id === "coder")
+    || AGENT_REGISTRY[1];
+}
+
+const ALL_TOOLS = [
+  "execute_shell", "read_file", "write_file", "list_directory", "search_files",
+  "analyze_code", "system_info", "create_project", "package_project", "list_projects",
+  "generate_deploy_files", "web_fetch", "http_request", "run_sql", "edit_file",
+  "delete_path", "move_rename", "copy_path", "download_file", "install_packages",
+  "run_javascript", "run_python", "file_info", "find_files", "translate_text",
+  "wikipedia_search", "get_weather", "web_search", "self_evolve", "learn_knowledge",
+  "recall_knowledge", "self_heal",
+];
+
 const AGENT_REGISTRY: AgentProfile[] = [
+  {
+    id: "chief",
+    name: "Chief Engineer",
+    nameAr: "المهندس الرئيسي",
+    role: "Core entity — orchestrates all agents, has full tool access, oversees every operation",
+    roleAr: "الكيان الأساسي — ينسّق جميع الوكلاء، يملك صلاحية كاملة لكل الأدوات، يشرف على كل العمليات",
+    primaryModel: "nvidia/nemotron-3-nano-30b-a3b:free",
+    fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "nousresearch/hermes-3-llama-3.1-405b:free", "deepseek/deepseek-r1-0528:free", "google/gemma-3-27b-it:free"],
+    specialties: ["orchestrate", "supervise", "delegate", "verify", "approve", "manage", "coordinate", "oversee", "direct", "govern"],
+    toolSubset: ALL_TOOLS,
+    isCore: true,
+    icon: "crown",
+  },
   {
     id: "coder",
     name: "Coder Agent",
     nameAr: "وكيل البرمجة",
     role: "Writes, edits, and debugs code in all languages",
+    roleAr: "كتابة وتعديل وتصحيح الأكواد بجميع اللغات",
     primaryModel: "qwen/qwen3-coder:free",
     fallbackModels: ["mistralai/mistral-small-3.1-24b-instruct:free", "meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"],
-    specialties: ["code", "debug", "build", "write_file", "edit_file", "refactor", "test"],
-    toolSubset: ["write_file", "read_file", "edit_file", "execute_shell", "install_packages", "run_javascript", "run_python", "search_files", "find_files", "analyze_code"],
+    specialties: ["code", "debug", "build", "write_file", "edit_file", "refactor", "test", "implement", "fix", "program"],
+    toolSubset: ["write_file", "read_file", "edit_file", "execute_shell", "install_packages", "run_javascript", "run_python", "search_files", "find_files", "analyze_code", "list_directory", "file_info"],
+    icon: "code",
   },
   {
     id: "architect",
     name: "Architect Agent",
     nameAr: "وكيل المعمارية",
     role: "Designs systems, plans projects, analyzes architecture",
+    roleAr: "تصميم الأنظمة وتخطيط المشاريع وتحليل البنية المعمارية",
     primaryModel: "nvidia/nemotron-3-nano-30b-a3b:free",
     fallbackModels: ["nousresearch/hermes-3-llama-3.1-405b:free", "meta-llama/llama-3.3-70b-instruct:free", "deepseek/deepseek-r1-0528:free"],
-    specialties: ["design", "architecture", "plan", "structure", "organize", "workflow"],
+    specialties: ["architecture", "plan", "structure", "organize", "workflow", "system", "blueprint"],
+    icon: "building",
+  },
+  {
+    id: "ui_designer",
+    name: "UI/UX Designer",
+    nameAr: "مصمم الواجهات",
+    role: "Professional UI/UX design — layouts, color schemes, typography, responsive design, accessibility, modern design systems",
+    roleAr: "تصميم واجهات احترافي — التخطيطات، أنظمة الألوان، الخطوط، التصميم المتجاوب، إمكانية الوصول، أنظمة التصميم الحديثة",
+    primaryModel: "nousresearch/hermes-3-llama-3.1-405b:free",
+    fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free", "qwen/qwen3-coder:free"],
+    specialties: ["ui", "ux", "design", "layout", "color", "theme", "responsive", "css", "tailwind", "component", "واجهة", "تصميم", "ألوان", "تخطيط", "مظهر", "style", "font", "animation", "accessibility"],
+    toolSubset: ["write_file", "read_file", "edit_file", "search_files", "find_files", "web_search", "web_fetch", "analyze_code", "list_directory"],
+    icon: "palette",
+  },
+  {
+    id: "mobile_designer",
+    name: "Mobile App Designer",
+    nameAr: "مصمم تطبيقات الجوال",
+    role: "Mobile app design specialist — iOS/Android/PWA, native patterns, mobile UX, touch interactions, responsive mobile layouts, app store optimization",
+    roleAr: "متخصص تصميم تطبيقات الجوال — iOS/Android/PWA، أنماط التطبيقات الأصلية، تجربة المستخدم على الجوال، تفاعلات اللمس، التخطيطات المتجاوبة",
+    primaryModel: "meta-llama/llama-3.3-70b-instruct:free",
+    fallbackModels: ["nousresearch/hermes-3-llama-3.1-405b:free", "google/gemma-3-27b-it:free", "qwen/qwen3-coder:free"],
+    specialties: ["mobile", "app", "ios", "android", "pwa", "تطبيق", "جوال", "موبايل", "هاتف", "touch", "gesture", "native", "flutter", "react-native", "swift", "kotlin"],
+    toolSubset: ["write_file", "read_file", "edit_file", "execute_shell", "install_packages", "search_files", "find_files", "web_search", "create_project", "analyze_code", "list_directory"],
+    icon: "smartphone",
   },
   {
     id: "reasoner",
     name: "Reasoning Agent",
     nameAr: "وكيل التحليل",
     role: "Deep analysis, problem solving, math, logic",
+    roleAr: "التحليل العميق وحل المشكلات والمنطق والرياضيات",
     primaryModel: "deepseek/deepseek-r1-0528:free",
     fallbackModels: ["nvidia/nemotron-nano-9b-v2:free", "openai/gpt-oss-120b:free", "stepfun/step-3.5-flash:free"],
-    specialties: ["analyze", "reason", "solve", "math", "logic", "explain", "review", "audit"],
+    specialties: ["analyze", "reason", "solve", "math", "logic", "explain", "review", "audit", "evaluate", "compare"],
+    icon: "brain",
   },
   {
     id: "creative",
     name: "Creative Agent",
     nameAr: "وكيل الإبداع",
-    role: "Creative writing, content generation, UI/UX design ideas",
+    role: "Creative writing, content generation, branding",
+    roleAr: "الكتابة الإبداعية وإنتاج المحتوى والعلامات التجارية",
     primaryModel: "nousresearch/hermes-3-llama-3.1-405b:free",
     fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free", "arcee-ai/trinity-mini:free"],
-    specialties: ["creative", "write", "content", "story", "design", "UI", "UX", "name", "brand"],
+    specialties: ["creative", "write", "content", "story", "name", "brand", "marketing", "slogan", "copy"],
+    icon: "sparkles",
   },
   {
     id: "data",
     name: "Data Agent",
     nameAr: "وكيل البيانات",
     role: "Database operations, SQL, data analysis, APIs",
+    roleAr: "عمليات قواعد البيانات وSQL وتحليل البيانات والـAPIs",
     primaryModel: "qwen/qwen3-coder:free",
     fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "mistralai/mistral-small-3.1-24b-instruct:free"],
-    specialties: ["database", "sql", "data", "query", "api", "fetch", "http"],
-    toolSubset: ["run_sql", "web_fetch", "http_request", "read_file", "write_file", "execute_shell"],
+    specialties: ["database", "sql", "data", "query", "api", "fetch", "http", "json", "csv", "excel"],
+    toolSubset: ["run_sql", "web_fetch", "http_request", "read_file", "write_file", "execute_shell", "analyze_code"],
+    icon: "database",
   },
   {
     id: "researcher",
     name: "Research Agent",
     nameAr: "وكيل البحث",
     role: "Web search, Wikipedia, translation, weather, knowledge gathering",
+    roleAr: "البحث في الويب والويكيبيديا والترجمة والطقس وجمع المعرفة",
     primaryModel: "google/gemma-3-27b-it:free",
     fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "qwen/qwen3-4b:free"],
-    specialties: ["search", "translate", "wikipedia", "weather", "knowledge", "research", "learn"],
+    specialties: ["search", "translate", "wikipedia", "weather", "knowledge", "research", "learn", "info"],
     toolSubset: ["web_search", "web_fetch", "wikipedia_search", "translate_text", "get_weather", "http_request", "download_file"],
+    icon: "search",
   },
 ];
 
@@ -443,6 +511,7 @@ function selectAgentForTask(taskDesc: string): AgentProfile {
   const scores: Record<string, number> = {};
   
   for (const agent of AGENT_REGISTRY) {
+    if (agent.isCore) continue;
     scores[agent.id] = 0;
     for (const s of agent.specialties) {
       if (lower.includes(s)) scores[agent.id] += 2;
@@ -454,8 +523,12 @@ function selectAgentForTask(taskDesc: string): AgentProfile {
   const reasonSignals = ["analyze", "explain", "why", "how", "حلل", "اشرح", "لماذا", "كيف", "review", "audit", "math"];
   const dataSignals = ["sql", "database", "query", "api", "fetch", "قاعدة بيانات", "استعلام"];
   const researchSignals = ["search", "translate", "wikipedia", "weather", "ابحث", "ترجم", "طقس"];
-  const creativeSignals = ["design", "ui", "ux", "content", "story", "صمم", "واجهة", "محتوى", "اسم"];
+  const creativeSignals = ["content", "story", "name", "brand", "marketing", "محتوى", "اسم", "قصة", "إبداع"];
   const archSignals = ["plan", "architect", "structure", "organize", "خطط", "هيكل", "نظم"];
+  const uiSignals = ["ui", "ux", "design", "layout", "color", "theme", "صمم", "واجهة", "ألوان", "تخطيط",
+    "responsive", "tailwind", "style", "component", "مظهر", "button", "page", "صفحة", "form", "نموذج"];
+  const mobileSignals = ["mobile", "app", "ios", "android", "pwa", "تطبيق", "جوال", "موبايل", "هاتف",
+    "flutter", "react-native", "swift", "kotlin", "touch", "gesture", "phone"];
   
   codeSignals.forEach(s => { if (lower.includes(s)) scores["coder"] = (scores["coder"] || 0) + 3; });
   reasonSignals.forEach(s => { if (lower.includes(s)) scores["reasoner"] = (scores["reasoner"] || 0) + 3; });
@@ -463,9 +536,11 @@ function selectAgentForTask(taskDesc: string): AgentProfile {
   researchSignals.forEach(s => { if (lower.includes(s)) scores["researcher"] = (scores["researcher"] || 0) + 3; });
   creativeSignals.forEach(s => { if (lower.includes(s)) scores["creative"] = (scores["creative"] || 0) + 3; });
   archSignals.forEach(s => { if (lower.includes(s)) scores["architect"] = (scores["architect"] || 0) + 3; });
+  uiSignals.forEach(s => { if (lower.includes(s)) scores["ui_designer"] = (scores["ui_designer"] || 0) + 3; });
+  mobileSignals.forEach(s => { if (lower.includes(s)) scores["mobile_designer"] = (scores["mobile_designer"] || 0) + 3; });
   
   const bestId = Object.entries(scores).sort((a, b) => b[1] - a[1])[0]?.[0] || "coder";
-  return AGENT_REGISTRY.find(a => a.id === bestId) || AGENT_REGISTRY[0];
+  return AGENT_REGISTRY.find(a => a.id === bestId) || AGENT_REGISTRY.find(a => a.id === "coder") || AGENT_REGISTRY[1];
 }
 
 async function decomposeTask(
@@ -473,7 +548,8 @@ async function decomposeTask(
   openrouterClient: OpenAI,
   isArabic: boolean
 ): Promise<OrchestrationPlan> {
-  const agentList = AGENT_REGISTRY.map(a => `- ${a.id}: ${a.role} (model: ${a.primaryModel})`).join("\n");
+  const workerAgents = AGENT_REGISTRY.filter(a => !a.isCore);
+  const agentList = workerAgents.map(a => `- ${a.id}: ${a.role} (model: ${a.primaryModel})`).join("\n");
   
   try {
     const response = await openrouterClient.chat.completions.create({
@@ -481,24 +557,31 @@ async function decomposeTask(
       messages: [
         {
           role: "system",
-          content: `You are a task decomposition engine. Given a user request, break it into 2-5 sequential subtasks.
-          
-Available agents:
+          content: `You are the Chief Engineer — the core orchestration entity. You decompose complex tasks and delegate subtasks to specialized worker agents.
+
+Available worker agents:
 ${agentList}
+
+IMPORTANT: Do NOT assign subtasks to "chief" — you are the orchestrator, not a worker. Assign subtasks only to the worker agents listed above.
+
+For UI/UX design tasks, use "ui_designer".
+For mobile app design tasks, use "mobile_designer".
+For coding tasks, use "coder".
+For architecture/planning tasks, use "architect".
 
 Respond ONLY with valid JSON (no markdown, no explanation):
 {
   "strategy": "brief description of approach",
   "subtasks": [
     { "id": 1, "description": "what to do", "agentId": "coder", "dependsOn": [] },
-    { "id": 2, "description": "what to do", "agentId": "reasoner", "dependsOn": [1] }
+    { "id": 2, "description": "what to do", "agentId": "ui_designer", "dependsOn": [1] }
   ]
 }
 
 Rules:
-- Each subtask must specify an agentId from the available agents
+- Each subtask must specify an agentId from the worker agents listed above
 - dependsOn lists subtask IDs that must complete first (use [] for independent tasks)
-- Keep subtasks focused and actionable
+- Keep subtasks focused and actionable (2-5 subtasks)
 - ${isArabic ? "Write descriptions in Arabic" : "Write descriptions in English"}`
         },
         { role: "user", content }
@@ -518,8 +601,8 @@ Rules:
           id: st.id,
           description: st.description,
           agentId: st.agentId || "coder",
-          model: (AGENT_REGISTRY.find(a => a.id === st.agentId) || AGENT_REGISTRY[0]).primaryModel,
-          tools: (AGENT_REGISTRY.find(a => a.id === st.agentId) || AGENT_REGISTRY[0]).toolSubset || [],
+          model: getWorkerAgent(st.agentId || "coder").primaryModel,
+          tools: getWorkerAgent(st.agentId || "coder").toolSubset || [],
           dependsOn: st.dependsOn || [],
           status: "pending" as const,
         })),
@@ -547,7 +630,7 @@ Rules:
 
 function getOrchestrationStatus(plan: OrchestrationPlan, currentIdx: number): OrchestrationStatus {
   const subtask = plan.subtasks[currentIdx] || plan.subtasks[0];
-  const agent = AGENT_REGISTRY.find(a => a.id === subtask.agentId) || AGENT_REGISTRY[0];
+  const agent = getWorkerAgent(subtask.agentId);
   return {
     phase: plan.isComplex ? "orchestrated" : "direct",
     activeAgent: agent.name,
@@ -586,14 +669,28 @@ export function registerChatRoutes(app: Express): void {
   });
 
   app.get("/api/agent/registry", isAuthenticated, (_req: Request, res: Response) => {
+    const chiefAgent = AGENT_REGISTRY.find(a => a.isCore);
     res.json({
-      agents: AGENT_REGISTRY.map(a => ({
+      chief: chiefAgent ? {
+        id: chiefAgent.id,
+        name: chiefAgent.name,
+        nameAr: chiefAgent.nameAr,
+        role: chiefAgent.role,
+        roleAr: chiefAgent.roleAr,
+        primaryModel: chiefAgent.primaryModel,
+        toolCount: ALL_TOOLS.length,
+        icon: chiefAgent.icon,
+      } : null,
+      agents: AGENT_REGISTRY.filter(a => !a.isCore).map(a => ({
         id: a.id,
         name: a.name,
         nameAr: a.nameAr,
         role: a.role,
+        roleAr: a.roleAr,
         primaryModel: a.primaryModel,
         specialties: a.specialties,
+        icon: a.icon,
+        toolCount: a.toolSubset?.length || 0,
       })),
       totalAgents: AGENT_REGISTRY.length,
     });
@@ -1173,12 +1270,14 @@ export function registerChatRoutes(app: Express): void {
         orchestrationPlan = await decomposeTask(content, openrouter, hasArabicContent);
         
         if (orchestrationPlan.isComplex && orchestrationPlan.subtasks.length > 1) {
-          const selectedAgent = AGENT_REGISTRY.find(a => a.id === orchestrationPlan!.subtasks[0].agentId) || AGENT_REGISTRY[0];
+          const selectedAgent = getWorkerAgent(orchestrationPlan!.subtasks[0].agentId);
           model = selectedAgent.primaryModel;
           
+          const chiefInfo = AGENT_REGISTRY.find(a => a.isCore);
           res.write(`data: ${JSON.stringify({
             type: "orchestration",
             event: "plan",
+            chief: chiefInfo ? { name: chiefInfo.name, nameAr: chiefInfo.nameAr, icon: chiefInfo.icon, toolCount: ALL_TOOLS.length } : null,
             strategy: orchestrationPlan.strategy,
             totalSubtasks: orchestrationPlan.subtasks.length,
             subtasks: orchestrationPlan.subtasks.map(s => ({
@@ -1187,9 +1286,10 @@ export function registerChatRoutes(app: Express): void {
               agent: s.agentId,
               agentName: AGENT_REGISTRY.find(a => a.id === s.agentId)?.name || s.agentId,
               agentNameAr: AGENT_REGISTRY.find(a => a.id === s.agentId)?.nameAr || s.agentId,
+              icon: AGENT_REGISTRY.find(a => a.id === s.agentId)?.icon || "bot",
               model: s.model,
             })),
-            agents: AGENT_REGISTRY.map(a => ({ id: a.id, name: a.name, nameAr: a.nameAr })),
+            agents: AGENT_REGISTRY.filter(a => !a.isCore).map(a => ({ id: a.id, name: a.name, nameAr: a.nameAr, icon: a.icon })),
           })}\n\n`);
           
           const subtaskInstructions = orchestrationPlan.subtasks
@@ -1218,7 +1318,7 @@ export function registerChatRoutes(app: Express): void {
           const subtask = orchestrationPlan.subtasks[currentSubtaskIdx];
           if (subtask && subtask.status === "pending") {
             subtask.status = "running";
-            const agentProfile = AGENT_REGISTRY.find(a => a.id === subtask.agentId) || AGENT_REGISTRY[0];
+            const agentProfile = getWorkerAgent(subtask.agentId);
             model = agentProfile.primaryModel;
             
             res.write(`data: ${JSON.stringify({
@@ -1379,7 +1479,7 @@ export function registerChatRoutes(app: Express): void {
               currentSubtaskIdx++;
               if (currentSubtaskIdx < orchestrationPlan.subtasks.length) {
                 const nextSub = orchestrationPlan.subtasks[currentSubtaskIdx];
-                const nextAgent = AGENT_REGISTRY.find(a => a.id === nextSub.agentId) || AGENT_REGISTRY[0];
+                const nextAgent = getWorkerAgent(nextSub.agentId);
                 model = nextAgent.primaryModel;
               }
             }
