@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { WidgetAvatar } from "@/components/widget-avatar";
+import { MiniLogo } from "@/components/mini-logo";
 import {
   Send,
   Terminal,
@@ -45,11 +45,11 @@ export default function HomePage() {
   const firstName = user?.firstName || user?.email?.split("@")[0] || "User";
 
   const terminalLines: TerminalLine[] = [
-    { type: "system", text: `[Infinity] Engine initialized` },
-    { type: "info", text: `[Infinity] 8 agents online — ready` },
-    { type: "info", text: `[Infinity] 21 AI models loaded (zero-cost)` },
-    { type: "success", text: `[Infinity] Welcome back, ${firstName}` },
-    { type: "dim", text: `[Infinity] Awaiting your command...` },
+    { type: "system", text: t("home.terminalInit") },
+    { type: "info", text: t("home.terminalAgents") },
+    { type: "info", text: t("home.terminalModels") },
+    { type: "success", text: t("home.terminalWelcome", { name: firstName }) },
+    { type: "dim", text: t("home.terminalAwaiting") },
   ];
 
   useEffect(() => {
@@ -76,7 +76,7 @@ export default function HomePage() {
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-8 flex flex-col gap-5">
 
         <div className="flex flex-col items-center gap-2 pt-4 pb-2">
-          <WidgetAvatar state="idle" size={64} data-testid="entity-avatar-home" />
+          <MiniLogo size={80} data-testid="entity-avatar-home" />
           <h1
             className="text-lg font-semibold text-foreground tracking-wide"
             data-testid="text-greeting"
@@ -84,14 +84,14 @@ export default function HomePage() {
             {t("home.greeting", { name: firstName })}
           </h1>
           <p className="text-xs text-muted-foreground" data-testid="text-entity-status">
-            {t("home.entityReady", "Infinity is ready to help you build anything")}
+            {t("home.entityReady")}
           </p>
         </div>
 
         <Card className="overflow-hidden" data-testid="card-terminal">
           <div className="flex items-center gap-2 px-3 py-1.5 border-b">
             <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
-            <span className="text-[11px] font-mono text-muted-foreground">terminal</span>
+            <span className="text-[11px] font-mono text-muted-foreground">{t("home.terminal", "terminal")}</span>
           </div>
           <div
             ref={terminalRef}
@@ -124,7 +124,7 @@ export default function HomePage() {
           <div className="flex items-center gap-2 px-3 py-1.5 border-b">
             <Zap className="w-3.5 h-3.5 text-primary" />
             <span className="text-[11px] font-medium text-muted-foreground">
-              {t("home.commandLabel", "Command")}
+              {t("home.commandLabel")}
             </span>
           </div>
           <div className="flex items-center gap-2 p-2">
@@ -133,7 +133,7 @@ export default function HomePage() {
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={t("home.promptPlaceholder", "Describe what you want to build...")}
+              placeholder={t("home.promptPlaceholder")}
               className="flex-1 bg-transparent border-0 outline-none text-sm text-foreground placeholder:text-muted-foreground/50 px-2 py-1.5"
               data-testid="input-prompt"
             />
@@ -155,7 +155,7 @@ export default function HomePage() {
             data-testid="button-quick-action-0"
           >
             <MessageSquare className="w-4 h-4 text-muted-foreground" />
-            <span className="text-xs font-medium text-foreground/80">{t("home.quickChat", "Agent")}</span>
+            <span className="text-xs font-medium text-foreground/80">{t("home.quickChat")}</span>
           </Card>
           <Card
             className="flex items-center gap-2 p-3 cursor-pointer hover-elevate active-elevate-2"
@@ -163,7 +163,7 @@ export default function HomePage() {
             data-testid="button-quick-action-1"
           >
             <Cpu className="w-4 h-4 text-muted-foreground" />
-            <span className="text-xs font-medium text-foreground/80">{t("home.quickEngine", "Engine")}</span>
+            <span className="text-xs font-medium text-foreground/80">{t("home.quickEngine")}</span>
           </Card>
           <Card
             className="flex items-center gap-2 p-3 cursor-pointer hover-elevate active-elevate-2"
@@ -171,14 +171,14 @@ export default function HomePage() {
             data-testid="button-quick-action-2"
           >
             <FolderOpen className="w-4 h-4 text-muted-foreground" />
-            <span className="text-xs font-medium text-foreground/80">{t("home.quickProjects", "Projects")}</span>
+            <span className="text-xs font-medium text-foreground/80">{t("home.quickProjects")}</span>
           </Card>
         </div>
 
         <div>
           <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
             <h2 className="text-sm font-semibold text-foreground" data-testid="text-recent-apps">
-              {t("home.recentApps", "Recent Projects")}
+              {t("home.recentApps")}
             </h2>
             {recentProjects.length > 0 && (
               <Button
@@ -188,7 +188,7 @@ export default function HomePage() {
                 onClick={() => navigate("/projects")}
                 data-testid="button-view-all"
               >
-                {t("home.viewAll", "View All")}
+                {t("home.viewAll")}
                 <ChevronRight className="w-3 h-3" />
               </Button>
             )}
@@ -213,7 +213,7 @@ export default function HomePage() {
                     {project.name}
                   </p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">
-                    {project.template || "empty"} · {project.fileCount} {t("home.files", "files")}
+                    {project.template || "empty"} · {project.fileCount} {t("home.files")}
                   </p>
                 </Card>
               ))}
@@ -221,7 +221,7 @@ export default function HomePage() {
           ) : (
             <Card className="p-6 text-center">
               <p className="text-xs text-muted-foreground">
-                {t("home.noApps", "No projects yet. Describe your idea above to get started.")}
+                {t("home.noApps")}
               </p>
             </Card>
           )}

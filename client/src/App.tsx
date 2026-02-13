@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -10,7 +10,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Languages, Download, LogOut, Loader2 } from "lucide-react";
+import { Languages, Download, LogOut, Loader2, ArrowLeft, ArrowRight } from "lucide-react";
 import { setLocale } from "@/lib/i18n";
 import { usePWA } from "@/hooks/use-pwa";
 import { useAuth } from "@/hooks/use-auth";
@@ -149,6 +149,25 @@ function UserMenu() {
   );
 }
 
+function BackButton() {
+  const [location, navigate] = useLocation();
+  const { i18n } = useTranslation();
+  const isRTL = i18n.language === "ar-SA";
+
+  if (location === "/") return null;
+
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      onClick={() => navigate("/")}
+      data-testid="button-back"
+    >
+      {isRTL ? <ArrowRight className="w-4 h-4" /> : <ArrowLeft className="w-4 h-4" />}
+    </Button>
+  );
+}
+
 function AuthenticatedApp() {
   const style = {
     "--sidebar-width": "16rem",
@@ -163,6 +182,7 @@ function AuthenticatedApp() {
           <header className="flex items-center justify-between gap-2 px-3 py-1.5 border-b sticky top-0 z-50 bg-background">
             <div className="flex items-center gap-1.5">
               <SidebarTrigger data-testid="button-sidebar-toggle" />
+              <BackButton />
               <MiniLogo size={28} />
               <span className="text-sm font-bold tracking-wider gold-shimmer-text" data-testid="text-header-logo">Infinity</span>
             </div>

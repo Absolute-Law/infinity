@@ -75,7 +75,7 @@ function ease(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-export function MiniLogo({ size = 32 }: { size?: number }) {
+export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLAttributes<HTMLCanvasElement>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef(0);
   const logoRef = useRef<Curve[]>([]);
@@ -176,6 +176,7 @@ export function MiniLogo({ size = 32 }: { size?: number }) {
       className="flex-shrink-0"
       data-testid="mini-logo-canvas"
       style={{ width: size, height: size }}
+      {...rest}
     />
   );
 }

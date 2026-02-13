@@ -941,10 +941,21 @@
     "createAnother": "Create Another Project"
   },
   "home": {
-    "greeting": "Hi {{name}}, what do you want to make?",
+    "greeting": "Welcome, {{name}}",
+    "entityReady": "Infinity is ready to help you build anything",
+    "commandLabel": "Command",
+    "terminal": "terminal",
+    "terminalInit": "[Infinity] Engine initialized",
+    "terminalAgents": "[Infinity] 8 agents online — ready",
+    "terminalModels": "[Infinity] 21 AI models loaded (zero-cost)",
+    "terminalWelcome": "[Infinity] Welcome back, {{name}}",
+    "terminalAwaiting": "[Infinity] Awaiting your command...",
+    "quickChat": "Agent",
+    "quickEngine": "Engine",
+    "quickProjects": "Projects",
     "tabApp": "App",
     "tabDesign": "Design",
-    "promptPlaceholder": "Describe your idea, '/' for integrations...",
+    "promptPlaceholder": "Describe what you want to build...",
     "build": "Build",
     "start": "Start",
     "appType": {
@@ -957,10 +968,10 @@
     "bannerTitle": "Build full-stack apps with Infinity Builder",
     "bannerDesc": "Describe your project, let Infinity Agent build it, and preview directly — all from Infinity.",
     "tryNow": "Try it now",
-    "recentApps": "Your recent Apps",
+    "recentApps": "Recent Projects",
     "viewAll": "View All",
     "files": "files",
-    "noApps": "No apps yet. Describe your idea above to get started!",
+    "noApps": "No projects yet. Describe your idea above to get started.",
     "published": "Published",
     "private": "Private"
   }
