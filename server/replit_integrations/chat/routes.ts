@@ -96,9 +96,12 @@ const googleAIClient = process.env.GOOGLE_AI_API_KEY ? new OpenAI({
 const GROQ_MODELS = [
   "meta-llama/llama-3.3-70b-versatile",
   "moonshotai/kimi-k2-instruct",
+  "moonshotai/kimi-k2-instruct-0905",
   "meta-llama/llama-4-scout-17b-16e-instruct",
   "meta-llama/llama-4-maverick-17b-128e-instruct",
   "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b",
+  "qwen/qwen3-32b",
   "llama-3.1-8b-instant",
   "allam-2-7b",
 ];
@@ -118,7 +121,12 @@ async function tryExternalProviders(
       "meta-llama/llama-3.3-70b-instruct:free",
       "deepseek/deepseek-r1-0528:free",
       "qwen/qwen3-coder:free",
+      "mistralai/mistral-small-3.1-24b-instruct:free",
+      "google/gemma-3-27b-it:free",
+      "nousresearch/hermes-3-llama-3.1-405b:free",
+      "qwen/qwen3-235b-a22b-thinking-2507",
       "openai/gpt-oss-120b:free",
+      "nvidia/nemotron-nano-9b-v2:free",
       "meta-llama/llama-3.2-3b-instruct:free",
     ];
     for (const orModel of orModels) {

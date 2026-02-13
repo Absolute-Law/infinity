@@ -66,11 +66,14 @@ interface ModelDef {
 const MODEL_REGISTRY: ModelDef[] = [
   { id: "meta-llama/llama-3.3-70b-versatile", role: "general", provider: "Groq", contextWindow: 128000, speed: "medium" },
   { id: "moonshotai/kimi-k2-instruct", role: "reasoning", provider: "Groq", contextWindow: 131072, speed: "medium" },
+  { id: "moonshotai/kimi-k2-instruct-0905", role: "reasoning", provider: "Groq", contextWindow: 262144, speed: "medium" },
   { id: "meta-llama/llama-4-scout-17b-16e-instruct", role: "vision", provider: "Groq", contextWindow: 131072, speed: "medium" },
   { id: "meta-llama/llama-4-maverick-17b-128e-instruct", role: "vision", provider: "Groq", contextWindow: 131072, speed: "medium" },
   { id: "openai/gpt-oss-120b", role: "general", provider: "Groq", contextWindow: 131072, speed: "slow" },
+  { id: "openai/gpt-oss-20b", role: "fast", provider: "Groq", contextWindow: 131072, speed: "fast" },
+  { id: "qwen/qwen3-32b", role: "coding", provider: "Groq", contextWindow: 131072, speed: "medium" },
   { id: "llama-3.1-8b-instant", role: "fast", provider: "Groq", contextWindow: 131072, speed: "fast" },
-  { id: "allam-2-7b", role: "arabic", provider: "Groq", contextWindow: 8192, speed: "fast" },
+  { id: "allam-2-7b", role: "arabic", provider: "Groq", contextWindow: 4096, speed: "fast" },
 ];
 
 const DOMAIN_PROMPTS: Record<DomainType, Record<LanguageType, string>> = {
@@ -381,9 +384,14 @@ class InfinityPipeline {
       preferredModel,
       "meta-llama/llama-3.3-70b-versatile",
       "moonshotai/kimi-k2-instruct",
+      "moonshotai/kimi-k2-instruct-0905",
       "meta-llama/llama-4-scout-17b-16e-instruct",
+      "meta-llama/llama-4-maverick-17b-128e-instruct",
       "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b",
+      "qwen/qwen3-32b",
       "llama-3.1-8b-instant",
+      "allam-2-7b",
     ].filter((m, i, arr) => arr.indexOf(m) === i);
 
     let attempt = 0;
@@ -436,8 +444,11 @@ class InfinityPipeline {
         "meta-llama/llama-3.3-70b-instruct:free",
         "deepseek/deepseek-r1-0528:free",
         "qwen/qwen3-coder:free",
+        "mistralai/mistral-small-3.1-24b-instruct:free",
+        "google/gemma-3-27b-it:free",
+        "nousresearch/hermes-3-llama-3.1-405b:free",
         "openai/gpt-oss-120b:free",
-        "meta-llama/llama-3.2-3b-instruct:free",
+        "nvidia/nemotron-nano-9b-v2:free",
       ];
       for (const model of orModels) {
         try {
