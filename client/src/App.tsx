@@ -14,6 +14,7 @@ import { Languages, Download, LogOut, Loader2 } from "lucide-react";
 import { setLocale } from "@/lib/i18n";
 import { usePWA } from "@/hooks/use-pwa";
 import { useAuth } from "@/hooks/use-auth";
+import { MiniLogo } from "@/components/mini-logo";
 import LandingPage from "@/pages/landing";
 import PendingApproval from "@/pages/pending-approval";
 import NotFound from "@/pages/not-found";
@@ -157,7 +158,11 @@ function AuthenticatedApp() {
         <AppSidebar />
         <div className="flex flex-col flex-1 min-w-0">
           <header className="flex items-center justify-between gap-2 px-3 py-1.5 border-b sticky top-0 z-50 bg-background">
-            <SidebarTrigger data-testid="button-sidebar-toggle" />
+            <div className="flex items-center gap-1.5">
+              <SidebarTrigger data-testid="button-sidebar-toggle" />
+              <MiniLogo size={28} />
+              <span className="text-sm font-bold tracking-wider bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent" data-testid="text-header-logo">ICE</span>
+            </div>
             <div className="flex items-center gap-1">
               <InstallButton />
               <LanguageToggle />
