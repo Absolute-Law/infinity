@@ -279,6 +279,8 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
       let accumulated = "";
+      let sseBuffer = "";
+      let hasError = false;
       const toolCalls: MiniToolCall[] = [];
       const toolResults: MiniToolResult[] = [];
 
@@ -286,8 +288,9 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
-          const text = decoder.decode(value, { stream: true });
-          const lines = text.split("\n");
+          sseBuffer += decoder.decode(value, { stream: true });
+          const lines = sseBuffer.split("\n");
+          sseBuffer = lines.pop() || "";
           for (const line of lines) {
             if (line.startsWith("data: ")) {
               try {
@@ -318,6 +321,8 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
                   setTimeout(() => setAvatarState("idle"), 3000);
                 }
                 if (event.type === "error") {
+                  hasError = true;
+                  accumulated = event.error || t("common.error", "Error occurred");
                   setStatus("");
                   setAvatarState("error");
                   setTimeout(() => setAvatarState("idle"), 3000);
@@ -326,6 +331,12 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
             }
           }
         }
+      }
+
+      if (!accumulated.trim() && !hasError) {
+        accumulated = t("agent.emptyResponse", "No response was received. Please try again.");
+        setAvatarState("error");
+        setTimeout(() => setAvatarState("idle"), 3000);
       }
 
       setMessages(prev => [...prev, {
