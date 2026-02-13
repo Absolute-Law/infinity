@@ -78,14 +78,14 @@ function findVoiceDef(voiceId: string): VoiceDef | undefined {
   return undefined;
 }
 
-const openrouter = new OpenAI({
-  baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
-  apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
+const groqClient = new OpenAI({
+  baseURL: "https://api.groq.com/openai/v1",
+  apiKey: process.env.GROQ_API_KEY || "",
 });
 
-const groqClient = process.env.GROQ_API_KEY ? new OpenAI({
-  baseURL: "https://api.groq.com/openai/v1",
-  apiKey: process.env.GROQ_API_KEY,
+const openrouterFallback = (process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY) ? new OpenAI({
+  baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
+  apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
 }) : null;
 
 const googleAIClient = process.env.GOOGLE_AI_API_KEY ? new OpenAI({
@@ -94,10 +94,13 @@ const googleAIClient = process.env.GOOGLE_AI_API_KEY ? new OpenAI({
 }) : null;
 
 const GROQ_MODELS = [
-  "llama-3.3-70b-versatile",
-  "mixtral-8x7b-32768",
+  "meta-llama/llama-3.3-70b-versatile",
+  "deepseek-r1-distill-llama-70b",
+  "qwen-qwq-32b",
+  "qwen/qwen3-32b",
+  "meta-llama/llama-4-scout-17b-16e-instruct",
   "gemma2-9b-it",
-  "llama-3.1-8b-instant",
+  "meta-llama/llama-3.1-8b-instant",
 ];
 
 const GOOGLE_AI_MODELS = [
