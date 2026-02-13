@@ -32,17 +32,17 @@ function getTimeColors(time: ReturnType<typeof getTimeOfDay>) {
 function getStateConfig(state: AvatarState) {
   switch (state) {
     case "idle":
-      return { animation: "ice-breathe", speed: "3s", eyeState: "open", mouthState: "smile" };
+      return { animation: "inf-breathe", speed: "3s", eyeState: "open", mouthState: "smile" };
     case "thinking":
-      return { animation: "ice-think", speed: "1.5s", eyeState: "look-up", mouthState: "neutral" };
+      return { animation: "inf-think", speed: "1.5s", eyeState: "look-up", mouthState: "neutral" };
     case "processing":
-      return { animation: "ice-process", speed: "0.8s", eyeState: "focused", mouthState: "working" };
+      return { animation: "inf-process", speed: "0.8s", eyeState: "focused", mouthState: "working" };
     case "success":
-      return { animation: "ice-celebrate", speed: "0.6s", eyeState: "happy", mouthState: "grin" };
+      return { animation: "inf-celebrate", speed: "0.6s", eyeState: "happy", mouthState: "grin" };
     case "error":
-      return { animation: "ice-shake", speed: "0.4s", eyeState: "worried", mouthState: "frown" };
+      return { animation: "inf-shake", speed: "0.4s", eyeState: "worried", mouthState: "frown" };
     case "listening":
-      return { animation: "ice-pulse-listen", speed: "1s", eyeState: "open", mouthState: "open" };
+      return { animation: "inf-pulse-listen", speed: "1s", eyeState: "open", mouthState: "open" };
   }
 }
 
@@ -83,7 +83,7 @@ export function WidgetAvatar({ state, size = 48, className = "" }: WidgetAvatarP
         width={s}
         height={s}
         viewBox={`0 0 ${s} ${s}`}
-        className={`ice-avatar-svg ${config.animation}`}
+        className={`inf-avatar-svg ${config.animation}`}
         style={{ animationDuration: config.speed }}
       >
         <defs>
@@ -96,7 +96,7 @@ export function WidgetAvatar({ state, size = 48, className = "" }: WidgetAvatarP
           </filter>
         </defs>
 
-        <circle cx={cx} cy={cy} r={ringR + 4} fill={`url(#avatar-glow-${state})`} className="ice-glow-circle" />
+        <circle cx={cx} cy={cy} r={ringR + 4} fill={`url(#avatar-glow-${state})`} className="inf-glow-circle" />
 
         <circle
           cx={cx} cy={cy} r={ringR}
@@ -105,20 +105,20 @@ export function WidgetAvatar({ state, size = 48, className = "" }: WidgetAvatarP
           strokeWidth="1.5"
           strokeDasharray={state === "processing" ? "8 4" : state === "thinking" ? "3 6" : "none"}
           opacity="0.5"
-          className={state === "processing" ? "ice-ring-spin" : state === "thinking" ? "ice-ring-pulse" : ""}
+          className={state === "processing" ? "inf-ring-spin" : state === "thinking" ? "inf-ring-pulse" : ""}
         />
 
         <circle
           cx={cx} cy={cy} r={coreR}
           fill={colors.core}
           opacity="0.9"
-          className="ice-core"
+          className="inf-core"
         />
         <circle
           cx={cx} cy={cy} r={coreR * 0.6}
           fill="white"
           opacity="0.15"
-          className="ice-inner-light"
+          className="inf-inner-light"
         />
 
         {renderEyes(cx, cy, coreR, config.eyeState)}
@@ -137,7 +137,7 @@ export function WidgetAvatar({ state, size = 48, className = "" }: WidgetAvatarP
               r={state === "success" ? 2.5 : 1.5}
               fill={i % 2 === 0 ? colors.particle : colors.ring}
               opacity="0.7"
-              className={`ice-particle ice-particle-${i}`}
+              className={`inf-particle inf-particle-${i}`}
               style={{ animationDelay: `${i * 0.15}s` }}
             />
           );
@@ -170,8 +170,8 @@ function renderEyes(cx: number, cy: number, r: number, eyeState: string) {
     case "look-up":
       return (
         <>
-          <circle cx={cx - eyeSpacing} cy={eyeY - 1.5} r={eyeR} fill="white" opacity="0.9" className="ice-eye-think" />
-          <circle cx={cx + eyeSpacing} cy={eyeY - 1.5} r={eyeR} fill="white" opacity="0.9" className="ice-eye-think" />
+          <circle cx={cx - eyeSpacing} cy={eyeY - 1.5} r={eyeR} fill="white" opacity="0.9" className="inf-eye-think" />
+          <circle cx={cx + eyeSpacing} cy={eyeY - 1.5} r={eyeR} fill="white" opacity="0.9" className="inf-eye-think" />
         </>
       );
     case "focused":
@@ -206,7 +206,7 @@ function renderMouth(cx: number, cy: number, r: number, mouthState: string) {
       );
     case "working":
       return (
-        <circle cx={cx} cy={mouthY + 1} r={mouthW * 0.3} fill="white" opacity="0.7" className="ice-mouth-work" />
+        <circle cx={cx} cy={mouthY + 1} r={mouthW * 0.3} fill="white" opacity="0.7" className="inf-mouth-work" />
       );
     case "open":
       return (
@@ -230,7 +230,7 @@ export function MiniAvatar({ state, size = 24 }: { state: AvatarState; size?: nu
 
   return (
     <div
-      className={`ice-avatar-svg ${config.animation} rounded-full flex items-center justify-center shrink-0`}
+      className={`inf-avatar-svg ${config.animation} rounded-full flex items-center justify-center shrink-0`}
       style={{
         width: size,
         height: size,

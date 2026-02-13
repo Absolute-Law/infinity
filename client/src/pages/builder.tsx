@@ -63,7 +63,7 @@ const TEMPLATES = [
   { id: "empty", nameKey: "builder.tplEmpty", descKey: "builder.tplEmptyDesc", category: "all", icon: Code2, color: "from-slate-500 to-slate-700" },
   { id: "html", nameKey: "builder.tplHTML", descKey: "builder.tplHTMLDesc", category: "website", icon: Globe, color: "from-orange-500 to-red-600" },
   { id: "node", nameKey: "builder.tplNode", descKey: "builder.tplNodeDesc", category: "api", icon: Server, color: "from-green-500 to-emerald-700" },
-  { id: "react", nameKey: "builder.tplReact", descKey: "builder.tplReactDesc", category: "website", icon: Code2, color: "from-cyan-400 to-blue-600" },
+  { id: "react", nameKey: "builder.tplReact", descKey: "builder.tplReactDesc", category: "website", icon: Code2, color: "from-violet-400 to-indigo-600" },
   { id: "python", nameKey: "builder.tplPython", descKey: "builder.tplPythonDesc", category: "tool", icon: Terminal, color: "from-yellow-400 to-amber-600" },
   { id: "game-html", nameKey: "builder.tplGame", descKey: "builder.tplGameDesc", category: "game", icon: Gamepad2, color: "from-purple-500 to-pink-600" },
   { id: "api", nameKey: "builder.tplAPI", descKey: "builder.tplAPIDesc", category: "api", icon: Server, color: "from-blue-500 to-indigo-700" },
@@ -162,8 +162,8 @@ function ArchitectureDiagram() {
     <div className="flex flex-col items-center gap-3 py-6" data-testid="container-arch-diagram">
       <div className="flex items-center gap-4 sm:gap-8 flex-wrap justify-center">
         <div className="flex flex-col items-center gap-2">
-          <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border border-cyan-500/30 flex items-center justify-center">
-            <Code2 className="w-6 h-6 text-cyan-400" />
+          <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-violet-500/20 to-indigo-500/20 border border-violet-500/30 flex items-center justify-center">
+            <Code2 className="w-6 h-6 text-violet-400" />
           </div>
           <Badge variant="outline" className="text-[10px]">
             {t("builder.frontend", "Frontend")}

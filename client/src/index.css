@@ -4,59 +4,58 @@
 @tailwind components;
 @tailwind utilities;
 
-/* LIGHT MODE — Ice Crystal */
 :root {
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
   --opaque-button-border-intensity: -8;
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
-  --background: 210 25% 97%;
-  --foreground: 215 40% 10%;
-  --border: 210 18% 88%;
-  --card: 210 20% 99%;
-  --card-foreground: 215 40% 10%;
-  --card-border: 210 18% 90%;
-  --sidebar: 218 60% 8%;
-  --sidebar-foreground: 200 25% 92%;
-  --sidebar-border: 215 45% 14%;
-  --sidebar-primary: 192 75% 45%;
+  --background: 240 12% 96%;
+  --foreground: 240 15% 12%;
+  --border: 240 10% 88%;
+  --card: 240 14% 99%;
+  --card-foreground: 240 15% 12%;
+  --card-border: 240 10% 90%;
+  --sidebar: 250 30% 9%;
+  --sidebar-foreground: 240 15% 92%;
+  --sidebar-border: 250 22% 15%;
+  --sidebar-primary: 262 72% 58%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 215 40% 14%;
-  --sidebar-accent-foreground: 200 25% 92%;
-  --sidebar-ring: 192 75% 45%;
-  --popover: 210 20% 99%;
-  --popover-foreground: 215 40% 10%;
-  --popover-border: 210 18% 86%;
-  --primary: 192 75% 45%;
+  --sidebar-accent: 250 25% 14%;
+  --sidebar-accent-foreground: 240 15% 92%;
+  --sidebar-ring: 262 72% 58%;
+  --popover: 240 14% 99%;
+  --popover-foreground: 240 15% 12%;
+  --popover-border: 240 10% 86%;
+  --primary: 262 72% 58%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 210 18% 91%;
-  --secondary-foreground: 215 25% 22%;
-  --muted: 210 16% 94%;
-  --muted-foreground: 210 12% 44%;
-  --accent: 210 16% 93%;
-  --accent-foreground: 215 22% 18%;
+  --secondary: 240 10% 91%;
+  --secondary-foreground: 240 12% 24%;
+  --muted: 240 10% 94%;
+  --muted-foreground: 240 8% 46%;
+  --accent: 240 10% 93%;
+  --accent-foreground: 240 12% 20%;
   --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
-  --input: 210 16% 82%;
-  --ring: 192 75% 45%;
-  --chart-1: 192 82% 48%;
-  --chart-2: 200 78% 52%;
-  --chart-3: 185 75% 42%;
-  --chart-4: 210 70% 55%;
-  --chart-5: 175 65% 45%;
+  --input: 240 10% 82%;
+  --ring: 262 72% 58%;
+  --chart-1: 262 72% 58%;
+  --chart-2: 280 65% 55%;
+  --chart-3: 42 92% 56%;
+  --chart-4: 220 70% 55%;
+  --chart-5: 330 65% 55%;
   --font-sans: Inter, system-ui, -apple-system, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: JetBrains Mono, ui-monospace, monospace;
   --radius: .5rem;
-  --shadow-2xs: 0px 2px 0px 0px hsl(200 30% 12% / 0.00);
-  --shadow-xs: 0px 1px 2px 0px hsl(200 30% 12% / 0.04);
-  --shadow-sm: 0px 1px 3px 0px hsl(200 30% 12% / 0.06), 0px 1px 2px -1px hsl(200 30% 12% / 0.04);
-  --shadow: 0px 4px 6px -1px hsl(200 30% 12% / 0.06), 0px 2px 4px -2px hsl(200 30% 12% / 0.04);
-  --shadow-md: 0px 4px 8px -1px hsl(200 30% 12% / 0.08), 0px 2px 4px -2px hsl(200 30% 12% / 0.04);
-  --shadow-lg: 0px 10px 15px -3px hsl(200 30% 12% / 0.08), 0px 4px 6px -4px hsl(200 30% 12% / 0.04);
-  --shadow-xl: 0px 20px 25px -5px hsl(200 30% 12% / 0.08), 0px 8px 10px -6px hsl(200 30% 12% / 0.04);
-  --shadow-2xl: 0px 25px 50px -12px hsl(200 30% 12% / 0.15);
+  --shadow-2xs: 0px 2px 0px 0px hsl(250 20% 12% / 0.00);
+  --shadow-xs: 0px 1px 2px 0px hsl(250 20% 12% / 0.04);
+  --shadow-sm: 0px 1px 3px 0px hsl(250 20% 12% / 0.06), 0px 1px 2px -1px hsl(250 20% 12% / 0.04);
+  --shadow: 0px 4px 6px -1px hsl(250 20% 12% / 0.06), 0px 2px 4px -2px hsl(250 20% 12% / 0.04);
+  --shadow-md: 0px 4px 8px -1px hsl(250 20% 12% / 0.08), 0px 2px 4px -2px hsl(250 20% 12% / 0.04);
+  --shadow-lg: 0px 10px 15px -3px hsl(250 20% 12% / 0.08), 0px 4px 6px -4px hsl(250 20% 12% / 0.04);
+  --shadow-xl: 0px 20px 25px -5px hsl(250 20% 12% / 0.08), 0px 8px 10px -6px hsl(250 20% 12% / 0.04);
+  --shadow-2xl: 0px 25px 50px -12px hsl(250 20% 12% / 0.15);
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 
@@ -76,48 +75,47 @@
   --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
 }
 
-/* DARK MODE — Deep Ice */
 .dark {
-  --button-outline: rgba(140,220,255, .08);
-  --badge-outline: rgba(140,220,255, .04);
+  --button-outline: rgba(180,160,255, .08);
+  --badge-outline: rgba(180,160,255, .04);
   --opaque-button-border-intensity: 9;
-  --elevate-1: rgba(140,220,255, .04);
-  --elevate-2: rgba(140,220,255, .08);
-  --background: 215 65% 4%;
-  --foreground: 200 20% 92%;
-  --border: 210 40% 11%;
-  --card: 212 55% 6%;
-  --card-foreground: 200 20% 92%;
-  --card-border: 210 40% 10%;
-  --sidebar: 218 70% 4%;
-  --sidebar-foreground: 200 25% 88%;
-  --sidebar-border: 212 45% 10%;
-  --sidebar-primary: 192 80% 50%;
-  --sidebar-primary-foreground: 215 65% 4%;
-  --sidebar-accent: 212 40% 11%;
-  --sidebar-accent-foreground: 200 25% 88%;
-  --sidebar-ring: 192 80% 50%;
-  --popover: 212 55% 7%;
-  --popover-foreground: 200 20% 92%;
-  --popover-border: 210 40% 13%;
-  --primary: 192 80% 50%;
-  --primary-foreground: 215 65% 4%;
-  --secondary: 212 35% 11%;
-  --secondary-foreground: 200 18% 84%;
-  --muted: 212 30% 9%;
-  --muted-foreground: 200 15% 48%;
-  --accent: 212 30% 10%;
-  --accent-foreground: 200 18% 84%;
+  --elevate-1: rgba(180,160,255, .04);
+  --elevate-2: rgba(180,160,255, .08);
+  --background: 250 25% 5%;
+  --foreground: 240 15% 93%;
+  --border: 250 20% 12%;
+  --card: 250 22% 7%;
+  --card-foreground: 240 15% 93%;
+  --card-border: 250 20% 11%;
+  --sidebar: 252 30% 5%;
+  --sidebar-foreground: 240 15% 90%;
+  --sidebar-border: 252 22% 11%;
+  --sidebar-primary: 262 72% 60%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 250 22% 12%;
+  --sidebar-accent-foreground: 240 15% 90%;
+  --sidebar-ring: 262 72% 60%;
+  --popover: 250 22% 8%;
+  --popover-foreground: 240 15% 93%;
+  --popover-border: 250 20% 14%;
+  --primary: 262 72% 60%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 250 18% 12%;
+  --secondary-foreground: 240 12% 85%;
+  --muted: 250 16% 10%;
+  --muted-foreground: 240 10% 50%;
+  --accent: 250 16% 11%;
+  --accent-foreground: 240 12% 85%;
   --destructive: 0 72% 45%;
   --destructive-foreground: 0 0% 100%;
-  --input: 212 30% 14%;
-  --ring: 192 80% 50%;
-  --chart-1: 192 85% 55%;
-  --chart-2: 200 80% 58%;
-  --chart-3: 185 78% 48%;
-  --chart-4: 210 72% 60%;
-  --chart-5: 175 68% 50%;
-  --shadow-2xs: 0px 2px 0px 0px hsl(210 50% 95% / 0.00);
+  --input: 250 18% 15%;
+  --ring: 262 72% 60%;
+  --chart-1: 262 75% 62%;
+  --chart-2: 280 68% 58%;
+  --chart-3: 42 92% 60%;
+  --chart-4: 220 72% 62%;
+  --chart-5: 330 68% 58%;
+  --shadow-2xs: 0px 2px 0px 0px hsl(250 30% 95% / 0.00);
   --shadow-xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.25);
   --shadow-sm: 0px 1px 3px 0px hsl(0 0% 0% / 0.30), 0px 1px 2px -1px hsl(0 0% 0% / 0.25);
   --shadow: 0px 4px 6px -1px hsl(0 0% 0% / 0.30), 0px 2px 4px -2px hsl(0 0% 0% / 0.25);
@@ -245,77 +243,77 @@
     -webkit-backdrop-filter: blur(12px);
   }
 
-  @keyframes ice-breathe-kf {
+  @keyframes inf-breathe-kf {
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.04); }
   }
-  @keyframes ice-think-kf {
+  @keyframes inf-think-kf {
     0%, 100% { transform: translateY(0) rotate(0deg); }
     25% { transform: translateY(-2px) rotate(-3deg); }
     75% { transform: translateY(1px) rotate(3deg); }
   }
-  @keyframes ice-process-kf {
+  @keyframes inf-process-kf {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
   }
-  @keyframes ice-celebrate-kf {
+  @keyframes inf-celebrate-kf {
     0%, 100% { transform: scale(1) rotate(0deg); }
     25% { transform: scale(1.12) rotate(-5deg); }
     50% { transform: scale(1.08) rotate(5deg); }
     75% { transform: scale(1.15) rotate(-3deg); }
   }
-  @keyframes ice-shake-kf {
+  @keyframes inf-shake-kf {
     0%, 100% { transform: translateX(0); }
     20% { transform: translateX(-3px); }
     40% { transform: translateX(3px); }
     60% { transform: translateX(-2px); }
     80% { transform: translateX(2px); }
   }
-  @keyframes ice-pulse-listen-kf {
+  @keyframes inf-pulse-listen-kf {
     0%, 100% { transform: scale(1); opacity: 1; }
     50% { transform: scale(1.06); opacity: 0.85; }
   }
-  @keyframes ice-ring-spin-kf {
+  @keyframes inf-ring-spin-kf {
     0% { transform-origin: center; transform: rotate(0deg); }
     100% { transform-origin: center; transform: rotate(360deg); }
   }
-  @keyframes ice-ring-pulse-kf {
+  @keyframes inf-ring-pulse-kf {
     0%, 100% { opacity: 0.3; }
     50% { opacity: 0.7; }
   }
-  @keyframes ice-eye-think-kf {
+  @keyframes inf-eye-think-kf {
     0%, 100% { transform: translateY(0) translateX(0); }
     30% { transform: translateY(-1px) translateX(1px); }
     70% { transform: translateY(-1px) translateX(-1px); }
   }
-  @keyframes ice-mouth-work-kf {
+  @keyframes inf-mouth-work-kf {
     0%, 100% { r: 1.2; }
     50% { r: 2; }
   }
-  @keyframes ice-particle-orbit {
+  @keyframes inf-particle-orbit {
     0% { opacity: 0.4; transform: scale(0.8); }
     50% { opacity: 1; transform: scale(1.3); }
     100% { opacity: 0.4; transform: scale(0.8); }
   }
-  @keyframes ice-glow-pulse {
+  @keyframes inf-glow-pulse {
     0%, 100% { opacity: 0.6; }
     50% { opacity: 1; }
   }
 
-  .ice-breathe { animation: ice-breathe-kf 3s ease-in-out infinite; }
-  .ice-think { animation: ice-think-kf 1.5s ease-in-out infinite; }
-  .ice-process { animation: ice-process-kf 0.8s linear infinite; }
-  .ice-celebrate { animation: ice-celebrate-kf 0.6s ease-in-out; }
-  .ice-shake { animation: ice-shake-kf 0.4s ease-in-out 3; }
-  .ice-pulse-listen { animation: ice-pulse-listen-kf 1s ease-in-out infinite; }
-  .ice-ring-spin { animation: ice-ring-spin-kf 2s linear infinite; transform-origin: center; }
-  .ice-ring-pulse { animation: ice-ring-pulse-kf 2s ease-in-out infinite; }
-  .ice-eye-think { animation: ice-eye-think-kf 2s ease-in-out infinite; }
-  .ice-mouth-work { animation: ice-mouth-work-kf 0.6s ease-in-out infinite; }
-  .ice-particle { animation: ice-particle-orbit 2s ease-in-out infinite; }
-  .ice-glow-circle { animation: ice-glow-pulse 3s ease-in-out infinite; }
+  .inf-breathe { animation: inf-breathe-kf 3s ease-in-out infinite; }
+  .inf-think { animation: inf-think-kf 1.5s ease-in-out infinite; }
+  .inf-process { animation: inf-process-kf 0.8s linear infinite; }
+  .inf-celebrate { animation: inf-celebrate-kf 0.6s ease-in-out; }
+  .inf-shake { animation: inf-shake-kf 0.4s ease-in-out 3; }
+  .inf-pulse-listen { animation: inf-pulse-listen-kf 1s ease-in-out infinite; }
+  .inf-ring-spin { animation: inf-ring-spin-kf 2s linear infinite; transform-origin: center; }
+  .inf-ring-pulse { animation: inf-ring-pulse-kf 2s ease-in-out infinite; }
+  .inf-eye-think { animation: inf-eye-think-kf 2s ease-in-out infinite; }
+  .inf-mouth-work { animation: inf-mouth-work-kf 0.6s ease-in-out infinite; }
+  .inf-particle { animation: inf-particle-orbit 2s ease-in-out infinite; }
+  .inf-glow-circle { animation: inf-glow-pulse 3s ease-in-out infinite; }
 
-  @keyframes ice-voice-bar {
+  @keyframes inf-voice-bar {
     0% { transform: scaleY(0.3); }
     100% { transform: scaleY(1); }
   }
@@ -340,34 +338,34 @@
     animation: neon-flicker 4s ease-in-out infinite;
   }
 
-  .ice-frost-border {
-    border: 1px solid rgba(140, 220, 255, 0.12);
-    box-shadow: inset 0 0 30px rgba(140, 220, 255, 0.03), 0 0 15px rgba(140, 220, 255, 0.02);
+  .infinity-frost-border {
+    border: 1px solid rgba(160, 140, 255, 0.12);
+    box-shadow: inset 0 0 30px rgba(160, 140, 255, 0.03), 0 0 15px rgba(160, 140, 255, 0.02);
   }
 
-  .ice-glass {
-    background: rgba(140, 220, 255, 0.03);
+  .infinity-glass {
+    background: rgba(160, 140, 255, 0.03);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(140, 220, 255, 0.08);
+    border: 1px solid rgba(160, 140, 255, 0.08);
   }
 
-  @keyframes ice-shimmer-kf {
+  @keyframes inf-shimmer-kf {
     0% { background-position: -200% 0; }
     100% { background-position: 200% 0; }
   }
 
-  .ice-shimmer {
+  .infinity-shimmer {
     background: linear-gradient(
       90deg,
       transparent 0%,
-      rgba(140, 220, 255, 0.04) 25%,
-      rgba(180, 240, 255, 0.08) 50%,
-      rgba(140, 220, 255, 0.04) 75%,
+      rgba(160, 140, 255, 0.04) 25%,
+      rgba(200, 180, 255, 0.08) 50%,
+      rgba(160, 140, 255, 0.04) 75%,
       transparent 100%
     );
     background-size: 200% 100%;
-    animation: ice-shimmer-kf 8s ease-in-out infinite;
+    animation: inf-shimmer-kf 8s ease-in-out infinite;
   }
 
   @keyframes code-orbit-1 {
@@ -418,10 +416,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: hsl(192 60% 50% / 0.15);
+  background: hsl(262 50% 50% / 0.15);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(192 60% 50% / 0.25);
+  background: hsl(262 50% 50% / 0.25);
 }

@@ -13,7 +13,7 @@ const ThemeContext = createContext<{
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== "undefined") {
-      return (localStorage.getItem("ice-theme") as Theme) || "dark";
+      return (localStorage.getItem("infinity-theme") as Theme) || "dark";
     }
     return "dark";
   });
@@ -22,7 +22,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     root.classList.remove("light", "dark");
     root.classList.add(theme);
-    localStorage.setItem("ice-theme", theme);
+    localStorage.setItem("infinity-theme", theme);
   }, [theme]);
 
   const toggleTheme = () => {

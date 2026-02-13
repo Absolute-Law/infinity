@@ -55,7 +55,7 @@ export default function AuditLogs() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `ice-audit-log-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `infinity-audit-log-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       toast({ title: t("audit.exported", "Exported"), description: t("audit.exportedDesc", "Audit log exported as JSON.") });

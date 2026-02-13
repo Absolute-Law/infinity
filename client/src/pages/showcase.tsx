@@ -26,7 +26,7 @@ interface ShowcaseProject {
 const TEMPLATE_COLORS: Record<string, string> = {
   html: "text-orange-400",
   node: "text-emerald-400",
-  react: "text-cyan-400",
+  react: "text-violet-400",
   python: "text-yellow-400",
   "game-html": "text-pink-400",
 };

@@ -24,7 +24,7 @@ const N = 18;
 
 function p(x: number, y: number): Pt { return { x, y }; }
 
-function getICE(cx: number, cy: number, sc: number): Curve[] {
+function getInfinity(cx: number, cy: number, sc: number): Curve[] {
   const u = sc * 0.42;
   const H = sc * 0.65;
   const y = cy;
@@ -117,7 +117,7 @@ function AnimatedLogo({ height }: { height: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef(0);
   const logoRef = useRef<Curve[]>([]);
-  const iceRef = useRef<Curve[]>([]);
+  const infinityRef = useRef<Curve[]>([]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -137,7 +137,7 @@ function AnimatedLogo({ height }: { height: string }) {
       const cy = h * 0.45;
       const sc = Math.min(w * 0.35, h * 0.28, 240);
       logoRef.current = getLogo(w / 2, cy, sc);
-      iceRef.current = getICE(w / 2, cy, sc);
+      infinityRef.current = getInfinity(w / 2, cy, sc);
     };
     rebuild();
     window.addEventListener("resize", rebuild);
@@ -171,7 +171,7 @@ function AnimatedLogo({ height }: { height: string }) {
       t += 0.016;
 
       const logo = logoRef.current;
-      const ice = iceRef.current;
+      const ice = infinityRef.current;
       if (!logo.length || !ice.length) { frameRef.current = requestAnimationFrame(render); return; }
 
       const pos = (t % PHASE) / PHASE;
@@ -234,9 +234,9 @@ function AnimatedLogo({ height }: { height: string }) {
           c2: rotatePoint({ x: base.c2.x + c2D.dx, y: base.c2.y + c2D.dy }),
           e: rotatePoint({ x: base.e.x + eD.dx, y: base.e.y + eD.dy }),
         });
-        const isICELetter = i >= 2 && i < 10;
+        const isMainLetter = i >= 2 && i < 10;
         const isBracket = i < 2 || i === 10 || (i >= 11 && i < 13);
-        types.push(isICELetter ? 2 : isBracket ? 1 : 0);
+        types.push(isMainLetter ? 2 : isBracket ? 1 : 0);
       }
 
       ctx.lineCap = "round";
@@ -251,14 +251,14 @@ function AnimatedLogo({ height }: { height: string }) {
         for (let i = 0; i < N; i++) {
           const cur = curves[i];
           const typ = types[i];
-          const isICE = typ === 2;
+          const isMain = typ === 2;
           const isBrk = typ === 1;
-          const bA = isICE ? lerp(0.7, 1.0, morphT) : isBrk ? lerp(0.4, 0.65, morphT) : lerp(0.25, 0.45, morphT);
-          const bLw = isICE ? lerp(3.5, 6.5, morphT) : isBrk ? lerp(2.8, 4.5, morphT) : lerp(1.8, 3.0, morphT);
+          const bA = isMain ? lerp(0.7, 1.0, morphT) : isBrk ? lerp(0.4, 0.65, morphT) : lerp(0.25, 0.45, morphT);
+          const bLw = isMain ? lerp(3.5, 6.5, morphT) : isBrk ? lerp(2.8, 4.5, morphT) : lerp(1.8, 3.0, morphT);
           const dA = bA * (0.05 + layerRatio * 0.15);
           const dLw = bLw * (0.45 + layerRatio * 0.45);
           drawBezier(ctx, offsetCurve(cur, dxOff, dyOff));
-          ctx.strokeStyle = isICE ? `rgba(20, 75, 115, ${dA})` : isBrk ? `rgba(15, 55, 90, ${dA * 0.7})` : `rgba(10, 35, 65, ${dA * 0.5})`;
+          ctx.strokeStyle = isMain ? `rgba(60, 30, 120, ${dA})` : isBrk ? `rgba(45, 20, 100, ${dA * 0.7})` : `rgba(30, 15, 80, ${dA * 0.5})`;
           ctx.lineWidth = dLw;
           ctx.stroke();
         }
@@ -267,41 +267,41 @@ function AnimatedLogo({ height }: { height: string }) {
       for (let i = 0; i < N; i++) {
         const cur = curves[i];
         const typ = types[i];
-        const isICE = typ === 2;
+        const isMain = typ === 2;
         const isBrk = typ === 1;
 
-        const bA = (isICE ? lerp(0.7, 1.0, morphT) : isBrk ? lerp(0.4, 0.65, morphT) : lerp(0.25, 0.45, morphT)) + 0.04 * Math.sin(t * 0.5 + i);
-        const bLw = isICE ? lerp(3.5, 6.5, morphT) : isBrk ? lerp(2.8, 4.5, morphT) : lerp(1.8, 3.0, morphT);
+        const bA = (isMain ? lerp(0.7, 1.0, morphT) : isBrk ? lerp(0.4, 0.65, morphT) : lerp(0.25, 0.45, morphT)) + 0.04 * Math.sin(t * 0.5 + i);
+        const bLw = isMain ? lerp(3.5, 6.5, morphT) : isBrk ? lerp(2.8, 4.5, morphT) : lerp(1.8, 3.0, morphT);
         const shim = 0.14 * Math.sin(t * 2.5 + i * 0.8) * morphT;
 
         drawBezier(ctx, cur);
-        if (isICE) {
+        if (isMain) {
           const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
           const tL = 0.12 * Math.sin(t * 0.8 + i * 0.5);
-          grad.addColorStop(0, `rgba(45, 185, 218, ${bA * 0.85 + shim})`);
-          grad.addColorStop(0.3, `rgba(85, 222, 245, ${Math.min(1, bA + shim + tL)})`);
-          grad.addColorStop(0.5, `rgba(135, 242, 255, ${Math.min(1, bA + shim + 0.15)})`);
-          grad.addColorStop(0.7, `rgba(85, 222, 245, ${Math.min(1, bA + shim + tL * 0.5)})`);
-          grad.addColorStop(1, `rgba(38, 168, 198, ${bA * 0.8 + shim})`);
+          grad.addColorStop(0, `rgba(120, 80, 220, ${bA * 0.85 + shim})`);
+          grad.addColorStop(0.3, `rgba(160, 120, 255, ${Math.min(1, bA + shim + tL)})`);
+          grad.addColorStop(0.5, `rgba(200, 170, 255, ${Math.min(1, bA + shim + 0.15)})`);
+          grad.addColorStop(0.7, `rgba(160, 120, 255, ${Math.min(1, bA + shim + tL * 0.5)})`);
+          grad.addColorStop(1, `rgba(100, 60, 200, ${bA * 0.8 + shim})`);
           ctx.strokeStyle = grad;
         } else if (isBrk) {
           const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
-          grad.addColorStop(0, `rgba(62, 175, 212, ${bA + shim * 0.4})`);
-          grad.addColorStop(0.5, `rgba(88, 205, 238, ${bA + shim * 0.3})`);
-          grad.addColorStop(1, `rgba(52, 155, 192, ${bA + shim * 0.4})`);
+          grad.addColorStop(0, `rgba(130, 90, 220, ${bA + shim * 0.4})`);
+          grad.addColorStop(0.5, `rgba(160, 130, 245, ${bA + shim * 0.3})`);
+          grad.addColorStop(1, `rgba(110, 70, 200, ${bA + shim * 0.4})`);
           ctx.strokeStyle = grad;
         } else {
-          ctx.strokeStyle = `rgba(50, 140, 180, ${bA})`;
+          ctx.strokeStyle = `rgba(100, 70, 180, ${bA})`;
         }
         ctx.lineWidth = bLw;
         ctx.stroke();
 
-        if (isICE) {
+        if (isMain) {
           drawBezier(ctx, offsetCurve(cur, -0.7, -1.1));
           const hlG = ctx.createLinearGradient(cur.s.x, cur.s.y - 4, cur.e.x, cur.e.y - 4);
-          hlG.addColorStop(0, `rgba(200, 248, 255, ${(bA * 0.45 + shim * 0.6) * morphT})`);
+          hlG.addColorStop(0, `rgba(220, 200, 255, ${(bA * 0.45 + shim * 0.6) * morphT})`);
           hlG.addColorStop(0.5, `rgba(255, 255, 255, ${(bA * 0.55 + shim) * morphT})`);
-          hlG.addColorStop(1, `rgba(180, 242, 255, ${(bA * 0.3) * morphT})`);
+          hlG.addColorStop(1, `rgba(200, 180, 255, ${(bA * 0.3) * morphT})`);
           ctx.strokeStyle = hlG;
           ctx.lineWidth = bLw * 0.28;
           ctx.stroke();
@@ -309,47 +309,47 @@ function AnimatedLogo({ height }: { height: string }) {
 
         if (isBrk && morphT > 0.2) {
           drawBezier(ctx, offsetCurve(cur, -0.4, -0.7));
-          ctx.strokeStyle = `rgba(195, 242, 255, ${bA * 0.28 * morphT})`;
+          ctx.strokeStyle = `rgba(210, 195, 255, ${bA * 0.28 * morphT})`;
           ctx.lineWidth = bLw * 0.2;
           ctx.stroke();
         }
 
-        if (isICE && morphT > 0.35) {
+        if (isMain && morphT > 0.35) {
           const spT = Math.sin(t * 1.5 + i * 1.2) * 0.5 + 0.5;
           const spX = lerp(cur.s.x, cur.e.x, spT);
           const spY = lerp(cur.s.y, cur.e.y, spT) - 1.5;
           const spR = bLw * 1.1;
           const sp = ctx.createRadialGradient(spX, spY, 0, spX, spY, spR);
           sp.addColorStop(0, `rgba(255, 255, 255, ${0.65 * morphT * (0.5 + shim)})`);
-          sp.addColorStop(0.4, `rgba(220, 250, 255, ${0.25 * morphT})`);
-          sp.addColorStop(1, `rgba(180, 240, 255, 0)`);
+          sp.addColorStop(0.4, `rgba(220, 210, 255, ${0.25 * morphT})`);
+          sp.addColorStop(1, `rgba(200, 180, 255, 0)`);
           ctx.beginPath();
           ctx.arc(spX, spY, spR, 0, Math.PI * 2);
           ctx.fillStyle = sp;
           ctx.fill();
         }
 
-        const r1 = isICE ? lerp(5.5, 7.5, morphT) : isBrk ? lerp(4, 5.5, morphT) : lerp(2.5, 2, morphT);
+        const r1 = isMain ? lerp(5.5, 7.5, morphT) : isBrk ? lerp(4, 5.5, morphT) : lerp(2.5, 2, morphT);
         const r2 = r1 * 0.82;
-        const dA = isICE ? lerp(0.78, 1, morphT) : isBrk ? lerp(0.45, 0.68, morphT) : lerp(0.3, 0.42, morphT);
+        const dA = isMain ? lerp(0.78, 1, morphT) : isBrk ? lerp(0.45, 0.68, morphT) : lerp(0.3, 0.42, morphT);
 
-        if (isICE) {
+        if (isMain) {
           ctx.beginPath();
           ctx.arc(cur.s.x, cur.s.y, r1 * 3, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(70, 210, 240, ${dA * 0.22})`;
+          ctx.fillStyle = `rgba(140, 100, 255, ${dA * 0.22})`;
           ctx.fill();
         }
 
         ctx.beginPath();
         ctx.arc(cur.s.x, cur.s.y, r1, 0, Math.PI * 2);
         const dg = ctx.createRadialGradient(cur.s.x - r1 * 0.3, cur.s.y - r1 * 0.3, 0, cur.s.x, cur.s.y, r1);
-        dg.addColorStop(0, `rgba(235, 255, 255, ${dA})`);
-        dg.addColorStop(0.5, isICE ? `rgba(120, 230, 248, ${dA * 0.9})` : `rgba(80, 190, 220, ${dA * 0.8})`);
-        dg.addColorStop(1, isICE ? `rgba(55, 185, 215, ${dA * 0.75})` : isBrk ? `rgba(45, 155, 195, ${dA * 0.65})` : `rgba(35, 125, 165, ${dA * 0.55})`);
+        dg.addColorStop(0, `rgba(240, 235, 255, ${dA})`);
+        dg.addColorStop(0.5, isMain ? `rgba(180, 150, 255, ${dA * 0.9})` : `rgba(140, 110, 230, ${dA * 0.8})`);
+        dg.addColorStop(1, isMain ? `rgba(130, 90, 230, ${dA * 0.75})` : isBrk ? `rgba(110, 70, 210, ${dA * 0.65})` : `rgba(80, 50, 180, ${dA * 0.55})`);
         ctx.fillStyle = dg;
         ctx.fill();
 
-        if (isICE) {
+        if (isMain) {
           ctx.beginPath();
           ctx.arc(cur.s.x - r1 * 0.22, cur.s.y - r1 * 0.22, r1 * 0.35, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(255, 255, 255, ${dA * 0.45 * morphT})`;
@@ -359,8 +359,8 @@ function AnimatedLogo({ height }: { height: string }) {
         ctx.beginPath();
         ctx.arc(cur.e.x, cur.e.y, r2, 0, Math.PI * 2);
         const dg2 = ctx.createRadialGradient(cur.e.x - r2 * 0.3, cur.e.y - r2 * 0.3, 0, cur.e.x, cur.e.y, r2);
-        dg2.addColorStop(0, `rgba(225, 255, 255, ${dA * 0.92})`);
-        dg2.addColorStop(1, isICE ? `rgba(50, 180, 210, ${dA * 0.7})` : isBrk ? `rgba(40, 155, 195, ${dA * 0.6})` : `rgba(30, 125, 165, ${dA * 0.5})`);
+        dg2.addColorStop(0, `rgba(235, 230, 255, ${dA * 0.92})`);
+        dg2.addColorStop(1, isMain ? `rgba(120, 80, 230, ${dA * 0.7})` : isBrk ? `rgba(100, 60, 210, ${dA * 0.6})` : `rgba(70, 40, 180, ${dA * 0.5})`);
         ctx.fillStyle = dg2;
         ctx.fill();
       }
@@ -368,10 +368,10 @@ function AnimatedLogo({ height }: { height: string }) {
       if (morphT > 0.15) {
         const blA = 0.12 * morphT * (0.8 + 0.2 * Math.sin(t * 0.8));
         const bg = ctx.createRadialGradient(pivotX, pivotY, 0, pivotX, pivotY, 240);
-        bg.addColorStop(0, `rgba(80, 216, 240, ${blA})`);
-        bg.addColorStop(0.4, `rgba(60, 190, 230, ${blA * 0.4})`);
-        bg.addColorStop(0.7, `rgba(45, 160, 200, ${blA * 0.15})`);
-        bg.addColorStop(1, `rgba(30, 120, 160, 0)`);
+        bg.addColorStop(0, `rgba(140, 100, 255, ${blA})`);
+        bg.addColorStop(0.4, `rgba(120, 80, 240, ${blA * 0.4})`);
+        bg.addColorStop(0.7, `rgba(100, 60, 220, ${blA * 0.15})`);
+        bg.addColorStop(1, `rgba(80, 40, 200, 0)`);
         ctx.beginPath();
         ctx.arc(pivotX, pivotY, 240, 0, Math.PI * 2);
         ctx.fillStyle = bg;
@@ -413,17 +413,17 @@ function FeatureCard({ icon: Icon, title, desc }: { icon: typeof Terminal; title
     <div
       className="group relative p-5 rounded-md transition-all duration-300"
       style={{
-        background: "rgba(140, 220, 255, 0.03)",
-        border: "1px solid rgba(140, 220, 255, 0.06)",
+        background: "rgba(160, 140, 255, 0.03)",
+        border: "1px solid rgba(160, 140, 255, 0.06)",
       }}
       data-testid="card-feature"
     >
       <div className="flex items-start gap-4">
         <div
           className="shrink-0 w-10 h-10 rounded-md flex items-center justify-center"
-          style={{ background: "rgba(80, 200, 240, 0.08)", border: "1px solid rgba(80, 200, 240, 0.12)" }}
+          style={{ background: "rgba(140, 120, 255, 0.08)", border: "1px solid rgba(140, 120, 255, 0.12)" }}
         >
-          <Icon className="w-5 h-5" style={{ color: "rgba(120, 220, 255, 0.9)" }} />
+          <Icon className="w-5 h-5" style={{ color: "rgba(180, 160, 255, 0.9)" }} />
         </div>
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-white/90 mb-1">{title}</h3>
@@ -439,12 +439,12 @@ function CapabilityPill({ icon: Icon, label }: { icon: typeof Terminal; label: s
     <div
       className="flex items-center gap-2.5 px-4 py-2.5 rounded-md"
       style={{
-        background: "rgba(140, 220, 255, 0.04)",
-        border: "1px solid rgba(140, 220, 255, 0.08)",
+        background: "rgba(160, 140, 255, 0.04)",
+        border: "1px solid rgba(160, 140, 255, 0.08)",
       }}
       data-testid="pill-capability"
     >
-      <Icon className="w-4 h-4" style={{ color: "rgba(120, 220, 255, 0.7)" }} />
+      <Icon className="w-4 h-4" style={{ color: "rgba(180, 160, 255, 0.7)" }} />
       <span className="text-xs font-medium text-white/60">{label}</span>
     </div>
   );
@@ -463,7 +463,7 @@ function StatsRow({ t }: { t: any }) {
       {stats.map((s, i) => (
         <div key={i} className="text-center" data-testid={`stat-${i}`}>
           <div className="text-2xl sm:text-3xl font-bold" style={{
-            background: "linear-gradient(180deg, rgba(180, 240, 255, 0.95) 0%, rgba(80, 200, 240, 0.7) 100%)",
+            background: "linear-gradient(180deg, rgba(220, 200, 255, 0.95) 0%, rgba(160, 120, 255, 0.7) 100%)",
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
             backgroundClip: "text",
@@ -502,29 +502,29 @@ export default function LandingPage() {
       className="relative overflow-y-auto overflow-x-hidden"
       style={{
         height: "100dvh",
-        background: "radial-gradient(ellipse 120% 80% at 50% 20%, #061420 0%, #071a2e 25%, #050f1e 50%, #030a16 75%, #020610 100%)",
+        background: "radial-gradient(ellipse 120% 80% at 50% 20%, #0c0a1a 0%, #100e28 25%, #0a0818 50%, #060510 75%, #03020a 100%)",
       }}
     >
       <div className="absolute inset-0 pointer-events-none" style={{
-        background: "radial-gradient(circle at 30% 20%, rgba(80, 200, 240, 0.06) 0%, transparent 50%), radial-gradient(circle at 70% 60%, rgba(100, 180, 255, 0.04) 0%, transparent 40%), radial-gradient(circle at 50% 80%, rgba(60, 160, 220, 0.03) 0%, transparent 50%)",
+        background: "radial-gradient(circle at 30% 20%, rgba(120, 80, 255, 0.06) 0%, transparent 50%), radial-gradient(circle at 70% 60%, rgba(180, 140, 255, 0.04) 0%, transparent 40%), radial-gradient(circle at 50% 80%, rgba(100, 60, 220, 0.03) 0%, transparent 50%)",
       }} />
 
       <nav
         className="fixed top-0 w-full z-50 transition-all duration-300"
         style={{
-          background: scrolled ? "rgba(5, 15, 30, 0.85)" : "transparent",
+          background: scrolled ? "rgba(10, 8, 24, 0.88)" : "transparent",
           backdropFilter: scrolled ? "blur(16px)" : "none",
-          borderBottom: scrolled ? "1px solid rgba(140, 220, 255, 0.06)" : "1px solid transparent",
+          borderBottom: scrolled ? "1px solid rgba(160, 140, 255, 0.06)" : "1px solid transparent",
         }}
         data-testid="landing-nav"
       >
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-6 sm:px-8 py-4">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-md flex items-center justify-center" style={{
-              background: "linear-gradient(135deg, rgba(80, 200, 240, 0.15), rgba(60, 160, 220, 0.08))",
-              border: "1px solid rgba(100, 210, 255, 0.15)",
+              background: "linear-gradient(135deg, rgba(140, 100, 255, 0.2), rgba(100, 60, 220, 0.12))",
+              border: "1px solid rgba(160, 130, 255, 0.18)",
             }}>
-              <span className="text-[10px] font-bold" style={{ color: "rgba(140, 230, 255, 0.9)" }}>IC</span>
+              <Zap className="w-3.5 h-3.5" style={{ color: "rgba(200, 180, 255, 0.9)" }} />
             </div>
             <span className="text-sm font-semibold tracking-wide text-white/50">Infinity</span>
           </div>
@@ -562,12 +562,12 @@ export default function LandingPage() {
               className="text-lg sm:text-xl font-bold tracking-[0.12em] uppercase"
               data-testid="text-hero-subtitle"
               style={{
-                background: "linear-gradient(135deg, #4dd8e8 0%, #7ae8f5 25%, #c8f4ff 50%, #7ae8f5 75%, #4dd8e8 100%)",
+                background: "linear-gradient(135deg, #a78bfa 0%, #c4b5fd 25%, #e9e0ff 50%, #c4b5fd 75%, #a78bfa 100%)",
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
                 backgroundClip: "text",
                 textShadow: "none",
-                filter: "drop-shadow(0 0 25px rgba(80, 216, 232, 0.35))",
+                filter: "drop-shadow(0 0 25px rgba(140, 100, 255, 0.35))",
               }}
             >
               {t("app.subtitle", "Infinite . Control . Everywhere")}
@@ -582,9 +582,9 @@ export default function LandingPage() {
                 size="lg"
                 className="text-white border rounded-full px-10"
                 style={{
-                  background: "linear-gradient(135deg, rgba(80, 200, 240, 0.2), rgba(60, 160, 220, 0.15))",
-                  borderColor: "rgba(100, 210, 255, 0.25)",
-                  boxShadow: "0 0 20px rgba(100, 210, 255, 0.1), inset 0 1px 0 rgba(255,255,255,0.08)",
+                  background: "linear-gradient(135deg, rgba(140, 100, 255, 0.25), rgba(100, 60, 220, 0.2))",
+                  borderColor: "rgba(160, 130, 255, 0.3)",
+                  boxShadow: "0 0 20px rgba(140, 100, 255, 0.12), inset 0 1px 0 rgba(255,255,255,0.08)",
                 }}
                 asChild
                 data-testid="button-get-started"
@@ -666,9 +666,9 @@ export default function LandingPage() {
             size="lg"
             className="text-white border rounded-full px-10"
             style={{
-              background: "linear-gradient(135deg, rgba(80, 200, 240, 0.2), rgba(60, 160, 220, 0.15))",
-              borderColor: "rgba(100, 210, 255, 0.25)",
-              boxShadow: "0 0 20px rgba(100, 210, 255, 0.1), inset 0 1px 0 rgba(255,255,255,0.08)",
+              background: "linear-gradient(135deg, rgba(140, 100, 255, 0.25), rgba(100, 60, 220, 0.2))",
+              borderColor: "rgba(160, 130, 255, 0.3)",
+              boxShadow: "0 0 20px rgba(140, 100, 255, 0.12), inset 0 1px 0 rgba(255,255,255,0.08)",
             }}
             asChild
             data-testid="button-cta-start"
@@ -681,7 +681,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <footer className="relative z-10 py-6 px-6" style={{ borderTop: "1px solid rgba(140, 220, 255, 0.04)" }} data-testid="landing-footer">
+      <footer className="relative z-10 py-6 px-6" style={{ borderTop: "1px solid rgba(160, 140, 255, 0.04)" }} data-testid="landing-footer">
         <div className="max-w-6xl mx-auto flex flex-wrap items-end justify-between gap-4 text-[10px] text-white/20">
           <div className="flex flex-col gap-0.5">
             <span className="text-white/25">Owned by Absolute</span>

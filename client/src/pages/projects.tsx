@@ -265,7 +265,7 @@ function ProjectItem({ project }: { project: Project }) {
           {!project.hasZip && (
             <Badge variant="outline" className="text-[10px]" data-testid={`badge-nozip-${project.name}`}>
               <PackageOpen className="w-3 h-3" />
-              {t("projects.askICE", "Ask Infinity to package")}
+              {t("projects.askInfinity", "Ask Infinity to package")}
             </Badge>
           )}
 

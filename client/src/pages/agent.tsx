@@ -679,7 +679,7 @@ export default function AgentPage() {
                   }
                   notify(t("agent.taskComplete", "Infinity completed your task"), {
                     body: accumulated.slice(0, 120) + (accumulated.length > 120 ? "..." : ""),
-                    tag: "ice-done",
+                    tag: "infinity-done",
                   });
                   break;
                 }
@@ -974,7 +974,7 @@ export default function AgentPage() {
         {!selectedConversation ? (
           <div className="flex-1 overflow-y-auto bg-background">
             <div className="max-w-2xl mx-auto px-6 pt-16 pb-8">
-              <h1 className="text-2xl font-bold text-foreground mb-8" data-testid="text-ice-title">
+              <h1 className="text-2xl font-bold text-foreground mb-8" data-testid="text-infinity-title">
                 {t("agent.welcomeGreeting", "Hi{{name}}, what do you want to make?", { name: "" })}
               </h1>
 

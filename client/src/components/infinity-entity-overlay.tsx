@@ -608,7 +608,7 @@ export function InfinityEntityOverlay({
                 className="w-1 bg-primary rounded-full"
                 style={{
                   height: `${8 + Math.random() * 16}px`,
-                  animation: `ice-voice-bar 0.5s ease-in-out ${i * 0.1}s infinite alternate`,
+                  animation: `inf-voice-bar 0.5s ease-in-out ${i * 0.1}s infinite alternate`,
                 }}
               />
             ))}

@@ -6,7 +6,7 @@ interface Curve { s: Pt; c1: Pt; c2: Pt; e: Pt; }
 const N = 18;
 function p(x: number, y: number): Pt { return { x, y }; }
 
-function getICE(cx: number, cy: number, sc: number): Curve[] {
+function getInfinity(cx: number, cy: number, sc: number): Curve[] {
   const u = sc * 0.42;
   const H = sc * 0.65;
   const y = cy;
@@ -83,7 +83,7 @@ export function MiniLogo({ size = 32 }: { size?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef(0);
   const logoRef = useRef<Curve[]>([]);
-  const iceRef = useRef<Curve[]>([]);
+  const infinityRef = useRef<Curve[]>([]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -101,7 +101,7 @@ export function MiniLogo({ size = 32 }: { size?: number }) {
 
     const sc = size * 0.32;
     logoRef.current = getLogo(w / 2, h / 2, sc);
-    iceRef.current = getICE(w / 2, h / 2, sc);
+    infinityRef.current = getInfinity(w / 2, h / 2, sc);
 
     let t = 0;
     const PHASE = 14;
@@ -113,7 +113,7 @@ export function MiniLogo({ size = 32 }: { size?: number }) {
       t += 0.016;
 
       const logo = logoRef.current;
-      const ice = iceRef.current;
+      const ice = infinityRef.current;
       if (!logo.length || !ice.length) { frameRef.current = requestAnimationFrame(render); return; }
 
       const pos = (t % PHASE) / PHASE;
@@ -128,7 +128,7 @@ export function MiniLogo({ size = 32 }: { size?: number }) {
       const breath = Math.sin(t * 1.4) * 0.02 * moveFactor;
 
       const isDark = document.documentElement.classList.contains("dark");
-      const baseColor = isDark ? [100, 210, 240] : [30, 120, 180];
+      const baseColor = isDark ? [160, 120, 255] : [100, 60, 200];
 
       for (let i = 0; i < N; i++) {
         const c = lCv(logo[i], ice[i], morphT);

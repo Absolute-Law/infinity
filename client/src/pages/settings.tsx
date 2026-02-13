@@ -48,7 +48,7 @@ const defaultSettings: InfinitySettings = {
 
 function loadSettings(): InfinitySettings {
   try {
-    const stored = localStorage.getItem("ice-settings");
+    const stored = localStorage.getItem("infinity-settings");
     if (stored) {
       return { ...defaultSettings, ...JSON.parse(stored) };
     }
@@ -80,7 +80,7 @@ export default function Settings() {
   }
 
   function handleSave() {
-    localStorage.setItem("ice-settings", JSON.stringify(settings));
+    localStorage.setItem("infinity-settings", JSON.stringify(settings));
     toast({
       title: t("common.success"),
       description: t("settings.saved"),
@@ -202,7 +202,7 @@ export default function Settings() {
             </div>
           </div>
 
-          <div className="border border-border rounded-lg overflow-hidden" data-testid="section-voice-settings">
+          <div className="border border-border rounded-lg overflow-hidden" data-testid="section-voinfinity-settings">
             <div className="px-4 py-3 bg-muted/50 text-sm font-medium flex items-center gap-2">
               <Volume2 className="w-4 h-4 text-muted-foreground" />
               {t("settings.voice.title")}

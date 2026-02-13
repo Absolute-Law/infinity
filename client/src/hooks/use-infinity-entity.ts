@@ -65,7 +65,7 @@ function cleanTextForSpeech(text: string): string {
 
 function getVoiceSettings(): { gender: "male" | "female"; ttsEnabled: boolean; voiceLang: string; voiceId: string } {
   try {
-    const stored = localStorage.getItem("ice-settings");
+    const stored = localStorage.getItem("infinity-settings");
     if (stored) {
       const parsed = JSON.parse(stored);
       return {
@@ -83,31 +83,31 @@ const TAB_ID = Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
 
 let ttsChannel: BroadcastChannel | null = null;
 try {
-  ttsChannel = new BroadcastChannel("ice-tts-coordination");
+  ttsChannel = new BroadcastChannel("infinity-tts-coordination");
 } catch {}
 
 function notifyTtsStart() {
   try {
     ttsChannel?.postMessage({ type: "tts-start", tabId: TAB_ID });
-    localStorage.setItem("ice-tts-active-tab", TAB_ID);
-    localStorage.setItem("ice-tts-active-time", String(Date.now()));
+    localStorage.setItem("infinity-tts-active-tab", TAB_ID);
+    localStorage.setItem("infinity-tts-active-time", String(Date.now()));
   } catch {}
 }
 
 function notifyTtsStop() {
   try {
     ttsChannel?.postMessage({ type: "tts-stop", tabId: TAB_ID });
-    if (localStorage.getItem("ice-tts-active-tab") === TAB_ID) {
-      localStorage.removeItem("ice-tts-active-tab");
-      localStorage.removeItem("ice-tts-active-time");
+    if (localStorage.getItem("infinity-tts-active-tab") === TAB_ID) {
+      localStorage.removeItem("infinity-tts-active-tab");
+      localStorage.removeItem("infinity-tts-active-time");
     }
   } catch {}
 }
 
 function isAnotherTabSpeaking(): boolean {
   try {
-    const activeTab = localStorage.getItem("ice-tts-active-tab");
-    const activeTime = parseInt(localStorage.getItem("ice-tts-active-time") || "0", 10);
+    const activeTab = localStorage.getItem("infinity-tts-active-tab");
+    const activeTime = parseInt(localStorage.getItem("infinity-tts-active-time") || "0", 10);
     if (activeTab && activeTab !== TAB_ID && Date.now() - activeTime < 60000) {
       return true;
     }
@@ -371,20 +371,20 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
     const next = !isTtsEnabled;
     setIsTtsEnabled(next);
     try {
-      const stored = localStorage.getItem("ice-settings");
+      const stored = localStorage.getItem("infinity-settings");
       const settings = stored ? JSON.parse(stored) : {};
       settings.ttsEnabled = next;
-      localStorage.setItem("ice-settings", JSON.stringify(settings));
+      localStorage.setItem("infinity-settings", JSON.stringify(settings));
     } catch {}
   }, [isTtsEnabled]);
 
   const setSelectedVoiceId = useCallback((id: string) => {
     setSelectedVoiceIdState(id);
     try {
-      const stored = localStorage.getItem("ice-settings");
+      const stored = localStorage.getItem("infinity-settings");
       const settings = stored ? JSON.parse(stored) : {};
       settings.voiceId = id;
-      localStorage.setItem("ice-settings", JSON.stringify(settings));
+      localStorage.setItem("infinity-settings", JSON.stringify(settings));
     } catch {}
   }, []);
 

@@ -405,7 +405,7 @@ export default function TaskDetail() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `ice-evidence-${taskId.slice(0, 8)}-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `infinity-evidence-${taskId.slice(0, 8)}-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       toast({ title: t("audit.exported", "Exported"), description: t("task.actions.exportEvidence", "Evidence pack exported.") });

@@ -21,14 +21,14 @@ i18n
     },
     detection: {
       order: ["localStorage", "navigator"],
-      lookupLocalStorage: "ice-locale",
+      lookupLocalStorage: "infinity-locale",
       caches: ["localStorage"],
     },
   });
 
 export function setLocale(locale: string) {
   i18n.changeLanguage(locale);
-  localStorage.setItem("ice-locale", locale);
+  localStorage.setItem("infinity-locale", locale);
   const dir = locale === "ar-SA" ? "rtl" : "ltr";
   document.documentElement.dir = dir;
   document.documentElement.lang = locale === "ar-SA" ? "ar" : "en";
@@ -42,7 +42,7 @@ export function isRTL(): boolean {
   return i18n.language === "ar-SA";
 }
 
-const savedLocale = localStorage.getItem("ice-locale");
+const savedLocale = localStorage.getItem("infinity-locale");
 if (savedLocale) {
   setLocale(savedLocale);
 }
