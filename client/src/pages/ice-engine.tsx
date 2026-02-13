@@ -78,12 +78,69 @@ const ENGINE_COLORS: Record<string, string> = {
   AUDIT: "text-slate-400",
 };
 
+const ENGINE_NAMES_AR: Record<string, string> = {
+  REASONING: "الاستدلال",
+  PLANNING: "التخطيط",
+  CODING: "البرمجة",
+  VERIFICATION: "التحقق",
+  KNOWLEDGE: "المعرفة",
+  SIMULATION: "المحاكاة",
+  SUPERVISOR: "المشرف",
+  AUDIT: "التدقيق",
+};
+
+const ENGINE_DESCRIPTIONS: Record<string, { en: string; ar: string }> = {
+  REASONING: { en: "Causal analysis, root-cause identification, multi-step logical reasoning", ar: "تحليل سببي، تحديد السبب الجذري، استدلال منطقي متعدد الخطوات" },
+  PLANNING: { en: "DAG construction, critical path analysis, dependency ordering", ar: "بناء مخطط المهام، تحليل المسار الحرج، ترتيب التبعيات" },
+  CODING: { en: "Code generation, debugging, refactoring, architecture design", ar: "توليد الكود، تصحيح الأخطاء، إعادة الهيكلة، التصميم المعماري" },
+  VERIFICATION: { en: "Proof-driven validation, SHA-256 integrity, criteria matching", ar: "التحقق المبني على البراهين، سلامة التشفير، مطابقة المعايير" },
+  KNOWLEDGE: { en: "Memory recall, keyword search, importance-weighted ranking", ar: "استرجاع الذاكرة، بحث بالكلمات المفتاحية، ترتيب حسب الأهمية" },
+  SIMULATION: { en: "Predictive failure analysis, risk assessment, mitigation planning", ar: "تحليل تنبؤي للفشل، تقييم المخاطر، تخطيط التخفيف" },
+  SUPERVISOR: { en: "Safety gates, deny/allow policies, ethical boundary enforcement", ar: "بوابات الأمان، سياسات الحظر والسماح، إنفاذ الحدود الأخلاقية" },
+  AUDIT: { en: "SHA-256 hash-chain, tamper-evident logging, integrity verification", ar: "سلسلة تجزئة مشفرة، تسجيل مقاوم للتلاعب، التحقق من السلامة" },
+};
+
+const RISK_AR: Record<string, string> = {
+  HIGH: "عالي",
+  MEDIUM: "متوسط",
+  LOW: "منخفض",
+  CRITICAL: "حرج",
+};
+
+const IMPORTANCE_AR: Record<string, string> = {
+  CRITICAL: "حرج",
+  HIGH: "عالي",
+  MEDIUM: "متوسط",
+  LOW: "منخفض",
+};
+
+const MEMORY_TYPE_AR: Record<string, string> = {
+  PINNED: "مثبت",
+  CONVERSATION_SUMMARY: "ملخص محادثة",
+  LESSON_LEARNED: "درس مستفاد",
+  SOLUTION_REUSE: "حل قابل لإعادة الاستخدام",
+};
+
+const JOB_STATUS_AR: Record<string, string> = {
+  QUEUED: "في الانتظار",
+  RUNNING: "قيد التنفيذ",
+  COMPLETED: "مكتمل",
+  FAILED: "فشل",
+  CANCELLED: "ملغى",
+};
+
+function T({ ar, en, isArabic }: { ar: string; en: string; isArabic: boolean }) {
+  return <>{isArabic ? ar : en}</>;
+}
+
 export default function IceEnginePage() {
   const { t, i18n } = useTranslation();
   const isArabic = i18n.language === "ar-SA";
   const { toast } = useToast();
   const [testInput, setTestInput] = useState("");
   const [activeTab, setActiveTab] = useState("overview");
+
+  const L = (ar: string, en: string) => isArabic ? ar : en;
 
   const { data: status, isLoading } = useQuery<IceStatus>({
     queryKey: ["/api/ice/status"],
@@ -151,7 +208,7 @@ export default function IceEnginePage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/ice/jobs"] });
-      toast({ title: isArabic ? "تم إرسال المهمة" : "Job submitted", description: isArabic ? "المهمة في قائمة الانتظار" : "Job is queued for execution" });
+      toast({ title: L("تم إرسال المهمة", "Job submitted"), description: L("المهمة في قائمة الانتظار", "Job is queued for execution") });
     },
   });
 
@@ -168,6 +225,12 @@ export default function IceEnginePage() {
     }
   };
 
+  const engineName = (key: string) => isArabic ? (ENGINE_NAMES_AR[key] || key) : key;
+  const riskLabel = (r: string) => isArabic ? (RISK_AR[r] || r) : r;
+  const importanceLabel = (i: string) => isArabic ? (IMPORTANCE_AR[i] || i) : i;
+  const memTypeLabel = (t: string) => isArabic ? (MEMORY_TYPE_AR[t] || t) : t;
+  const jobStatusLabel = (s: string) => isArabic ? (JOB_STATUS_AR[s] || s) : s;
+
   if (isLoading) {
     return <div className="flex items-center justify-center h-full"><Zap className="w-8 h-8 animate-pulse text-primary" /></div>;
   }
@@ -178,22 +241,22 @@ export default function IceEnginePage() {
         <div className="flex items-center gap-2">
           <Brain className="w-6 h-6 text-primary" />
           <h1 className="text-xl font-bold" data-testid="text-ice-engine-title">
-            {isArabic ? "محرك ICE الأعلى" : "ICE Supreme Engine"}
+            {L("محرك ICE الأعلى", "ICE Supreme Engine")}
           </h1>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Badge variant={status?.initialized ? "default" : "destructive"} data-testid="badge-engine-status">
-            {status?.initialized ? (isArabic ? "مُهيأ" : "Initialized") : (isArabic ? "غير مُهيأ" : "Not Init")}
+            {status?.initialized ? L("مُهيأ", "Initialized") : L("غير مُهيأ", "Not Initialized")}
           </Badge>
           <Badge variant={status?.workerRunning ? "default" : "outline"} data-testid="badge-worker-status">
-            <Activity className="w-3 h-3 mr-1" />
-            {status?.workerRunning ? "Worker ON" : "Worker OFF"}
+            <Activity className="w-3 h-3" />
+            {status?.workerRunning ? L("العامل يعمل", "Worker ON") : L("العامل متوقف", "Worker OFF")}
           </Badge>
           <Badge variant={status?.auditChain.valid ? "default" : "destructive"} data-testid="badge-audit-status">
             {status?.auditChain.valid ? (
-              <><CheckCircle className="w-3 h-3 mr-1" /> {isArabic ? "سلسلة سليمة" : "Chain Valid"}</>
+              <><CheckCircle className="w-3 h-3" /> {L("السلسلة سليمة", "Chain Valid")}</>
             ) : (
-              <><XCircle className="w-3 h-3 mr-1" /> {isArabic ? "سلسلة مكسورة" : "Chain Broken"}</>
+              <><XCircle className="w-3 h-3" /> {L("السلسلة مكسورة", "Chain Broken")}</>
             )}
           </Badge>
         </div>
@@ -201,12 +264,12 @@ export default function IceEnginePage() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="flex-wrap" data-testid="tabs-ice-engine">
-          <TabsTrigger value="overview" data-testid="tab-overview">{isArabic ? "نظرة عامة" : "Overview"}</TabsTrigger>
-          <TabsTrigger value="engines" data-testid="tab-engines">{isArabic ? "المحركات" : "Engines"}</TabsTrigger>
-          <TabsTrigger value="test" data-testid="tab-test">{isArabic ? "اختبار" : "Test"}</TabsTrigger>
-          <TabsTrigger value="audit" data-testid="tab-audit">{isArabic ? "سلسلة التدقيق" : "Audit Chain"}</TabsTrigger>
-          <TabsTrigger value="memory" data-testid="tab-memory">{isArabic ? "الذاكرة" : "Memory"}</TabsTrigger>
-          <TabsTrigger value="jobs" data-testid="tab-jobs">{isArabic ? "المهام" : "Jobs"}</TabsTrigger>
+          <TabsTrigger value="overview" data-testid="tab-overview">{L("نظرة عامة", "Overview")}</TabsTrigger>
+          <TabsTrigger value="engines" data-testid="tab-engines">{L("المحركات", "Engines")}</TabsTrigger>
+          <TabsTrigger value="test" data-testid="tab-test">{L("وحدة الاختبار", "Test Console")}</TabsTrigger>
+          <TabsTrigger value="audit" data-testid="tab-audit">{L("سلسلة التدقيق", "Audit Chain")}</TabsTrigger>
+          <TabsTrigger value="memory" data-testid="tab-memory">{L("مخزن الذاكرة", "Memory Store")}</TabsTrigger>
+          <TabsTrigger value="jobs" data-testid="tab-jobs">{L("المهام", "Jobs")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -219,10 +282,10 @@ export default function IceEnginePage() {
                   <CardContent className="p-3">
                     <div className="flex items-center gap-2 mb-1">
                       <Icon className={`w-4 h-4 ${color}`} />
-                      <span className="text-xs font-medium">{engine}</span>
+                      <span className="text-xs font-medium">{engineName(engine)}</span>
                     </div>
                     <div className="text-2xl font-bold" data-testid={`stat-engine-${engine.toLowerCase()}`}>{count}</div>
-                    <div className="text-xs text-muted-foreground">{isArabic ? "استدعاء" : "calls"}</div>
+                    <div className="text-xs text-muted-foreground">{L("استدعاء", "calls")}</div>
                   </CardContent>
                 </Card>
               );
@@ -234,11 +297,13 @@ export default function IceEnginePage() {
               <CardContent className="p-3">
                 <div className="flex items-center gap-2 mb-2">
                   <Eye className="w-4 h-4 text-slate-400" />
-                  <span className="font-medium text-sm">{isArabic ? "سلسلة التدقيق" : "Audit Chain"}</span>
+                  <span className="font-medium text-sm">{L("سلسلة التدقيق", "Audit Chain")}</span>
                 </div>
                 <div className="text-2xl font-bold" data-testid="stat-audit-entries">{status?.auditChain.totalEntries || 0}</div>
                 <div className="text-xs text-muted-foreground">
-                  {status?.auditChain.valid ? (isArabic ? "SHA-256 سليمة" : "SHA-256 Verified") : (isArabic ? "مكسورة عند" : "Broken at") + ` #${status?.auditChain.brokenAt}`}
+                  {status?.auditChain.valid
+                    ? L("تشفير SHA-256 سليم", "SHA-256 Verified")
+                    : L("مكسورة عند الرقم", "Broken at") + ` #${status?.auditChain.brokenAt}`}
                 </div>
               </CardContent>
             </Card>
@@ -246,11 +311,11 @@ export default function IceEnginePage() {
               <CardContent className="p-3">
                 <div className="flex items-center gap-2 mb-2">
                   <Database className="w-4 h-4 text-amber-400" />
-                  <span className="font-medium text-sm">{isArabic ? "الذاكرة" : "Memory Store"}</span>
+                  <span className="font-medium text-sm">{L("مخزن الذاكرة", "Memory Store")}</span>
                 </div>
                 <div className="text-2xl font-bold" data-testid="stat-memory-count">{status?.memory.total || 0}</div>
                 <div className="text-xs text-muted-foreground">
-                  {status?.memory.pinned || 0} {isArabic ? "مثبتة" : "pinned"}
+                  {status?.memory.pinned || 0} {L("ذاكرة مثبتة", "pinned")}
                 </div>
               </CardContent>
             </Card>
@@ -258,10 +323,10 @@ export default function IceEnginePage() {
               <CardContent className="p-3">
                 <div className="flex items-center gap-2 mb-2">
                   <BarChart3 className="w-4 h-4 text-primary" />
-                  <span className="font-medium text-sm">{isArabic ? "النماذج" : "Models"}</span>
+                  <span className="font-medium text-sm">{L("نماذج الذكاء الاصطناعي", "AI Models")}</span>
                 </div>
                 <div className="text-2xl font-bold" data-testid="stat-models-count">{status?.models || 0}</div>
-                <div className="text-xs text-muted-foreground">{isArabic ? "4 طبقات توجيه" : "4 routing layers"}</div>
+                <div className="text-xs text-muted-foreground">{L("٤ طبقات توجيه", "4 routing layers")}</div>
               </CardContent>
             </Card>
           </div>
@@ -269,14 +334,14 @@ export default function IceEnginePage() {
           {status?.auditChain.lastEntry && (
             <Card>
               <CardHeader className="p-3 pb-1">
-                <CardTitle className="text-sm">{isArabic ? "آخر سجل تدقيق" : "Last Audit Entry"}</CardTitle>
+                <CardTitle className="text-sm">{L("آخر سجل تدقيق", "Last Audit Entry")}</CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-1">
                 <div className="text-xs font-mono space-y-1 break-all">
-                  <div><span className="text-muted-foreground">{isArabic ? "الإجراء:" : "Action:"}</span> {status.auditChain.lastEntry.action}</div>
-                  <div><span className="text-muted-foreground">{isArabic ? "المحرك:" : "Engine:"}</span> {status.auditChain.lastEntry.engine}</div>
-                  <div><span className="text-muted-foreground">{isArabic ? "التوقيع:" : "Checksum:"}</span> {status.auditChain.lastEntry.checksum.substring(0, 32)}...</div>
-                  <div><span className="text-muted-foreground">{isArabic ? "الوقت:" : "Time:"}</span> {new Date(status.auditChain.lastEntry.timestamp).toLocaleString()}</div>
+                  <div><span className="text-muted-foreground">{L("الإجراء:", "Action:")}</span> {status.auditChain.lastEntry.action}</div>
+                  <div><span className="text-muted-foreground">{L("المحرك:", "Engine:")}</span> {engineName(status.auditChain.lastEntry.engine)}</div>
+                  <div><span className="text-muted-foreground">{L("بصمة التشفير:", "Checksum:")}</span> {status.auditChain.lastEntry.checksum.substring(0, 32)}...</div>
+                  <div><span className="text-muted-foreground">{L("الوقت:", "Time:")}</span> {new Date(status.auditChain.lastEntry.timestamp).toLocaleString(isArabic ? "ar-SA" : "en-US")}</div>
                 </div>
               </CardContent>
             </Card>
@@ -286,27 +351,17 @@ export default function IceEnginePage() {
         <TabsContent value="engines" className="space-y-3">
           {Object.entries(ENGINE_ICONS).map(([engine, Icon]) => {
             const color = ENGINE_COLORS[engine];
-            const descriptions: Record<string, { en: string; ar: string }> = {
-              REASONING: { en: "Causal analysis, root-cause identification, multi-step logical reasoning", ar: "تحليل سببي، تحديد السبب الجذري، استدلال منطقي متعدد الخطوات" },
-              PLANNING: { en: "DAG construction, critical path analysis, dependency ordering", ar: "بناء DAG، تحليل المسار الحرج، ترتيب التبعيات" },
-              CODING: { en: "Code generation, debugging, refactoring, architecture design", ar: "توليد الكود، تصحيح الأخطاء، إعادة الهيكلة، التصميم المعماري" },
-              VERIFICATION: { en: "Proof-driven validation, SHA-256 integrity, criteria matching", ar: "التحقق المبني على البراهين، سلامة SHA-256، مطابقة المعايير" },
-              KNOWLEDGE: { en: "Memory recall, keyword search, importance-weighted ranking", ar: "استرجاع الذاكرة، بحث بالكلمات المفتاحية، ترتيب بالأهمية" },
-              SIMULATION: { en: "Predictive failure analysis, risk assessment, mitigation planning", ar: "تحليل تنبؤي للفشل، تقييم المخاطر، تخطيط التخفيف" },
-              SUPERVISOR: { en: "Safety gates, deny/allow policies, ethical boundary enforcement", ar: "بوابات الأمان، سياسات الحظر/السماح، إنفاذ الحدود الأخلاقية" },
-              AUDIT: { en: "SHA-256 hash-chain, tamper-evident logging, integrity verification", ar: "سلسلة تجزئة SHA-256، تسجيل مقاوم للتلاعب، التحقق من السلامة" },
-            };
             return (
               <Card key={engine}>
                 <CardContent className="p-3">
                   <div className="flex items-center gap-2 mb-1">
                     <Icon className={`w-5 h-5 ${color}`} />
-                    <span className="font-bold text-sm">{engine}</span>
+                    <span className="font-bold text-sm">{engineName(engine)}</span>
                     <Badge variant="outline" className="text-xs">
-                      {status?.engineStats[engine as keyof EngineStats] || 0} {isArabic ? "استدعاء" : "calls"}
+                      {status?.engineStats[engine as keyof EngineStats] || 0} {L("استدعاء", "calls")}
                     </Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground">{isArabic ? descriptions[engine]?.ar : descriptions[engine]?.en}</p>
+                  <p className="text-xs text-muted-foreground">{isArabic ? ENGINE_DESCRIPTIONS[engine]?.ar : ENGINE_DESCRIPTIONS[engine]?.en}</p>
                 </CardContent>
               </Card>
             );
@@ -316,62 +371,62 @@ export default function IceEnginePage() {
         <TabsContent value="test" className="space-y-3">
           <Card>
             <CardHeader className="p-3 pb-1">
-              <CardTitle className="text-sm">{isArabic ? "اختبار المحركات" : "Engine Test Console"}</CardTitle>
+              <CardTitle className="text-sm">{L("وحدة اختبار المحركات", "Engine Test Console")}</CardTitle>
             </CardHeader>
             <CardContent className="p-3 pt-2 space-y-3">
               <Textarea
                 value={testInput}
                 onChange={(e) => setTestInput(e.target.value)}
-                placeholder={isArabic ? "أدخل أمراً أو نصاً للاختبار..." : "Enter a command or text to test..."}
+                placeholder={L("أدخل أمراً أو نصاً للاختبار...", "Enter a command or text to test...")}
                 className="text-sm"
                 data-testid="input-test-command"
               />
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" onClick={() => handleTest("route")} disabled={routeMutation.isPending} data-testid="button-test-route">
-                  <Network className="w-3 h-3 mr-1" /> {isArabic ? "توجيه" : "Route"}
+                  <Network className="w-3 h-3" /> {L("توجيه", "Route")}
                 </Button>
                 <Button size="sm" onClick={() => handleTest("safety")} disabled={safetyMutation.isPending} data-testid="button-test-safety">
-                  <Shield className="w-3 h-3 mr-1" /> {isArabic ? "أمان" : "Safety"}
+                  <Shield className="w-3 h-3" /> {L("فحص الأمان", "Safety")}
                 </Button>
                 <Button size="sm" onClick={() => handleTest("reason")} disabled={reasonMutation.isPending} data-testid="button-test-reason">
-                  <Brain className="w-3 h-3 mr-1" /> {isArabic ? "استدلال" : "Reason"}
+                  <Brain className="w-3 h-3" /> {L("استدلال", "Reason")}
                 </Button>
                 <Button size="sm" onClick={() => handleTest("plan")} disabled={planMutation.isPending} data-testid="button-test-plan">
-                  <GitBranch className="w-3 h-3 mr-1" /> {isArabic ? "تخطيط" : "Plan"}
+                  <GitBranch className="w-3 h-3" /> {L("تخطيط", "Plan")}
                 </Button>
                 <Button size="sm" onClick={() => handleTest("verify")} disabled={verifyMutation.isPending} data-testid="button-test-verify">
-                  <CheckCircle className="w-3 h-3 mr-1" /> {isArabic ? "تحقق" : "Verify"}
+                  <CheckCircle className="w-3 h-3" /> {L("تحقق", "Verify")}
                 </Button>
                 <Button size="sm" onClick={() => handleTest("simulate")} disabled={simulateMutation.isPending} data-testid="button-test-simulate">
-                  <Activity className="w-3 h-3 mr-1" /> {isArabic ? "محاكاة" : "Simulate"}
+                  <Activity className="w-3 h-3" /> {L("محاكاة", "Simulate")}
                 </Button>
                 <Button size="sm" variant="default" onClick={() => handleTest("job")} disabled={submitJobMutation.isPending} data-testid="button-submit-job">
-                  <Play className="w-3 h-3 mr-1" /> {isArabic ? "تنفيذ مهمة" : "Submit Job"}
+                  <Play className="w-3 h-3" /> {L("إرسال مهمة", "Submit Job")}
                 </Button>
               </div>
 
               {routeMutation.data && (
                 <Card><CardContent className="p-3 text-xs font-mono">
-                  <div className="font-bold mb-1 text-primary">{isArabic ? "نتيجة التوجيه" : "Routing Result"}</div>
-                  <div>{isArabic ? "المحرك:" : "Engine:"} <span className="text-emerald-400">{routeMutation.data.engine}</span></div>
-                  <div>{isArabic ? "الثقة:" : "Confidence:"} {routeMutation.data.confidence}%</div>
-                  <div>{isArabic ? "النموذج:" : "Model:"} {routeMutation.data.model}</div>
-                  <div>{isArabic ? "الطبقة:" : "Layer:"} {routeMutation.data.layer}</div>
+                  <div className="font-bold mb-1 text-primary">{L("نتيجة التوجيه", "Routing Result")}</div>
+                  <div>{L("المحرك:", "Engine:")} <span className="text-emerald-400">{engineName(routeMutation.data.engine)}</span></div>
+                  <div>{L("نسبة الثقة:", "Confidence:")} {routeMutation.data.confidence}%</div>
+                  <div>{L("النموذج:", "Model:")} {routeMutation.data.model}</div>
+                  <div>{L("الطبقة:", "Layer:")} {routeMutation.data.layer}</div>
                 </CardContent></Card>
               )}
 
               {safetyMutation.data && (
                 <Card><CardContent className="p-3 text-xs font-mono">
-                  <div className="font-bold mb-1 text-primary">{isArabic ? "نتيجة فحص الأمان" : "Safety Check Result"}</div>
+                  <div className="font-bold mb-1 text-primary">{L("نتيجة فحص الأمان", "Safety Check Result")}</div>
                   <div className="flex items-center gap-1">
                     {safetyMutation.data.safe ? <CheckCircle className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-red-400" />}
                     <span className={safetyMutation.data.safe ? "text-emerald-400" : "text-red-400"}>
-                      {safetyMutation.data.safe ? (isArabic ? "آمن" : "SAFE") : (isArabic ? "محظور" : "BLOCKED")}
+                      {safetyMutation.data.safe ? L("آمن", "SAFE") : L("محظور", "BLOCKED")}
                     </span>
                   </div>
                   {safetyMutation.data.violations?.length > 0 && (
                     <div className="mt-1">{safetyMutation.data.violations.map((v: any, i: number) => (
-                      <div key={i} className="text-red-400">- {v.name} ({v.severity})</div>
+                      <div key={i} className="text-red-400">- {v.name} ({L(RISK_AR[v.severity] || v.severity, v.severity)})</div>
                     ))}</div>
                   )}
                 </CardContent></Card>
@@ -379,28 +434,28 @@ export default function IceEnginePage() {
 
               {reasonMutation.data && (
                 <Card><CardContent className="p-3 text-xs font-mono">
-                  <div className="font-bold mb-1 text-primary">{isArabic ? "نتيجة الاستدلال" : "Reasoning Result"}</div>
-                  <div>{isArabic ? "الثقة:" : "Confidence:"} {reasonMutation.data.confidence}%</div>
+                  <div className="font-bold mb-1 text-primary">{L("نتيجة الاستدلال", "Reasoning Result")}</div>
+                  <div>{L("نسبة الثقة:", "Confidence:")} {reasonMutation.data.confidence}%</div>
                   <div className="mt-1">{reasonMutation.data.analysis}</div>
                   {reasonMutation.data.reasoning?.map((r: string, i: number) => (
-                    <div key={i} className="text-muted-foreground">• {r}</div>
+                    <div key={i} className="text-muted-foreground">{r}</div>
                   ))}
                 </CardContent></Card>
               )}
 
               {planMutation.data && (
                 <Card><CardContent className="p-3 text-xs font-mono">
-                  <div className="font-bold mb-1 text-primary">{isArabic ? "مخطط DAG" : "DAG Plan"}</div>
-                  <div>{isArabic ? "الخطوات:" : "Steps:"} {planMutation.data.steps?.length}</div>
-                  <div>{isArabic ? "المسار الحرج:" : "Critical Path:"} {planMutation.data.criticalPathMinutes} min</div>
-                  <div>{isArabic ? "الوقت الإجمالي:" : "Total Time:"} {planMutation.data.totalMinutes} min</div>
+                  <div className="font-bold mb-1 text-primary">{L("مخطط المهام", "DAG Plan")}</div>
+                  <div>{L("عدد الخطوات:", "Steps:")} {planMutation.data.steps?.length}</div>
+                  <div>{L("المسار الحرج:", "Critical Path:")} {planMutation.data.criticalPathMinutes} {L("دقيقة", "min")}</div>
+                  <div>{L("الوقت الإجمالي:", "Total Time:")} {planMutation.data.totalMinutes} {L("دقيقة", "min")}</div>
                   <div className="mt-2 space-y-1">
                     {planMutation.data.steps?.map((step: any) => (
-                      <div key={step.id} className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-[10px]">{step.engine}</Badge>
+                      <div key={step.id} className="flex items-center gap-2 flex-wrap">
+                        <Badge variant="outline" className="text-[10px]">{engineName(step.engine)}</Badge>
                         <span>{step.name}</span>
-                        <span className="text-muted-foreground">({step.estimatedMinutes}m)</span>
-                        <Badge variant={step.risk === "HIGH" ? "destructive" : step.risk === "MEDIUM" ? "default" : "outline"} className="text-[10px]">{step.risk}</Badge>
+                        <span className="text-muted-foreground">({step.estimatedMinutes} {L("د", "m")})</span>
+                        <Badge variant={step.risk === "HIGH" ? "destructive" : step.risk === "MEDIUM" ? "default" : "outline"} className="text-[10px]">{riskLabel(step.risk)}</Badge>
                       </div>
                     ))}
                   </div>
@@ -409,23 +464,23 @@ export default function IceEnginePage() {
 
               {verifyMutation.data && (
                 <Card><CardContent className="p-3 text-xs font-mono">
-                  <div className="font-bold mb-1 text-primary">{isArabic ? "نتيجة التحقق" : "Verification Result"}</div>
+                  <div className="font-bold mb-1 text-primary">{L("نتيجة التحقق", "Verification Result")}</div>
                   <div className={verifyMutation.data.result === "PASS" ? "text-emerald-400" : verifyMutation.data.result === "FAIL" ? "text-red-400" : "text-amber-400"}>
-                    {verifyMutation.data.result}
+                    {verifyMutation.data.result === "PASS" ? L("ناجح", "PASS") : verifyMutation.data.result === "FAIL" ? L("فاشل", "FAIL") : L("تحذير", "WARNING")}
                   </div>
                   {verifyMutation.data.proof?.map((p: string, i: number) => (
-                    <div key={i} className="text-muted-foreground">• {p}</div>
+                    <div key={i} className="text-muted-foreground">{p}</div>
                   ))}
-                  <div className="mt-1">Checksum: {verifyMutation.data.integrity?.checksum?.substring(0, 32)}...</div>
+                  <div className="mt-1">{L("بصمة التشفير:", "Checksum:")} {verifyMutation.data.integrity?.checksum?.substring(0, 32)}...</div>
                 </CardContent></Card>
               )}
 
               {simulateMutation.data && (
                 <Card><CardContent className="p-3 text-xs font-mono">
-                  <div className="font-bold mb-1 text-primary">{isArabic ? "نتيجة المحاكاة" : "Simulation Result"}</div>
-                  <div>{isArabic ? "المخاطر العامة:" : "Overall Risk:"} <Badge variant={simulateMutation.data.simulation?.overallRisk === "HIGH" ? "destructive" : "default"}>{simulateMutation.data.simulation?.overallRisk}</Badge></div>
+                  <div className="font-bold mb-1 text-primary">{L("نتيجة المحاكاة", "Simulation Result")}</div>
+                  <div>{L("المخاطر الإجمالية:", "Overall Risk:")} <Badge variant={simulateMutation.data.simulation?.overallRisk === "HIGH" ? "destructive" : "default"}>{riskLabel(simulateMutation.data.simulation?.overallRisk)}</Badge></div>
                   {simulateMutation.data.simulation?.predictions?.map((p: any, i: number) => (
-                    <div key={i} className="flex items-center gap-2 mt-1">
+                    <div key={i} className="flex items-center gap-2 mt-1 flex-wrap">
                       <span>{p.stepId}</span>
                       <span className={p.failureProbability > 50 ? "text-red-400" : "text-emerald-400"}>{p.failureProbability}%</span>
                       <span className="text-muted-foreground text-[10px]">{p.mitigation}</span>
@@ -440,26 +495,26 @@ export default function IceEnginePage() {
         <TabsContent value="audit" className="space-y-3">
           <Card>
             <CardHeader className="p-3 pb-1 flex flex-row items-center justify-between gap-2">
-              <CardTitle className="text-sm">{isArabic ? "سلسلة التدقيق SHA-256" : "SHA-256 Audit Chain"}</CardTitle>
+              <CardTitle className="text-sm">{L("سلسلة التدقيق المشفرة", "SHA-256 Audit Chain")}</CardTitle>
               <Badge variant={auditData?.integrity?.valid ? "default" : "destructive"}>
-                {auditData?.integrity?.valid ? (isArabic ? "سليمة" : "VALID") : (isArabic ? "مكسورة" : "BROKEN")}
+                {auditData?.integrity?.valid ? L("سليمة", "VALID") : L("مكسورة", "BROKEN")}
               </Badge>
             </CardHeader>
             <CardContent className="p-3 pt-1">
               <div className="text-xs text-muted-foreground mb-2">
-                {auditData?.integrity?.totalEntries || 0} {isArabic ? "مدخل في السلسلة" : "entries in chain"}
+                {auditData?.integrity?.totalEntries || 0} {L("مدخل في السلسلة", "entries in chain")}
               </div>
               <div className="space-y-2 max-h-[400px] overflow-y-auto">
                 {auditData?.entries?.slice().reverse().map((entry: AuditEntry) => (
                   <div key={entry.id} className="border rounded-md p-2 text-xs font-mono">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <Badge variant="outline" className="text-[10px]">{entry.engine}</Badge>
-                      <span className="text-muted-foreground">{new Date(entry.timestamp).toLocaleString()}</span>
+                      <Badge variant="outline" className="text-[10px]">{engineName(entry.engine)}</Badge>
+                      <span className="text-muted-foreground">{new Date(entry.timestamp).toLocaleString(isArabic ? "ar-SA" : "en-US")}</span>
                     </div>
                     <div className="font-bold mt-1">{entry.action}</div>
                     {entry.output && <div className="text-muted-foreground mt-1 truncate">{entry.output.substring(0, 200)}</div>}
                     <div className="text-[10px] mt-1 text-muted-foreground break-all">
-                      {isArabic ? "التوقيع:" : "Hash:"} {entry.checksum.substring(0, 24)}...
+                      {L("بصمة التشفير:", "Hash:")} {entry.checksum.substring(0, 24)}...
                     </div>
                   </div>
                 ))}
@@ -471,19 +526,19 @@ export default function IceEnginePage() {
         <TabsContent value="memory" className="space-y-3">
           <Card>
             <CardHeader className="p-3 pb-1 flex flex-row items-center justify-between gap-2">
-              <CardTitle className="text-sm">{isArabic ? "مخزن الذاكرة" : "Memory Store"}</CardTitle>
-              <Badge variant="outline">{memoryData?.total || 0} {isArabic ? "مدخل" : "entries"}</Badge>
+              <CardTitle className="text-sm">{L("مخزن الذاكرة", "Memory Store")}</CardTitle>
+              <Badge variant="outline">{memoryData?.total || 0} {L("مدخل", "entries")}</Badge>
             </CardHeader>
             <CardContent className="p-3 pt-1">
               <div className="space-y-2 max-h-[400px] overflow-y-auto">
                 {memoryData?.entries?.map((entry: any) => (
                   <div key={entry.id} className="border rounded-md p-2 text-xs">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Badge variant="outline" className="text-[10px]">{entry.type}</Badge>
+                      <Badge variant="outline" className="text-[10px]">{memTypeLabel(entry.type)}</Badge>
                       <Badge variant={entry.importance === "CRITICAL" ? "destructive" : entry.importance === "HIGH" ? "default" : "outline"} className="text-[10px]">
-                        {entry.importance}
+                        {importanceLabel(entry.importance)}
                       </Badge>
-                      {entry.pinned && <Badge variant="default" className="text-[10px]">{isArabic ? "مثبت" : "PINNED"}</Badge>}
+                      {entry.pinned && <Badge variant="default" className="text-[10px]">{L("مثبت", "PINNED")}</Badge>}
                     </div>
                     <div className="mt-1">{entry.content?.substring(0, 200)}</div>
                     {entry.tags?.length > 0 && (
@@ -503,13 +558,13 @@ export default function IceEnginePage() {
         <TabsContent value="jobs" className="space-y-3">
           <Card>
             <CardHeader className="p-3 pb-1 flex flex-row items-center justify-between gap-2">
-              <CardTitle className="text-sm">{isArabic ? "مهام المحرك" : "Engine Jobs"}</CardTitle>
-              <Badge variant="outline">{jobsData?.length || 0} {isArabic ? "مهمة" : "jobs"}</Badge>
+              <CardTitle className="text-sm">{L("مهام المحرك", "Engine Jobs")}</CardTitle>
+              <Badge variant="outline">{jobsData?.length || 0} {L("مهمة", "jobs")}</Badge>
             </CardHeader>
             <CardContent className="p-3 pt-1">
               {!jobsData || jobsData.length === 0 ? (
                 <div className="text-xs text-muted-foreground text-center py-4">
-                  {isArabic ? "لا توجد مهام بعد. استخدم تبويب الاختبار لإرسال مهمة." : "No jobs yet. Use the Test tab to submit a job."}
+                  {L("لا توجد مهام بعد. استخدم تبويب الاختبار لإرسال مهمة.", "No jobs yet. Use the Test tab to submit a job.")}
                 </div>
               ) : (
                 <div className="space-y-2 max-h-[400px] overflow-y-auto">
@@ -517,14 +572,14 @@ export default function IceEnginePage() {
                     <div key={job.id} className="border rounded-md p-2 text-xs font-mono">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <Badge variant={job.status === "COMPLETED" ? "default" : job.status === "FAILED" ? "destructive" : "outline"}>
-                          {job.status}
+                          {jobStatusLabel(job.status)}
                         </Badge>
-                        <span className="text-muted-foreground">{new Date(job.createdAt).toLocaleString()}</span>
+                        <span className="text-muted-foreground">{new Date(job.createdAt).toLocaleString(isArabic ? "ar-SA" : "en-US")}</span>
                       </div>
                       <div className="mt-1 font-bold">{job.instruction?.substring(0, 100)}</div>
                       <div className="text-muted-foreground mt-1">
-                        {isArabic ? "المحاولات:" : "Attempts:"} {job.attempts}/{job.maxAttempts}
-                        {job.duration && ` | ${(job.duration / 1000).toFixed(1)}s`}
+                        {L("المحاولات:", "Attempts:")} {job.attempts}/{job.maxAttempts}
+                        {job.duration && ` | ${(job.duration / 1000).toFixed(1)} ${L("ثانية", "s")}`}
                       </div>
                     </div>
                   ))}
