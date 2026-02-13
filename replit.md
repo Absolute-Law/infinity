@@ -44,10 +44,13 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
   12. **Autonomous Healing Matrix**: Error diagnosis with retry/fallback/decompose/simplify strategies, prevention rule learning, and heal rate tracking.
 
 ## Recent Changes
+- **Feb 13, 2026**: Built custom **Infinity Model v2.0** (`server/infinity-model.ts`) — a multi-layered AI orchestration engine with 7-stage processing pipeline (input normalization → context assembly → domain prompt selection → primary model call → self-critique → refinement → final output), 4 modes (standard/deep/quick/ensemble), 6 auto-detected domains (coding/reasoning/creative/data/research/general), multi-model ensemble with judge synthesis, bilingual domain prompts (Arabic/English), response quality scoring (relevance/completeness/accuracy/clarity), and streaming support. API endpoints: `/api/infinity-model/chat` (SSE), `/api/infinity-model/quick`, `/api/infinity-model/info`. Home page updated to showcase the model.
+- **Feb 13, 2026**: Removed small-context models (qwen3-32b, qwq-32b) from all agent registries and fallback chains — they couldn't handle 28 tool definitions (413 errors). All agents now use large-context models only (Llama 3.3 70B 128K, DeepSeek R1 70B 128K, Gemma2 9B).
 - **Feb 13, 2026**: Complete visual redesign — premium black/gold aesthetic. Removed all faces, decorative shapes, and weird colors. Widget avatar replaced with animated infinity symbol (canvas-drawn, no face). Landing page stripped to minimal black background with gold shimmer text. Home page redesigned with terminal output area and command input. Color scheme: pure black (#050505) backgrounds, gold accents (hsl 43 80% 55%), silver secondaries. All violet/purple tones removed.
 - **Feb 13, 2026**: Complete rebrand from "ICE" to "Infinity" — all files, DB tables (infinity_jobs, infinity_agents), API routes (/api/infinity/*), UI text, translations (en-US, ar-SA), PWA manifest, index.html meta tags, and documentation updated. Old ice-* files deleted.
 
 ## Key File Mappings (Post-Rebrand)
+- `server/infinity-model.ts` — Custom Infinity Model AI Engine (v2.0) — routing, pipeline, ensemble, self-critique
 - `server/infinity-engine.ts` — Core Infinity Supreme Engine
 - `server/infinity-worker.ts` — Background job worker
 - `server/infinity-routes.ts` — API route registration

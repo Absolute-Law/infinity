@@ -60,9 +60,10 @@ export default function HomePage() {
   const terminalLines: TerminalLine[] = [
     { type: "cmd", text: "infinity --init", prefix: "$" },
     { type: "gold", text: "Infinity AI Platform v2.0" },
-    { type: "info", text: t("home.terminalAgents", "Initializing 8 agents... OK") },
-    { type: "info", text: t("home.terminalModels", "Loading 32 tools... OK") },
-    { type: "info", text: "Connecting providers: Groq (primary), OpenRouter, Google AI... OK" },
+    { type: "info", text: t("home.terminalAgents", "Loading Infinity Model... OK") },
+    { type: "info", text: t("home.terminalModels", "Pipeline: 7 stages | Modes: 4 | Domains: 6") },
+    { type: "info", text: "Backends: Groq (8 models) + OpenRouter + Google AI" },
+    { type: "info", text: "Self-critique engine: Active | Ensemble: Ready" },
     { type: "accent", text: "─────────────────────────────────────" },
     { type: "success", text: t("home.terminalWelcome", { name: firstName }) },
     { type: "dim", text: t("home.terminalAwaiting", "Ready. Awaiting command...") },
@@ -216,9 +217,22 @@ export default function HomePage() {
             <div className="rounded-md border border-[hsl(0,0%,12%)] p-3 space-y-3" style={{ background: "hsl(0,0%,4%)" }}>
               <div className="flex items-center gap-2">
                 <Cpu className="w-3.5 h-3.5 text-[hsl(43,80%,55%)]" />
-                <span className="text-[11px] font-semibold text-[hsl(0,0%,60%)]">{t("home.systemStatus", "System Status")}</span>
+                <span className="text-[11px] font-semibold text-[hsl(0,0%,60%)]">Infinity Model</span>
+                <Badge variant="outline" className="text-[8px] px-1.5 py-0 h-4 border-[hsl(43,80%,55%,0.3)] text-[hsl(43,80%,55%)]">v2.0</Badge>
               </div>
-              <div className="space-y-2">
+              
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-[10px] text-[hsl(0,0%,50%)] font-mono">{t("home.modelActive", "Active")}</span>
+                  </div>
+                  <span className="text-[9px] text-[hsl(43,80%,55%)] font-mono">7-stage pipeline</span>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-[hsl(0,0%,10%)] space-y-1">
+                <span className="text-[9px] text-[hsl(0,0%,30%)] font-mono uppercase">{t("home.backends", "Backends")}</span>
                 {[
                   { label: "Groq", status: "active", models: "8" },
                   { label: "OpenRouter", status: "standby", models: "5" },
@@ -233,7 +247,16 @@ export default function HomePage() {
                   </div>
                 ))}
               </div>
+
               <div className="pt-2 border-t border-[hsl(0,0%,10%)] space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.modes", "Modes")}</span>
+                  <span className="text-[10px] text-[hsl(43,80%,55%)] font-mono">4</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.domains", "Domains")}</span>
+                  <span className="text-[10px] text-[hsl(43,80%,55%)] font-mono">6</span>
+                </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.agents", "Agents")}</span>
                   <span className="text-[10px] text-[hsl(43,80%,55%)] font-mono">8 / 8</span>
@@ -241,10 +264,6 @@ export default function HomePage() {
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.tools", "Tools")}</span>
                   <span className="text-[10px] text-[hsl(43,80%,55%)] font-mono">32</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.languages", "Languages")}</span>
-                  <span className="text-[10px] text-[hsl(43,80%,55%)] font-mono">13</span>
                 </div>
               </div>
             </div>

@@ -10,6 +10,8 @@ import { sql, count, countDistinct, eq, gte, and, desc } from "drizzle-orm";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { setupAuth, registerAuthRoutes, isAuthenticated, isApproved } from "./replit_integrations/auth";
 import { registerInfinityRoutes } from "./infinity-routes";
+import { InfinityModel } from "./infinity-model";
+import OpenAI from "openai";
 
 const HMAC_SECRET = process.env.SESSION_SECRET || "infinity-default-secret-change-me";
 const TOKEN_TTL_SECONDS = 300;
@@ -33,6 +35,7 @@ const OPEN_ROUTES = [
   "/api/auth/verify-code",
   "/api/showcase",
   "/api/infinity/status",
+  "/api/infinity-model/info",
 ];
 
 export async function registerRoutes(
@@ -143,6 +146,20 @@ for(let i=0;i<15;i++){const s=document.createElement('div');s.className='snowfla
   await setupAuth(app);
   registerAuthRoutes(app);
 
+  const groqForModel = new OpenAI({
+    baseURL: "https://api.groq.com/openai/v1",
+    apiKey: process.env.GROQ_API_KEY || "",
+  });
+  const orForModel = process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY ? new OpenAI({
+    baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
+    apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
+  }) : null;
+  const googleForModel = process.env.GOOGLE_AI_API_KEY ? new OpenAI({
+    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+    apiKey: process.env.GOOGLE_AI_API_KEY,
+  }) : null;
+  const infinityModel = new InfinityModel(groqForModel, orForModel, googleForModel);
+
   app.use("/api", (req, res, next) => {
     const path = req.path;
     if (OPEN_ROUTES.some(r => path === r || req.originalUrl === r || req.originalUrl.startsWith(r + "?") || req.originalUrl.startsWith(r + "/"))) {
@@ -162,6 +179,71 @@ for(let i=0;i<15;i++){const s=document.createElement('div');s.className='snowfla
 
   registerChatRoutes(app);
   registerInfinityRoutes(app);
+
+  // === INFINITY MODEL ROUTES ===
+
+  app.get("/api/infinity-model/info", (_req, res) => {
+    res.json(infinityModel.getModelInfo());
+  });
+
+  app.post("/api/infinity-model/chat", isAuthenticated, isApproved, async (req, res) => {
+    const { message, messages = [], mode = "standard", domain = "auto", language = "auto" } = req.body;
+    if (!message) return res.status(400).json({ error: "message is required" });
+
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    });
+
+    try {
+      const chatMessages = messages.length > 0 ? messages : [{ role: "user", content: message }];
+      
+      const result = await infinityModel.streamChat(
+        {
+          messages: chatMessages,
+          userMessage: message,
+          mode: mode as any,
+          domain: domain as any,
+          language: language as any,
+        },
+        (token) => {
+          res.write(`data: ${JSON.stringify({ type: "token", content: token })}\n\n`);
+        },
+        (meta) => {
+          res.write(`data: ${JSON.stringify({ type: "meta", ...meta })}\n\n`);
+        }
+      );
+
+      res.write(`data: ${JSON.stringify({ type: "done", ...result })}\n\n`);
+      res.end();
+    } catch (err: any) {
+      console.error("[InfinityModel API] Error:", err?.message);
+      res.write(`data: ${JSON.stringify({ type: "error", error: err?.message || "Unknown error" })}\n\n`);
+      res.end();
+    }
+  });
+
+  app.post("/api/infinity-model/quick", isAuthenticated, isApproved, async (req, res) => {
+    const { message, messages = [], domain = "auto", language = "auto" } = req.body;
+    if (!message) return res.status(400).json({ error: "message is required" });
+
+    try {
+      const chatMessages = messages.length > 0 ? messages : [{ role: "user", content: message }];
+      const result = await infinityModel.quickChat({
+        messages: chatMessages,
+        userMessage: message,
+        mode: "quick",
+        domain: domain as any,
+        language: language as any,
+      });
+      res.json(result);
+    } catch (err: any) {
+      console.error("[InfinityModel Quick] Error:", err?.message);
+      res.status(500).json({ error: err?.message || "Unknown error" });
+    }
+  });
 
   // === TASKS ===
 
