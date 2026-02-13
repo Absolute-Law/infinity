@@ -10,12 +10,10 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
     if (!canvas) return;
 
     const dpr = window.devicePixelRatio || 1;
-    const w = size;
-    const h = size;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    canvas.style.width = w + "px";
-    canvas.style.height = h + "px";
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    canvas.style.width = size + "px";
+    canvas.style.height = size + "px";
     const setupCtx = canvas.getContext("2d");
     if (setupCtx) setupCtx.scale(dpr, dpr);
 
@@ -23,75 +21,37 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      const centerX = w / 2;
-      const centerY = h / 2;
-      const scale = size / 64;
+      const cx = size / 2;
+      const cy = size / 2;
       timeRef.current += 0.016;
       const t = timeRef.current;
 
-      ctx.clearRect(0, 0, w, h);
+      ctx.clearRect(0, 0, size, size);
 
-      const isSmall = size <= 32;
-      const numParticles = isSmall ? 0 : Math.floor(8 * scale);
-      const glowIntensity = isSmall ? 1.5 : 2.5;
+      const w = size * 0.38;
+      const h = size * 0.22;
+      const lineW = Math.max(1.5, size * 0.06);
+      const isSmall = size <= 36;
+      const segments = isSmall ? 80 : 120;
 
-      const cyan = { r: 56, g: 189, b: 248 };
-      const teal = { r: 45, g: 212, b: 191 };
-      const white = { r: 255, g: 255, b: 255 };
-
-      const infinityPath = (phase: number): Array<{ x: number; y: number }> => {
-        const points: Array<{ x: number; y: number }> = [];
-        const segments = isSmall ? 100 : 150;
-        const amplitude = 8 * scale;
-        const frequency = 1;
-
-        for (let i = 0; i <= segments; i++) {
-          const u = (i / segments) * Math.PI * 2;
-          const x = centerX + Math.cos(u) * amplitude;
-          const y = centerY + Math.sin(u * 2) * amplitude * 0.5;
-          points.push({ x, y });
-        }
-        return points;
-      };
-
-      const drawInfinity = () => {
-        const points = infinityPath(t);
-
-        for (let i = 0; i < points.length - 1; i++) {
-          const p1 = points[i];
-          const p2 = points[i + 1];
-
-          const progress = i / (points.length - 1);
-          const pulseIntensity = Math.sin(t * 2 + progress * Math.PI * 2) * 0.3 + 0.7;
-
-          const gradient = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
-          gradient.addColorStop(0, `rgba(${cyan.r}, ${cyan.g}, ${cyan.b}, ${0.8 * pulseIntensity})`);
-          gradient.addColorStop(0.5, `rgba(${teal.r}, ${teal.g}, ${teal.b}, ${0.9 * pulseIntensity})`);
-          gradient.addColorStop(1, `rgba(${cyan.r}, ${cyan.g}, ${cyan.b}, ${0.8 * pulseIntensity})`);
-
-          ctx.strokeStyle = gradient;
-          ctx.lineWidth = 2 * scale;
-          ctx.lineCap = "round";
-          ctx.lineJoin = "round";
-          ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.stroke();
-        }
+      const getInfinityPoint = (angle: number) => {
+        const denom = 1 + Math.sin(angle) * Math.sin(angle);
+        return {
+          x: cx + (w * Math.cos(angle)) / denom,
+          y: cy + (h * Math.sin(angle) * Math.cos(angle)) / denom,
+        };
       };
 
       const drawGlow = () => {
-        const points = infinityPath(t);
-        const glowRadius = 6 * scale;
-        const glowOpacity = Math.sin(t * 1.5) * 0.15 + 0.2;
-
-        for (let i = 0; i < points.length; i += Math.max(1, Math.floor(5 * scale))) {
-          const p = points[i];
+        if (isSmall) return;
+        const glowRadius = size * 0.12;
+        const glowOpacity = Math.sin(t * 1.5) * 0.08 + 0.12;
+        for (let i = 0; i < segments; i += 6) {
+          const angle = (i / segments) * Math.PI * 2;
+          const p = getInfinityPoint(angle);
           const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowRadius);
-          glow.addColorStop(0, `rgba(${cyan.r}, ${cyan.g}, ${cyan.b}, ${glowOpacity * glowIntensity})`);
-          glow.addColorStop(0.5, `rgba(${teal.r}, ${teal.g}, ${teal.b}, ${glowOpacity * 0.5 * glowIntensity})`);
-          glow.addColorStop(1, `rgba(${cyan.r}, ${cyan.g}, ${cyan.b}, 0)`);
-
+          glow.addColorStop(0, `rgba(56, 189, 248, ${glowOpacity})`);
+          glow.addColorStop(1, `rgba(56, 189, 248, 0)`);
           ctx.fillStyle = glow;
           ctx.beginPath();
           ctx.arc(p.x, p.y, glowRadius, 0, Math.PI * 2);
@@ -99,63 +59,89 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
         }
       };
 
-      const drawCoreEnergy = () => {
-        const coreX = centerX;
-        const coreY = centerY;
-        const corePulse = Math.sin(t * 3) * 0.5 + 0.5;
-        const coreSize = 2 * scale + corePulse * 1.5 * scale;
-
-        const coreGradient = ctx.createRadialGradient(
-          coreX, coreY, 0,
-          coreX, coreY, coreSize * 2
-        );
-        coreGradient.addColorStop(0, `rgba(${white.r}, ${white.g}, ${white.b}, ${0.8 * corePulse})`);
-        coreGradient.addColorStop(0.3, `rgba(${cyan.r}, ${cyan.g}, ${cyan.b}, ${0.6 * corePulse})`);
-        coreGradient.addColorStop(1, `rgba(${teal.r}, ${teal.g}, ${teal.b}, 0)`);
-
-        ctx.fillStyle = coreGradient;
+      const drawInfinity = () => {
         ctx.beginPath();
-        ctx.arc(coreX, coreY, coreSize * 2, 0, Math.PI * 2);
+        for (let i = 0; i <= segments; i++) {
+          const angle = (i / segments) * Math.PI * 2;
+          const p = getInfinityPoint(angle);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.closePath();
+
+        const grad = ctx.createLinearGradient(cx - w, cy, cx + w, cy);
+        const pulse = Math.sin(t * 2) * 0.15 + 0.85;
+        grad.addColorStop(0, `rgba(56, 189, 248, ${pulse})`);
+        grad.addColorStop(0.5, `rgba(45, 212, 191, ${pulse})`);
+        grad.addColorStop(1, `rgba(56, 189, 248, ${pulse})`);
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = lineW;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.stroke();
+      };
+
+      const drawInnerLine = () => {
+        if (isSmall) return;
+        ctx.beginPath();
+        const innerScale = 0.78;
+        for (let i = 0; i <= segments; i++) {
+          const angle = (i / segments) * Math.PI * 2;
+          const denom = 1 + Math.sin(angle) * Math.sin(angle);
+          const x = cx + (w * innerScale * Math.cos(angle)) / denom;
+          const y = cy + (h * innerScale * Math.sin(angle) * Math.cos(angle)) / denom;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.2 + Math.sin(t * 1.2) * 0.08})`;
+        ctx.lineWidth = lineW * 0.4;
+        ctx.stroke();
+      };
+
+      const drawCore = () => {
+        const corePulse = Math.sin(t * 3) * 0.5 + 0.5;
+        const coreR = Math.max(1.5, size * 0.04) + corePulse * Math.max(1, size * 0.02);
+
+        const coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR * 3);
+        coreGrad.addColorStop(0, `rgba(255, 255, 255, ${0.9 * corePulse})`);
+        coreGrad.addColorStop(0.3, `rgba(56, 189, 248, ${0.5 * corePulse})`);
+        coreGrad.addColorStop(1, `rgba(45, 212, 191, 0)`);
+        ctx.fillStyle = coreGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreR * 3, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = `rgba(${white.r}, ${white.g}, ${white.b}, ${0.9 * corePulse})`;
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.85 * corePulse})`;
         ctx.beginPath();
-        ctx.arc(coreX, coreY, coreSize, 0, Math.PI * 2);
+        ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
         ctx.fill();
       };
 
       const drawParticles = () => {
         if (isSmall) return;
+        const count = Math.max(4, Math.floor(size / 10));
+        for (let i = 0; i < count; i++) {
+          const offset = (t * 0.4 + i / count) % 1;
+          const angle = offset * Math.PI * 2;
+          const p = getInfinityPoint(angle);
 
-        const points = infinityPath(t);
-        const totalParticles = numParticles;
+          const pSize = Math.max(1, size * 0.015) * (1 + Math.sin(t * 2 + i) * 0.3);
+          const opacity = Math.sin(t * 1.5 + (i / count) * Math.PI * 2) * 0.3 + 0.6;
 
-        for (let i = 0; i < totalParticles; i++) {
-          const offset = (t * 0.3 + (i / totalParticles)) % 1;
-          const pointIndex = Math.floor(offset * (points.length - 1));
-          const p = points[Math.min(pointIndex, points.length - 1)];
-
-          const particleSize = (1 + Math.sin(t * 2 + i) * 0.5) * 0.8 * scale;
-          const particleOpacity = Math.sin(t * 1.5 + (i / totalParticles) * Math.PI * 2) * 0.3 + 0.6;
-
-          const particleGradient = ctx.createRadialGradient(
-            p.x, p.y, 0,
-            p.x, p.y, particleSize
-          );
-          particleGradient.addColorStop(0, `rgba(${white.r}, ${white.g}, ${white.b}, ${particleOpacity})`);
-          particleGradient.addColorStop(1, `rgba(${cyan.r}, ${cyan.g}, ${cyan.b}, 0)`);
-
-          ctx.fillStyle = particleGradient;
+          ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, particleSize, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, pSize, 0, Math.PI * 2);
           ctx.fill();
         }
       };
 
       drawGlow();
       drawInfinity();
+      drawInnerLine();
       drawParticles();
-      drawCoreEnergy();
+      drawCore();
 
       frameRef.current = requestAnimationFrame(render);
     };
