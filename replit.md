@@ -4,6 +4,7 @@
 Infinity is a production-grade, bilingual (Arabic/English) command-driven execution system designed for complex projects. It provides a web-based command center with capabilities including a two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, full audit trail, and a voice command interface. The system features an omnipotent autonomous AI agent with 28+ tools for total system control, supporting all major programming languages and project building with 14 templates (including AI/ML, mobile-native, system-tool). It offers a zero-API-cost solution utilizing 8 free AI models via Groq (primary) including Llama 3.3 70B, Llama 4 Scout/Maverick (vision), DeepSeek R1, Qwen3 32B, QwQ 32B, Gemma2 9B, with OpenRouter and Google AI as fallback providers. Key ambitions include providing supreme authority governance, self-upgrade management, and episodic memory recall to ensure robust and secure project execution.
 
 ## User Preferences
+- **Language**: ALL outputs, reports, and communication MUST be in Arabic only. No English responses.
 - **Communication style**: I prefer detailed explanations and clear communication regarding major changes or decisions.
 - **Workflow**: I want an iterative development process.
 - **Interaction**: Ask before making major changes to the codebase or project structure.
