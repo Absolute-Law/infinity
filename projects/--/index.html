@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>الدخلاء - لعبة اون لاين</title>
+    <link rel="stylesheet" href="styles.css">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+    <!-- شاشة التحميل -->
+    <div id="loadingScreen" class="screen active">
+        <div class="loading-container">
+            <div class="spaceship">
+                <div class="spaceship-body"></div>
+                <div class="spaceship-window"></div>
+                <div class="spaceship-engine"></div>
+            </div>
+            <h1>الدخلاء</h1>
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+            <p class="loading-text">جاري تحميل اللعبة...</p>
+        </div>
+    </div>
+
+    <!-- شاشة القائمة الرئيسية -->
+    <div id="mainMenuScreen" class="screen">
+        <div class="menu-container">
+            <div class="game-logo">
+                <h1>الدخلاء</h1>
+                <p>من ويبلاي - الهدف تفوق عليها</p>
+            </div>
+            
+            <div class="menu-buttons">
+                <button id="startGameBtn" class="menu-btn primary">
+                    <span class="btn-icon">🚀</span>
+                    ابدأ اللعبة
+                </button>
+                <button id="joinGameBtn" class="menu-btn secondary">
+                    <span class="btn-icon">🎮</span>
+                    انضم للعبة
+                </button>
+                <button id="settingsBtn" class="menu-btn secondary">
+                    <span class="btn-icon">⚙️</span>
+                    الإعدادات
+                </button>
+                <button id="howToPlayBtn" class="menu-btn secondary">
+                    <span class="btn-icon">❓</span>
+                    كيفية اللعب
+                </button>
+            </div>
+
+            <div class="player-stats">
+                <div class="stat-item">
+                    <span class="stat-label">الألعاب الملعوبة:</span>
+                    <span id="gamesPlayed" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">الانتصارات:</span>
+                    <span id="winsCount" class="stat-value">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة إعدادات اللعبة -->
+    <div id="gameSetupScreen" class="screen">
+        <div class="setup-container">
+            <h2>إعدادات اللعبة</h2>
+            
+            <div class="setup-section">
+                <h3>اختر دورك:</h3>
+                <div class="role-selection">
+                    <div class="role-card" data-role="crewmate">
+                        <div class="role-icon">👨‍🚀</div>
+                        <h4>طاقم السفينة</h4>
+                        <p>أكمل المهام واكتشف الدخلاء</p>
+                    </div>
+                    <div class="role-card" data-role="impostor">
+                        <div class="role-icon">👾</div>
+                        <h4>دخيل</h4>
+                        <p>تسلل وخرب واقضِ على الطاقم</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="setup-section">
+                <h3>عدد اللاعبين:</h3>
+                <div class="player-count">
+                    <button class="count-btn" data-count="4">4</button>
+                    <button class="count-btn active" data-count="6">6</button>
+                    <button class="count-btn" data-count="8">8</button>
+                    <button class="count-btn" data-count="10">10</button>
+                </div>
+            </div>
+
+            <div class="setup-section">
+                <h3>مستوى الصعوبة:</h3>
+                <div class="difficulty-selection">
+                    <button class="difficulty-btn" data-difficulty="easy">سهل</button>
+                    <button class="difficulty-btn active" data-difficulty="normal">عادي</button>
+                    <button class="difficulty-btn" data-difficulty="hard">صعب</button>
+                </div>
+            </div>
+
+            <div class="setup-actions">
+                <button id="createGameBtn" class="menu-btn primary">إنشاء اللعبة</button>
+                <button id="backToMenuBtn" class="menu-btn secondary">رجوع</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة الانتظار -->
+    <div id="waitingScreen" class="screen">
+        <div class="waiting-container">
+            <h2>في انتظار اللاعبين...</h2>
+            <div class="room-code">
+                <span>كود الغرفة:</span>
+                <span id="roomCode" class="code">ABC123</span>
+                <button id="copyCodeBtn" class="copy-btn">نسخ</button>
+            </div>
+            
+            <div class="players-grid" id="playersGrid">
+                <!-- سيتم ملؤها ديناميكياً -->
+            </div>
+
+            <div class="waiting-actions">
+                <button id="startGameWaitingBtn" class="menu-btn primary">ابدأ اللعبة</button>
+                <button id="leaveRoomBtn" class="menu-btn secondary">مغادرة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة اللعبة الرئيسية -->
+    <div id="gameScreen" class="screen">
+        <!-- واجهة المستخدم في اللعبة -->
+        <div class="game-ui">
+            <!-- شريط الحالة العلوي -->
+            <div class="top-bar">
+                <div class="game-info">
+                    <span id="gameTimer" class="timer">03:00</span>
+                    <span id="gameStatus" class="status">الدور الاستكشافي</span>
+                </div>
+                <div class="player-info">
+                    <span id="playerRole" class="role-badge">طاقم</span>
+                    <span id="playerName" class="player-name">أنت</span>
+                </div>
+            </div>
+
+            <!-- منطقة اللعب -->
+            <div class="game-area" id="gameArea">
+                <canvas id="gameCanvas" width="800" height="600"></canvas>
+            </div>
+
+            <!-- شريط المهام السفلي -->
+            <div class="tasks-bar">
+                <div class="tasks-header">
+                    <span>المهام:</span>
+                    <span id="tasksProgress" class="progress">0/5</span>
+                </div>
+                <div class="tasks-list" id="tasksList">
+                    <!-- سيتم ملؤها ديناميكياً -->
+                </div>
+            </div>
+
+            <!-- أزرار الإجراءات -->
+            <div class="action-buttons">
+                <button id="killBtn" class="action-btn kill-btn" style="display: none;">
+                    <span class="btn-icon">🔪</span>
+                    القضاء
+                </button>
+                <button id="sabotageBtn" class="action-btn sabotage-btn" style="display: none;">
+                    <span class="btn-icon">💥</span>
+                    تخريب
+                </button>
+                <button id="reportBtn" class="action-btn report-btn">
+                    <span class="btn-icon">📢</span>
+                    الإبلاغ
+                </button>
+                <button id="emergencyBtn" class="action-btn emergency-btn">
+                    <span class="btn-icon">🚨</span>
+                    اجتماع طارئ
+                </button>
+            </div>
+        </div>
+
+        <!-- نافذة التصويت -->
+        <div id="votingModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <h3>التصويت لطرد لاعب</h3>
+                <p>من تعتقد أنه الدخيل؟</p>
+                <div class="voting-players" id="votingPlayers">
+                    <!-- سيتم ملؤها ديناميكياً -->
+                </div>
+                <div class="voting-actions">
+                    <button id="skipVoteBtn" class="menu-btn secondary">تخطي</button>
+                    <button id="confirmVoteBtn" class="menu-btn primary">تأكيد</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- نافذة المهام -->
+        <div id="taskModal" class="modal" style="display: none;">
+            <div class="modal-content task-content">
+                <h3 id="taskTitle">مهمة جديدة</h3>
+                <div id="taskDescription">وصف المهمة</div>
+                <div id="taskGame" class="task-game">
+                    <!-- سيتم ملؤها ديناميكياً حسب نوع المهمة -->
+                </div>
+                <div class="task-actions">
+                    <button id="completeTaskBtn" class="menu-btn primary">إكمال المهمة</button>
+                    <button id="cancelTaskBtn" class="menu-btn secondary">إلغاء</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة نهاية اللعبة -->
+    <div id="gameOverScreen" class="screen">
+        <div class="game-over-container">
+            <div class="result-header">
+                <h2 id="gameResultTitle">انتهت اللعبة!</h2>
+                <p id="gameResultMessage">تم تحديد الفائز</p>
+            </div>
+
+            <div class="results-stats">
+                <div class="stat-row">
+                    <span>الدور الذي لعبته:</span>
+                    <span id="finalRole" class="role-final">طاقم</span>
+                </div>
+                <div class="stat-row">
+                    <span>نتيجتك:</span>
+                    <span id="finalResult" class="result-final">فوز</span>
+                </div>
+                <div class="stat-row">
+                    <span>المهارات المكتملة:</span>
+                    <span id="tasksCompleted" class="tasks-final">3/5</span>
+                </div>
+            </div>
+
+            <div class="game-over-actions">
+                <button id="playAgainBtn" class="menu-btn primary">العب مرة أخرى</button>
+                <button id="backToMenuGameOverBtn" class="menu-btn secondary">القائمة الرئيسية</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة كيفية اللعب -->
+    <div id="howToPlayScreen" class="screen">
+        <div class="howto-container">
+            <h2>كيفية اللعب</h2>
+            
+            <div class="howto-section">
+                <h3>🎯 الهدف من اللعبة</h3>
+                <p>الدخلاء هي لعبة اجتماعية تتطلب التفكير والتعاون. إما أن تكون طاقم سفينة صالح يحاول إكمال المهمة، أو دخيل يحاول تخريب السفينة والقضاء على الطاقم!</p>
+            </div>
+
+            <div class="howto-section">
+                <h3>👨‍🚀 دور الطاقم</h3>
+                <ul>
+                    <li>أكمل جميع المهام المطلوبة حول السفينة</li>
+                    <li>اكتشف الدخلاء وصوّت لطردهم</li>
+                    <li>تجنب التخريبات التي يقوم بها الدخلاء</li>
+                    <li>استخدم اجتماعات الطوارئ للنقاش</li>
+                </ul>
+            </div>
+
+            <div class="howto-section">
+                <h3>👾 دور الدخيل</h3>
+                <ul>
+                    <li>تظاهر بأنك طاقم ولا تُكشف</li>
+                    <li>اقضِ على أفراد الطاقم واحداً تلو الآخر</li>
+                    <li>خرب السفينة لصرف الانتباه</li>
+                    <li>أضفف المهام لكسب الوقت</li>
+                </ul>
+            </div>
+
+            <div class="howto-section">
+                <h3>🎮 التحكم</h3>
+                <ul>
+                    <li>اضغط على الشاشة للتحرك إلى تلك النقطة</li>
+                    <li>اضغط على زر "الإبلاغ" عند العثور على جثة</li>
+                    <li>اضغط على زر "اجتماع طارئ" لبدء التصويت</li>
+                    <li>اضغط على المهام لبدء تنفيذها</li>
+                </ul>
+            </div>
+
+            <div class="howto-actions">
+                <button id="backFromHowToBtn" class="menu-btn primary">فهمت!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة الإعدادات -->
+    <div id="settingsScreen" class="screen">
+        <div class="settings-container">
+            <h2>الإعدادات</h2>
+
+            <div class="settings-section">
+                <h3>الصوت</h3>
+                <div class="setting-item">
+                    <label>مستوى الصوت:</label>
+                    <input type="range" id="volumeSlider" min="0" max="100" value="70">
+                    <span id="volumeValue">70%</span>
+                </div>
+                <div class="setting-item">
+                    <label>صوت المؤثرات:</label>
+                    <input type="checkbox" id="sfxToggle" checked>
+                </div>
+                <div class="setting-item">
+                    <label>الموسيقى:</label>
+                    <input type="checkbox" id="musicToggle" checked>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h3>العرض</h3>
+                <div class="setting-item">
+                    <label>الوضع المظلم:</label>
+                    <input type="checkbox" id="darkModeToggle" checked>
+                </div>
+                <div class="setting-item">
+                    <label>جودة الرسوم:</label>
+                    <select id="graphicsQuality">
+                        <option value="low">منخفضة</option>
+                        <option value="medium" selected>متوسطة</option>
+                        <option value="high">عالية</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h3>اللغة</h3>
+                <div class="setting-item">
+                    <label>اللغة:</label>
+                    <select id="languageSelect">
+                        <option value="ar" selected>العربية</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="settings-actions">
+                <button id="saveSettingsBtn" class="menu-btn primary">حفظ</button>
+                <button id="resetSettingsBtn" class="menu-btn secondary">إعادة تعيين</button>
+                <button id="backFromSettingsBtn" class="menu-btn secondary">رجوع</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعارات داخل اللعبة -->
+    <div id="notificationContainer" class="notification-container">
+        <!-- سيتم ملؤها ديناميكياً -->
+    </div>
+
+    <!-- قناع التحميل -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="spinner"></div>
+        <p>جاري التحميل...</p>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
