@@ -3,114 +3,37 @@ import { useEffect, useRef } from "react";
 interface Pt { x: number; y: number; }
 interface Curve { s: Pt; c1: Pt; c2: Pt; e: Pt; }
 
-const N = 48;
+const N = 18;
 function p(x: number, y: number): Pt { return { x, y }; }
 
-function straight(a: Pt, b: Pt): Curve {
-  return {
+function getInfinity(cx: number, cy: number, sc: number): Curve[] {
+  const r = sc * 1.8;
+  const h = r * 0.55;
+  const w = r * 1.1;
+  const straight = (a: Pt, b: Pt): Curve => ({
     s: a, e: b,
     c1: p(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
     c2: p(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
-  };
-}
-
-function traceContour(imgData: ImageData, w: number, h: number): Pt[] {
-  const isSet = (px: number, py: number) => {
-    if (px < 0 || py < 0 || px >= w || py >= h) return false;
-    return imgData.data[(py * w + px) * 4 + 3] > 128;
-  };
-  const isEdge = (px: number, py: number) => {
-    if (!isSet(px, py)) return false;
-    return !isSet(px-1,py) || !isSet(px+1,py) || !isSet(px,py-1) || !isSet(px,py+1);
-  };
-
-  const edgeSet = new Set<string>();
-  const edges: Pt[] = [];
-  for (let py = 0; py < h; py++) {
-    for (let px = 0; px < w; px++) {
-      if (isEdge(px, py)) {
-        edgeSet.add(`${px},${py}`);
-        edges.push(p(px, py));
-      }
-    }
-  }
-  if (edges.length === 0) return [];
-
-  const ordered: Pt[] = [];
-  const visited = new Set<string>();
-  let cur = edges[0];
-  ordered.push(cur);
-  visited.add(`${cur.x},${cur.y}`);
-
-  for (let step = 0; step < edges.length; step++) {
-    let best: Pt | null = null;
-    let bestDist = Infinity;
-    for (const ep of edges) {
-      const key = `${ep.x},${ep.y}`;
-      if (visited.has(key)) continue;
-      const dx = ep.x - cur.x;
-      const dy = ep.y - cur.y;
-      const d = dx * dx + dy * dy;
-      if (d < bestDist) { bestDist = d; best = ep; }
-    }
-    if (!best) break;
-    ordered.push(best);
-    visited.add(`${best.x},${best.y}`);
-    cur = best;
-  }
-
-  return ordered;
-}
-
-function getTextCurves(cx: number, cy: number, sc: number): Curve[] {
-  const offCanvas = document.createElement("canvas");
-  const fontSize = sc * 0.85;
-  const cw = Math.ceil(sc * 7);
-  const ch = Math.ceil(sc * 2.5);
-  offCanvas.width = cw;
-  offCanvas.height = ch;
-  const offCtx = offCanvas.getContext("2d");
-  if (!offCtx) {
-    const c: Curve[] = [];
-    while (c.length < N) c.push(straight(p(cx, cy), p(cx + 0.01, cy + 0.01)));
-    return c;
-  }
-
-  offCtx.fillStyle = "white";
-  offCtx.font = `bold ${fontSize}px "Inter", "Segoe UI", Arial, sans-serif`;
-  offCtx.textAlign = "center";
-  offCtx.textBaseline = "middle";
-  offCtx.fillText("Infinity", cw / 2, ch / 2);
-
-  const imgData = offCtx.getImageData(0, 0, cw, ch);
-  const contour = traceContour(imgData, cw, ch);
-
-  if (contour.length < 4) {
-    const c: Curve[] = [];
-    while (c.length < N) c.push(straight(p(cx, cy), p(cx + 0.01, cy + 0.01)));
-    return c;
-  }
-
-  const mapped = contour.map(pt => p(
-    cx + (pt.x - cw / 2),
-    cy + (pt.y - ch / 2)
-  ));
-
+  });
   const curves: Curve[] = [];
-  const step = mapped.length / N;
-  for (let i = 0; i < N; i++) {
-    const idxA = Math.floor(i * step) % mapped.length;
-    const idxB = Math.floor((i + 1) * step) % mapped.length;
-    const idxC1 = Math.floor(i * step + step * 0.33) % mapped.length;
-    const idxC2 = Math.floor(i * step + step * 0.66) % mapped.length;
-    curves.push({
-      s: mapped[idxA],
-      c1: mapped[idxC1],
-      c2: mapped[idxC2],
-      e: mapped[idxB],
-    });
+  const segs = 8;
+  for (let i = 0; i < segs; i++) {
+    const t0 = (i / segs) * Math.PI * 2;
+    const t1 = ((i + 1) / segs) * Math.PI * 2;
+    const infX = (t: number) => cx + w * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t));
+    const infY = (t: number) => cy + h * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t));
+    const tA = t0, tB = t0 + (t1 - t0) / 3, tC = t0 + 2 * (t1 - t0) / 3, tD = t1;
+    curves.push({ s: p(infX(tA), infY(tA)), c1: p(infX(tB), infY(tB)), c2: p(infX(tC), infY(tC)), e: p(infX(tD), infY(tD)) });
   }
-
+  const innerR = r * 0.35;
+  const innerSegs = 4;
+  for (let i = 0; i < innerSegs; i++) {
+    const t0 = (i / innerSegs) * Math.PI * 2;
+    const t1 = ((i + 1) / innerSegs) * Math.PI * 2;
+    const infX = (t: number) => cx + innerR * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t)) * 1.8;
+    const infY = (t: number) => cy + innerR * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t)) * 1.8;
+    curves.push({ s: p(infX(t0), infY(t0)), c1: p(infX(t0 + (t1 - t0) / 3), infY(t0 + (t1 - t0) / 3)), c2: p(infX(t0 + 2 * (t1 - t0) / 3), infY(t0 + 2 * (t1 - t0) / 3)), e: p(infX(t1), infY(t1)) });
+  }
   while (curves.length > N) curves.pop();
   while (curves.length < N) curves.push(straight(p(cx, cy), p(cx + 0.01, cy + 0.01)));
   return curves;
@@ -119,7 +42,6 @@ function getTextCurves(cx: number, cy: number, sc: number): Curve[] {
 function getLogo(cx: number, cy: number, sc: number): Curve[] {
   const r1 = sc * 0.95;
   const r2 = r1 * 0.5;
-  const r3 = r1 * 0.25;
   const hexPt = (r: number, i: number, n: number, offset: number = 0): Pt => {
     const a = (Math.PI * 2 * i) / n - Math.PI / 2 + offset;
     return p(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
@@ -129,21 +51,16 @@ function getLogo(cx: number, cy: number, sc: number): Curve[] {
   for (let i = 0; i < 6; i++) outer.push(hexPt(r1, i, 6));
   const mid: Pt[] = [];
   for (let i = 0; i < 6; i++) mid.push(hexPt(r2, i, 6, Math.PI / 6));
-  const inner: Pt[] = [];
-  for (let i = 0; i < 6; i++) inner.push(hexPt(r3, i, 6));
-
+  const straight = (a: Pt, b: Pt): Curve => ({
+    s: a, e: b,
+    c1: p(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
+    c2: p(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
+  });
   const curves: Curve[] = [];
   for (let i = 0; i < 6; i++) curves.push(straight(outer[i], outer[(i + 1) % 6]));
   for (let i = 0; i < 6; i++) curves.push(straight(c, mid[i]));
   for (let i = 0; i < 6; i++) curves.push(straight(mid[i], outer[(i + 1) % 6]));
-  for (let i = 0; i < 6; i++) curves.push(straight(outer[i], mid[i]));
-  for (let i = 0; i < 6; i++) curves.push(straight(mid[i], inner[i]));
-  for (let i = 0; i < 6; i++) curves.push(straight(inner[i], inner[(i + 1) % 6]));
-  for (let i = 0; i < 6; i++) curves.push(straight(c, inner[i]));
-  for (let i = 0; i < 6; i++) curves.push(straight(inner[i], mid[(i + 1) % 6]));
-
   while (curves.length > N) curves.pop();
-  while (curves.length < N) curves.push(straight(p(cx, cy), p(cx + 0.01, cy + 0.01)));
   return curves;
 }
 
@@ -162,7 +79,7 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef(0);
   const logoRef = useRef<Curve[]>([]);
-  const textRef = useRef<Curve[]>([]);
+  const infinityRef = useRef<Curve[]>([]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -180,7 +97,7 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
 
     const sc = size * 0.32;
     logoRef.current = getLogo(w / 2, h / 2, sc);
-    textRef.current = getTextCurves(w / 2, h / 2, sc);
+    infinityRef.current = getInfinity(w / 2, h / 2, sc);
 
     let t = 0;
     const PHASE = 14;
@@ -192,8 +109,8 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
       t += 0.016;
 
       const logo = logoRef.current;
-      const target = textRef.current;
-      if (!logo.length || !target.length) { frameRef.current = requestAnimationFrame(render); return; }
+      const inf = infinityRef.current;
+      if (!logo.length || !inf.length) { frameRef.current = requestAnimationFrame(render); return; }
 
       const pos = (t % PHASE) / PHASE;
       let morphT: number;
@@ -206,18 +123,18 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
       const moveFactor = isStill ? 0 : 1;
       const breath = Math.sin(t * 1.4) * 0.02 * moveFactor;
 
-      const goldA = [210, 185, 110];
-      const goldB = [190, 165, 90];
+      const gold = [210, 185, 110];
+      const goldDark = [180, 155, 80];
 
       for (let i = 0; i < N; i++) {
-        const c = lCv(logo[i], target[i], morphT);
+        const c = lCv(logo[i], inf[i], morphT);
         const scale = 1 + breath;
-        const ccx = w / 2;
-        const ccy = h / 2;
+        const cx = w / 2;
+        const cy = h / 2;
 
         const transform = (pt: Pt): Pt => ({
-          x: ccx + (pt.x - ccx) * scale,
-          y: ccy + (pt.y - ccy) * scale,
+          x: cx + (pt.x - cx) * scale,
+          y: cy + (pt.y - cy) * scale,
         });
 
         const s = transform(c.s);
@@ -226,9 +143,9 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
         const e = transform(c.e);
 
         const mix = i / N;
-        const r = Math.round(lerp(goldA[0], goldB[0], mix));
-        const g = Math.round(lerp(goldA[1], goldB[1], mix));
-        const b = Math.round(lerp(goldA[2], goldB[2], mix));
+        const r = Math.round(lerp(gold[0], goldDark[0], mix));
+        const g = Math.round(lerp(gold[1], goldDark[1], mix));
+        const b = Math.round(lerp(gold[2], goldDark[2], mix));
         const alpha = 0.5 + (i / N) * 0.5;
 
         ctx.beginPath();
