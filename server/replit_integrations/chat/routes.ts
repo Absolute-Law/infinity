@@ -1265,26 +1265,35 @@ You are in PROJECT BUILDER mode. Build the project completely using your tools.
 
 CRITICAL RULES:
 1. Use create_project FIRST with template "${selectedTemplate}" and name "${safeName}"
-2. Then use write_file to create EVERY file with COMPLETE, PRODUCTION-READY code
-3. Use install_packages if needed
-4. Build EVERYTHING — complete HTML, CSS, JS, backend, configs
-5. Every file must be complete — NO placeholders, NO TODOs, NO "// ..."
-6. After building, use package_project to create a downloadable ZIP
-7. The project directory is: ${userDir}/${safeName}
-8. Be thorough — build a REAL, WORKING project
+2. Then you MUST use write_file for EVERY source file. This is the most important step. Write COMPLETE code for each file.
+3. Call write_file separately for each file — index.html, styles.css, script.js, app.js, etc.
+4. The path for write_file must start with the project directory: ${userDir}/${safeName}/
+5. Use install_packages if needed
+6. Build EVERYTHING — complete HTML, CSS, JS, backend, configs
+7. Every file must be complete — NO placeholders, NO TODOs, NO "// ..."
+8. After building, use package_project to create a downloadable ZIP
+9. Be thorough — build a REAL, WORKING project
+
+IMPORTANT: You MUST call write_file multiple times to create all project files. The create_project tool only creates a scaffold — YOU must write the actual code using write_file for each file.
 
 The user's project description: ${prompt}`;
 
+        const buildPromptHasArabic = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(prompt);
         userMessage = `Build this project NOW. Use your tools to create it completely:
 
 Project: ${safeName}
 Template: ${selectedTemplate}  
 Description: ${prompt}
 
-Start by creating the project, then write all the files with complete code. Make it production-ready.`;
+MANDATORY STEPS:
+1. First call create_project to scaffold the project
+2. Then call write_file for EACH source file (index.html, styles.css, app.js, etc.) with complete production code
+3. Finally call package_project to create a ZIP
+
+${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص في الكود باللغة العربية." : "Start immediately with create_project, then write_file for each file."}`;
       }
 
-      const model = "qwen/qwen3-coder:free";
+      const model = phase === "plan" ? "qwen/qwen3-coder:free" : "meta-llama/llama-3.3-70b-instruct:free";
 
       const chatMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
         { role: "system", content: systemPrompt },
@@ -1306,24 +1315,30 @@ Start by creating the project, then write all the files with complete code. Make
 
         if (phase !== "plan") {
           requestParams.tools = TOOL_DEFINITIONS;
-          requestParams.tool_choice = "auto";
+          requestParams.tool_choice = toolRound === 1 ? "required" : "auto";
         }
 
         let response;
         let lastErr: any = null;
-        const fallbackModels = [
-          "meta-llama/llama-3.3-70b-instruct:free",
+        const fallbackModels = phase === "plan" ? [
           "google/gemma-3-27b-it:free",
-          "google/gemma-3-12b-it:free",
-          "nvidia/nemotron-3-nano-30b-a3b:free",
-          "nvidia/nemotron-nano-9b-v2:free",
-          "qwen/qwen3-next-80b-a3b-instruct:free",
+          "meta-llama/llama-3.3-70b-instruct:free",
           "mistralai/mistral-small-3.1-24b-instruct:free",
-          "arcee-ai/trinity-mini:free",
-          "stepfun/step-3.5-flash:free",
+          "qwen/qwen3-4b:free",
+          "google/gemma-3-12b-it:free",
+        ] : [
+          "qwen/qwen3-coder:free",
+          "google/gemma-3-27b-it:free",
+          "nvidia/nemotron-3-nano-30b-a3b:free",
           "nousresearch/hermes-3-llama-3.1-405b:free",
+          "mistralai/mistral-small-3.1-24b-instruct:free",
+          "qwen/qwen3-next-80b-a3b-instruct:free",
+          "nvidia/nemotron-nano-9b-v2:free",
           "openai/gpt-oss-120b:free",
           "deepseek/deepseek-r1-0528:free",
+          "stepfun/step-3.5-flash:free",
+          "arcee-ai/trinity-mini:free",
+          "google/gemma-3-12b-it:free",
           "qwen/qwen3-4b:free",
           "meta-llama/llama-3.2-3b-instruct:free",
           "google/gemma-3n-e4b-it:free",
@@ -1408,6 +1423,16 @@ Start by creating the project, then write all the files with complete code. Make
               role: "tool",
               tool_call_id: toolCall.id,
               content: JSON.stringify(result),
+            } as any);
+          }
+
+          const usedTools = message.tool_calls.map((tc: any) => tc.function?.name);
+          const hasWriteFile = usedTools.includes("write_file");
+          
+          if (!hasWriteFile && toolRound <= 2 && phase !== "plan") {
+            chatMessages.push({
+              role: "user",
+              content: "IMPORTANT: You have NOT yet used write_file to create any source files. You MUST use write_file now to create each source file (index.html, styles.css, app.js, etc.) with complete production code. The project scaffold is ready — now write the actual files.",
             } as any);
           }
 

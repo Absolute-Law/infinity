@@ -904,7 +904,15 @@ export default function BuilderPage() {
                     </span>
                     <span className="flex items-center gap-1">
                       <FileCode className="w-3 h-3" />
-                      {buildToolCalls.filter(tc => tc.tool === "write_file").length} {t("builder.filesWritten", "files written")}
+                      {(() => {
+                        const writeCount = buildToolCalls.filter(tc => tc.tool === "write_file" || tc.tool === "edit_file").length;
+                        const countFiles = (nodes: FileNode[] | undefined): number => {
+                          if (!nodes) return 0;
+                          return nodes.reduce((acc, n) => acc + (n.type === "file" ? 1 : countFiles(n.children)), 0);
+                        };
+                        const totalFiles = countFiles(projectFiles);
+                        return totalFiles > writeCount ? totalFiles : writeCount;
+                      })()} {t("builder.filesWritten", "files")}
                     </span>
                   </div>
                 </CardContent>
@@ -1028,7 +1036,7 @@ export default function BuilderPage() {
                     src={`/api/projects/${generatedProject}/preview`}
                     className="w-full bg-white"
                     style={{ height: "400px" }}
-                    sandbox="allow-scripts"
+                    sandbox="allow-scripts allow-same-origin"
                     title={`${generatedProject} preview`}
                     data-testid="iframe-live-preview"
                   />
