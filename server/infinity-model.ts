@@ -64,8 +64,7 @@ interface ModelDef {
 }
 
 const MODEL_REGISTRY: ModelDef[] = [
-  { id: "meta-llama/llama-3.3-70b-versatile", role: "general", provider: "Groq", contextWindow: 128000, speed: "medium" },
-  { id: "moonshotai/kimi-k2-instruct", role: "reasoning", provider: "Groq", contextWindow: 131072, speed: "medium" },
+  { id: "moonshotai/kimi-k2-instruct", role: "general", provider: "Groq", contextWindow: 131072, speed: "medium" },
   { id: "moonshotai/kimi-k2-instruct-0905", role: "reasoning", provider: "Groq", contextWindow: 262144, speed: "medium" },
   { id: "meta-llama/llama-4-scout-17b-16e-instruct", role: "vision", provider: "Groq", contextWindow: 131072, speed: "medium" },
   { id: "meta-llama/llama-4-maverick-17b-128e-instruct", role: "vision", provider: "Groq", contextWindow: 131072, speed: "medium" },
@@ -184,17 +183,17 @@ class InfinityRouter {
       case "reasoning":
         return "moonshotai/kimi-k2-instruct";
       case "coding":
-        return "meta-llama/llama-3.3-70b-versatile";
+        return "moonshotai/kimi-k2-instruct";
       case "creative":
-        return "meta-llama/llama-3.3-70b-versatile";
+        return "moonshotai/kimi-k2-instruct";
       case "data":
-        return "meta-llama/llama-3.3-70b-versatile";
+        return "moonshotai/kimi-k2-instruct";
       case "research":
         return "moonshotai/kimi-k2-instruct";
       default: {
         const wordCount = input.split(/\s+/).length;
         if (wordCount < 20) return "llama-3.1-8b-instant";
-        return "meta-llama/llama-3.3-70b-versatile";
+        return "moonshotai/kimi-k2-instruct";
       }
     }
   }
@@ -382,7 +381,7 @@ class InfinityPipeline {
 
     const groqModels = [
       preferredModel,
-      "meta-llama/llama-3.3-70b-versatile",
+      "moonshotai/kimi-k2-instruct",
       "moonshotai/kimi-k2-instruct",
       "moonshotai/kimi-k2-instruct-0905",
       "meta-llama/llama-4-scout-17b-16e-instruct",
@@ -587,7 +586,7 @@ Current response: ${originalResponse.substring(0, 3000)}
 Provide the improved response directly without preamble:`;
 
     const resp = await this.groq.chat.completions.create({
-      model: "meta-llama/llama-3.3-70b-versatile",
+      model: "moonshotai/kimi-k2-instruct",
       messages: [
         { role: "system", content: language === "ar" ? "أنت مساعد يحسّن الإجابات لتكون أكثر دقة واكتمالاً." : "You are a response improvement assistant. Make responses more accurate and complete." },
         { role: "user", content: refinementPrompt },
@@ -598,7 +597,7 @@ Provide the improved response directly without preamble:`;
 
     return {
       content: resp.choices?.[0]?.message?.content || originalResponse,
-      model: "meta-llama/llama-3.3-70b-versatile",
+      model: "moonshotai/kimi-k2-instruct",
       tokensUsed: resp.usage?.total_tokens || 0,
     };
   }
@@ -672,13 +671,13 @@ class InfinityEnsemble {
   private pickModelsForDomain(domain: DomainType): string[] {
     switch (domain) {
       case "coding":
-        return ["meta-llama/llama-3.3-70b-versatile", "moonshotai/kimi-k2-instruct"];
+        return ["moonshotai/kimi-k2-instruct", "moonshotai/kimi-k2-instruct"];
       case "reasoning":
-        return ["moonshotai/kimi-k2-instruct", "meta-llama/llama-3.3-70b-versatile"];
+        return ["moonshotai/kimi-k2-instruct", "moonshotai/kimi-k2-instruct"];
       case "data":
-        return ["meta-llama/llama-3.3-70b-versatile", "moonshotai/kimi-k2-instruct"];
+        return ["moonshotai/kimi-k2-instruct", "moonshotai/kimi-k2-instruct"];
       default:
-        return ["meta-llama/llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+        return ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"];
     }
   }
 
@@ -786,7 +785,7 @@ export class InfinityModel {
 
     const fallbackModels = [
       selectedModel,
-      "meta-llama/llama-3.3-70b-versatile",
+      "moonshotai/kimi-k2-instruct",
       "llama-3.1-8b-instant",
     ].filter((m, i, arr) => arr.indexOf(m) === i);
 

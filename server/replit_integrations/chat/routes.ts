@@ -94,7 +94,6 @@ const googleAIClient = process.env.GOOGLE_AI_API_KEY ? new OpenAI({
 }) : null;
 
 const GROQ_MODELS = [
-  "meta-llama/llama-3.3-70b-versatile",
   "moonshotai/kimi-k2-instruct",
   "moonshotai/kimi-k2-instruct-0905",
   "meta-llama/llama-4-scout-17b-16e-instruct",
@@ -258,8 +257,7 @@ async function smartCallWithRetry(
 }
 
 const AVAILABLE_MODELS = [
-  { id: "meta-llama/llama-3.3-70b-versatile", name: "Llama 3.3 70B", provider: "Meta", vision: false, tools: true, description: "نموذج Meta الرئيسي — متعدد اللغات وقوي للوكلاء والبرمجة | 128K سياق" },
-  { id: "moonshotai/kimi-k2-instruct", name: "Kimi K2", provider: "Moonshot", vision: false, tools: true, description: "نموذج تفكير عميق — سلسلة استدلال متقدمة | 131K سياق" },
+  { id: "moonshotai/kimi-k2-instruct", name: "Kimi K2", provider: "Moonshot", vision: false, tools: true, description: "النموذج الرئيسي — تفكير عميق وسلسلة استدلال متقدمة | 131K سياق" },
   { id: "meta-llama/llama-4-scout-17b-16e-instruct", name: "Llama 4 Scout 17B", provider: "Meta", vision: true, tools: true, description: "نموذج رؤية متعدد الوسائط — صور ونصوص وأدوات" },
   { id: "meta-llama/llama-4-maverick-17b-128e-instruct", name: "Llama 4 Maverick 17B", provider: "Meta", vision: true, tools: true, description: "نموذج رؤية متقدم — متعدد الوسائط مع أدوات" },
   { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B", provider: "OpenAI", vision: false, tools: true, description: "نموذج ضخم مفتوح المصدر — 120B معامل | أداء عالي" },
@@ -452,10 +450,10 @@ function autoSelectModel(content: string, hasImage: boolean): string {
   const multilingualScore = multilingualKeywords.filter(k => lowerContent.includes(k)).length;
 
   if (codeScore >= 2) {
-    return "meta-llama/llama-3.3-70b-versatile";
+    return "moonshotai/kimi-k2-instruct";
   }
   if (agentScore >= 1) {
-    return "meta-llama/llama-3.3-70b-versatile";
+    return "moonshotai/kimi-k2-instruct";
   }
   if (multilingualScore >= 1) {
     return "llama-3.1-8b-instant";
@@ -465,10 +463,10 @@ function autoSelectModel(content: string, hasImage: boolean): string {
   }
 
   if (content.includes("```") || /\.(ts|js|py|go|rs|java|cpp|c|rb|php|sh|bash|sql|html|css)/.test(lowerContent)) {
-    return "meta-llama/llama-3.3-70b-versatile";
+    return "moonshotai/kimi-k2-instruct";
   }
 
-  return "meta-llama/llama-3.3-70b-versatile";
+  return "moonshotai/kimi-k2-instruct";
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -512,7 +510,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "المهندس الرئيسي",
     role: "Core entity — orchestrates all agents, has full tool access, oversees every operation",
     roleAr: "الكيان الأساسي — ينسّق جميع الوكلاء، يملك صلاحية كاملة لكل الأدوات، يشرف على كل العمليات",
-    primaryModel: "meta-llama/llama-3.3-70b-versatile",
+    primaryModel: "moonshotai/kimi-k2-instruct",
     fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["orchestrate", "supervise", "delegate", "verify", "approve", "manage", "coordinate", "oversee", "direct", "govern"],
     toolSubset: ALL_TOOLS,
@@ -525,7 +523,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "وكيل البرمجة",
     role: "Writes, edits, and debugs code in all languages",
     roleAr: "كتابة وتعديل وتصحيح الأكواد بجميع اللغات",
-    primaryModel: "meta-llama/llama-3.3-70b-versatile",
+    primaryModel: "moonshotai/kimi-k2-instruct",
     fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["code", "debug", "build", "write_file", "edit_file", "refactor", "test", "implement", "fix", "program"],
     toolSubset: ["write_file", "read_file", "edit_file", "execute_shell", "install_packages", "run_javascript", "run_python", "search_files", "find_files", "analyze_code", "list_directory", "file_info"],
@@ -538,7 +536,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     role: "Designs systems, plans projects, analyzes architecture",
     roleAr: "تصميم الأنظمة وتخطيط المشاريع وتحليل البنية المعمارية",
     primaryModel: "moonshotai/kimi-k2-instruct",
-    fallbackModels: ["meta-llama/llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+    fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["architecture", "plan", "structure", "organize", "workflow", "system", "blueprint"],
     icon: "building",
   },
@@ -548,7 +546,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "مصمم الواجهات",
     role: "Professional UI/UX design — layouts, color schemes, typography, responsive design, accessibility, modern design systems",
     roleAr: "تصميم واجهات احترافي — التخطيطات، أنظمة الألوان، الخطوط، التصميم المتجاوب، إمكانية الوصول، أنظمة التصميم الحديثة",
-    primaryModel: "meta-llama/llama-3.3-70b-versatile",
+    primaryModel: "moonshotai/kimi-k2-instruct",
     fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["ui", "ux", "design", "layout", "color", "theme", "responsive", "css", "tailwind", "component", "واجهة", "تصميم", "ألوان", "تخطيط", "مظهر", "style", "font", "animation", "accessibility"],
     toolSubset: ["write_file", "read_file", "edit_file", "search_files", "find_files", "web_search", "web_fetch", "analyze_code", "list_directory"],
@@ -560,7 +558,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "مصمم تطبيقات الجوال",
     role: "Mobile app design specialist — iOS/Android/PWA, native patterns, mobile UX, touch interactions, responsive mobile layouts, app store optimization",
     roleAr: "متخصص تصميم تطبيقات الجوال — iOS/Android/PWA، أنماط التطبيقات الأصلية، تجربة المستخدم على الجوال، تفاعلات اللمس، التخطيطات المتجاوبة",
-    primaryModel: "meta-llama/llama-3.3-70b-versatile",
+    primaryModel: "moonshotai/kimi-k2-instruct",
     fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["mobile", "app", "ios", "android", "pwa", "تطبيق", "جوال", "موبايل", "هاتف", "touch", "gesture", "native", "flutter", "react-native", "swift", "kotlin"],
     toolSubset: ["write_file", "read_file", "edit_file", "execute_shell", "install_packages", "search_files", "find_files", "web_search", "create_project", "analyze_code", "list_directory"],
@@ -573,7 +571,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     role: "Deep analysis, problem solving, math, logic",
     roleAr: "التحليل العميق وحل المشكلات والمنطق والرياضيات",
     primaryModel: "moonshotai/kimi-k2-instruct",
-    fallbackModels: ["meta-llama/llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+    fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["analyze", "reason", "solve", "math", "logic", "explain", "review", "audit", "evaluate", "compare"],
     icon: "brain",
   },
@@ -583,7 +581,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "وكيل الإبداع",
     role: "Creative writing, content generation, branding",
     roleAr: "الكتابة الإبداعية وإنتاج المحتوى والعلامات التجارية",
-    primaryModel: "meta-llama/llama-3.3-70b-versatile",
+    primaryModel: "moonshotai/kimi-k2-instruct",
     fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["creative", "write", "content", "story", "name", "brand", "marketing", "slogan", "copy"],
     icon: "sparkles",
@@ -594,7 +592,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "وكيل البيانات",
     role: "Database operations, SQL, data analysis, APIs",
     roleAr: "عمليات قواعد البيانات وSQL وتحليل البيانات والـAPIs",
-    primaryModel: "meta-llama/llama-3.3-70b-versatile",
+    primaryModel: "moonshotai/kimi-k2-instruct",
     fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["database", "sql", "data", "query", "api", "fetch", "http", "json", "csv", "excel"],
     toolSubset: ["run_sql", "web_fetch", "http_request", "read_file", "write_file", "execute_shell", "analyze_code"],
@@ -607,7 +605,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     role: "Web search, Wikipedia, translation, weather, knowledge gathering",
     roleAr: "البحث في الويب والويكيبيديا والترجمة والطقس وجمع المعرفة",
     primaryModel: "llama-3.1-8b-instant",
-    fallbackModels: ["meta-llama/llama-3.3-70b-versatile", "moonshotai/kimi-k2-instruct"],
+    fallbackModels: ["moonshotai/kimi-k2-instruct", "moonshotai/kimi-k2-instruct"],
     specialties: ["search", "translate", "wikipedia", "weather", "knowledge", "research", "learn", "info"],
     toolSubset: ["web_search", "web_fetch", "wikipedia_search", "translate_text", "get_weather", "http_request", "download_file"],
     icon: "search",
@@ -710,7 +708,7 @@ async function decomposeTask(
   
   try {
     const response = await aiClient.chat.completions.create({
-      model: "meta-llama/llama-3.3-70b-versatile",
+      model: "moonshotai/kimi-k2-instruct",
       messages: [
         {
           role: "system",
@@ -1361,7 +1359,7 @@ export function registerChatRoutes(app: Express): void {
 
             try {
               const summaryResponse = await groqClient.chat.completions.create({
-                model: "meta-llama/llama-3.3-70b-versatile",
+                model: "moonshotai/kimi-k2-instruct",
                 messages: [
                   { role: "system", content: "Summarize this conversation concisely in 2-3 sentences. Capture key topics, decisions, and actions taken. Respond in the same language as the conversation." },
                   { role: "user", content: summaryText.slice(0, 4000) },
@@ -1497,7 +1495,6 @@ export function registerChatRoutes(app: Express): void {
         const chiefRetryResult = await smartCallWithRetry(chatMessages, {
           groqModels: [
             model,
-            "meta-llama/llama-3.3-70b-versatile",
             "moonshotai/kimi-k2-instruct",
             "meta-llama/llama-4-scout-17b-16e-instruct",
             "openai/gpt-oss-120b",
@@ -1894,7 +1891,7 @@ MANDATORY STEPS:
 ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص في الكود باللغة العربية." : "Start immediately with create_project, then write_file for each file."}`;
       }
 
-      const model = phase === "plan" ? "meta-llama/llama-3.3-70b-versatile" : "meta-llama/llama-3.3-70b-versatile";
+      const model = phase === "plan" ? "moonshotai/kimi-k2-instruct" : "moonshotai/kimi-k2-instruct";
 
       const chatMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
         { role: "system", content: systemPrompt },
@@ -1909,7 +1906,6 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
         toolRound++;
 
         const builderModels = [
-          "meta-llama/llama-3.3-70b-versatile",
           "moonshotai/kimi-k2-instruct",
           "meta-llama/llama-4-scout-17b-16e-instruct",
           "openai/gpt-oss-120b",
