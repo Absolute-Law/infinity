@@ -118,7 +118,7 @@ interface ToolResultEvent {
 }
 
 interface StreamEvent {
-  type: "token" | "tool_call" | "tool_result" | "done" | "error";
+  type: "token" | "tool_call" | "tool_result" | "done" | "error" | "orchestration";
   content?: string;
   tool?: string;
   args?: Record<string, any>;
@@ -126,6 +126,19 @@ interface StreamEvent {
   id?: string;
   error?: string;
   toolCalls?: number;
+  event?: string;
+  orchestration?: any;
+}
+
+interface OrchestrationInfo {
+  strategy: string;
+  totalSubtasks: number;
+  completedSubtasks: number;
+  currentAgent: string;
+  currentAgentAr: string;
+  currentModel: string;
+  subtasks: { id: number; description: string; agent: string; agentName: string; agentNameAr: string; model: string }[];
+  agentsUsed: { id: string; name?: string; nameAr?: string }[];
 }
 
 const TOOL_ICONS: Record<string, any> = {
@@ -391,6 +404,7 @@ export default function AgentPage() {
   const [currentRound, setCurrentRound] = useState(0);
   const [maxRounds, setMaxRounds] = useState(15);
   const [completedSteps, setCompletedSteps] = useState(0);
+  const [orchestration, setOrchestration] = useState<OrchestrationInfo | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [entityStarted, setEntityStarted] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
@@ -564,6 +578,7 @@ export default function AgentPage() {
     setCurrentRound(0);
     setMaxRounds(15);
     setCompletedSteps(0);
+    setOrchestration(null);
     setAgentStatus(t("agent.thinking", "Thinking..."));
 
     try {
@@ -598,6 +613,38 @@ export default function AgentPage() {
               try {
                 const event: StreamEvent = JSON.parse(line.slice(6));
 
+                if (event.type === "orchestration") {
+                  const e = event as any;
+                  if (e.event === "plan") {
+                    setOrchestration({
+                      strategy: e.strategy,
+                      totalSubtasks: e.totalSubtasks,
+                      completedSubtasks: 0,
+                      currentAgent: e.subtasks?.[0]?.agentName || "",
+                      currentAgentAr: e.subtasks?.[0]?.agentNameAr || "",
+                      currentModel: e.subtasks?.[0]?.model || "",
+                      subtasks: e.subtasks || [],
+                      agentsUsed: e.agents || [],
+                    });
+                    setAgentStatus(t("agent.orchestrating", "Chief Engineer planning..."));
+                  }
+                  if (e.event === "subtask_start") {
+                    setOrchestration(prev => prev ? {
+                      ...prev,
+                      currentAgent: e.agentName,
+                      currentAgentAr: e.agentNameAr,
+                      currentModel: e.model,
+                    } : null);
+                    setAgentStatus(`${e.agentNameAr || e.agentName} → ${e.subtaskDesc}`);
+                  }
+                  if (e.event === "subtask_done") {
+                    setOrchestration(prev => prev ? {
+                      ...prev,
+                      completedSubtasks: prev.completedSubtasks + 1,
+                    } : null);
+                  }
+                }
+
                 if (event.type === "token" && event.content) {
                   accumulated += event.content;
                   setStreamingContent(accumulated);
@@ -619,6 +666,14 @@ export default function AgentPage() {
 
                 if (event.type === "done") {
                   setAgentStatus("");
+                  const orch = (event as any).orchestration;
+                  if (orch?.orchestrated) {
+                    setOrchestration(prev => prev ? {
+                      ...prev,
+                      completedSubtasks: orch.subtasksCompleted,
+                      agentsUsed: orch.agentsUsed || [],
+                    } : null);
+                  }
                   notify(t("agent.taskComplete", "ICE completed your task"), {
                     body: accumulated.slice(0, 120) + (accumulated.length > 120 ? "..." : ""),
                     tag: "ice-done",
@@ -838,6 +893,37 @@ export default function AgentPage() {
             )}
           </div>
         </div>
+
+        {isStreaming && orchestration && (
+          <div className="mt-2 p-2 rounded-md bg-primary/5 border border-primary/20 space-y-1.5" data-testid="container-orchestration">
+            <div className="flex items-center gap-2 text-[11px]">
+              <Sparkles className="w-3.5 h-3.5 text-primary" />
+              <span className="font-medium text-primary">{t("agent.chiefEngineer", "Chief Engineer")}</span>
+              <span className="text-muted-foreground">— {orchestration.strategy}</span>
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {orchestration.subtasks.map((st, idx) => {
+                const isDone = idx < orchestration.completedSubtasks;
+                const isCurrent = idx === orchestration.completedSubtasks && isStreaming;
+                return (
+                  <Badge
+                    key={st.id}
+                    variant={isDone ? "default" : isCurrent ? "secondary" : "outline"}
+                    className={`text-[9px] ${isCurrent ? "animate-pulse" : ""}`}
+                  >
+                    {isDone ? <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" /> : isCurrent ? <Loader2 className="w-2.5 h-2.5 mr-0.5 animate-spin" /> : null}
+                    {st.agentNameAr || st.agentName}
+                  </Badge>
+                );
+              })}
+            </div>
+            {orchestration.currentAgent && (
+              <div className="text-[10px] text-muted-foreground">
+                {orchestration.currentAgentAr || orchestration.currentAgent} • {orchestration.currentModel.split("/").pop()?.replace(":free", "")}
+              </div>
+            )}
+          </div>
+        )}
 
         {isStreaming && agentStatus && (
           <div className="flex items-center gap-1.5 mt-2 text-[11px]">

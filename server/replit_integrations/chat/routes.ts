@@ -314,6 +314,253 @@ function autoSelectModel(content: string, hasImage: boolean): string {
   return "meta-llama/llama-3.3-70b-instruct:free";
 }
 
+// ═══════════════════════════════════════════════════════════════
+// CHIEF ENGINEER ORCHESTRATOR — Multi-Agent System
+// ═══════════════════════════════════════════════════════════════
+
+interface AgentProfile {
+  id: string;
+  name: string;
+  nameAr: string;
+  role: string;
+  primaryModel: string;
+  fallbackModels: string[];
+  specialties: string[];
+  toolSubset?: string[];
+}
+
+const AGENT_REGISTRY: AgentProfile[] = [
+  {
+    id: "coder",
+    name: "Coder Agent",
+    nameAr: "وكيل البرمجة",
+    role: "Writes, edits, and debugs code in all languages",
+    primaryModel: "qwen/qwen3-coder:free",
+    fallbackModels: ["mistralai/mistral-small-3.1-24b-instruct:free", "meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"],
+    specialties: ["code", "debug", "build", "write_file", "edit_file", "refactor", "test"],
+    toolSubset: ["write_file", "read_file", "edit_file", "execute_shell", "install_packages", "run_javascript", "run_python", "search_files", "find_files", "analyze_code"],
+  },
+  {
+    id: "architect",
+    name: "Architect Agent",
+    nameAr: "وكيل المعمارية",
+    role: "Designs systems, plans projects, analyzes architecture",
+    primaryModel: "nvidia/nemotron-3-nano-30b-a3b:free",
+    fallbackModels: ["nousresearch/hermes-3-llama-3.1-405b:free", "meta-llama/llama-3.3-70b-instruct:free", "deepseek/deepseek-r1-0528:free"],
+    specialties: ["design", "architecture", "plan", "structure", "organize", "workflow"],
+  },
+  {
+    id: "reasoner",
+    name: "Reasoning Agent",
+    nameAr: "وكيل التحليل",
+    role: "Deep analysis, problem solving, math, logic",
+    primaryModel: "deepseek/deepseek-r1-0528:free",
+    fallbackModels: ["nvidia/nemotron-nano-9b-v2:free", "openai/gpt-oss-120b:free", "stepfun/step-3.5-flash:free"],
+    specialties: ["analyze", "reason", "solve", "math", "logic", "explain", "review", "audit"],
+  },
+  {
+    id: "creative",
+    name: "Creative Agent",
+    nameAr: "وكيل الإبداع",
+    role: "Creative writing, content generation, UI/UX design ideas",
+    primaryModel: "nousresearch/hermes-3-llama-3.1-405b:free",
+    fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free", "arcee-ai/trinity-mini:free"],
+    specialties: ["creative", "write", "content", "story", "design", "UI", "UX", "name", "brand"],
+  },
+  {
+    id: "data",
+    name: "Data Agent",
+    nameAr: "وكيل البيانات",
+    role: "Database operations, SQL, data analysis, APIs",
+    primaryModel: "qwen/qwen3-coder:free",
+    fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "mistralai/mistral-small-3.1-24b-instruct:free"],
+    specialties: ["database", "sql", "data", "query", "api", "fetch", "http"],
+    toolSubset: ["run_sql", "web_fetch", "http_request", "read_file", "write_file", "execute_shell"],
+  },
+  {
+    id: "researcher",
+    name: "Research Agent",
+    nameAr: "وكيل البحث",
+    role: "Web search, Wikipedia, translation, weather, knowledge gathering",
+    primaryModel: "google/gemma-3-27b-it:free",
+    fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "qwen/qwen3-4b:free"],
+    specialties: ["search", "translate", "wikipedia", "weather", "knowledge", "research", "learn"],
+    toolSubset: ["web_search", "web_fetch", "wikipedia_search", "translate_text", "get_weather", "http_request", "download_file"],
+  },
+];
+
+interface OrchestrationPlan {
+  isComplex: boolean;
+  subtasks: SubTask[];
+  strategy: string;
+}
+
+interface SubTask {
+  id: number;
+  description: string;
+  agentId: string;
+  model: string;
+  tools: string[];
+  dependsOn: number[];
+  status: "pending" | "running" | "done" | "failed";
+  result?: string;
+}
+
+interface OrchestrationStatus {
+  phase: string;
+  activeAgent: string;
+  activeAgentAr: string;
+  activeModel: string;
+  subtaskIndex: number;
+  totalSubtasks: number;
+  completedSubtasks: number;
+}
+
+function classifyComplexity(content: string): boolean {
+  const lower = content.toLowerCase();
+  const complexPatterns = [
+    /build.*and.*deploy/i, /create.*full/i, /اكتب.*و.*صمم/i,
+    /أنشئ.*كامل/i, /multiple.*step/i, /عدة.*خطوات/i,
+    /project.*with/i, /مشروع.*يحتوي/i, /analyze.*and.*fix/i,
+    /حلل.*وأصلح/i, /search.*and.*build/i, /ابحث.*وابني/i,
+    /تطبيق.*جوال/i, /mobile.*app/i, /full.?stack/i,
+    /website.*with.*database/i, /موقع.*مع.*قاعدة/i,
+    /game.*with.*levels/i, /لعبة.*مع.*مستويات/i,
+  ];
+  const toolMentions = ["write_file", "read_file", "execute_shell", "run_sql", "create_project",
+    "web_search", "translate", "analyze", "install", "package",
+    "اكتب ملف", "نفذ", "حلل", "ابحث", "ترجم"];
+  
+  const patternMatch = complexPatterns.some(p => p.test(content));
+  const multiToolCount = toolMentions.filter(t => lower.includes(t)).length;
+  const wordCount = content.split(/\s+/).length;
+  
+  return patternMatch || multiToolCount >= 2 || wordCount > 60;
+}
+
+function selectAgentForTask(taskDesc: string): AgentProfile {
+  const lower = taskDesc.toLowerCase();
+  const scores: Record<string, number> = {};
+  
+  for (const agent of AGENT_REGISTRY) {
+    scores[agent.id] = 0;
+    for (const s of agent.specialties) {
+      if (lower.includes(s)) scores[agent.id] += 2;
+    }
+  }
+  
+  const codeSignals = ["code", "كود", "write_file", "edit_file", "script", "function", "class", "implement",
+    "css", "html", "javascript", "python", "typescript", "react", "اكتب", "برمج", "ملف"];
+  const reasonSignals = ["analyze", "explain", "why", "how", "حلل", "اشرح", "لماذا", "كيف", "review", "audit", "math"];
+  const dataSignals = ["sql", "database", "query", "api", "fetch", "قاعدة بيانات", "استعلام"];
+  const researchSignals = ["search", "translate", "wikipedia", "weather", "ابحث", "ترجم", "طقس"];
+  const creativeSignals = ["design", "ui", "ux", "content", "story", "صمم", "واجهة", "محتوى", "اسم"];
+  const archSignals = ["plan", "architect", "structure", "organize", "خطط", "هيكل", "نظم"];
+  
+  codeSignals.forEach(s => { if (lower.includes(s)) scores["coder"] = (scores["coder"] || 0) + 3; });
+  reasonSignals.forEach(s => { if (lower.includes(s)) scores["reasoner"] = (scores["reasoner"] || 0) + 3; });
+  dataSignals.forEach(s => { if (lower.includes(s)) scores["data"] = (scores["data"] || 0) + 3; });
+  researchSignals.forEach(s => { if (lower.includes(s)) scores["researcher"] = (scores["researcher"] || 0) + 3; });
+  creativeSignals.forEach(s => { if (lower.includes(s)) scores["creative"] = (scores["creative"] || 0) + 3; });
+  archSignals.forEach(s => { if (lower.includes(s)) scores["architect"] = (scores["architect"] || 0) + 3; });
+  
+  const bestId = Object.entries(scores).sort((a, b) => b[1] - a[1])[0]?.[0] || "coder";
+  return AGENT_REGISTRY.find(a => a.id === bestId) || AGENT_REGISTRY[0];
+}
+
+async function decomposeTask(
+  content: string,
+  openrouterClient: OpenAI,
+  isArabic: boolean
+): Promise<OrchestrationPlan> {
+  const agentList = AGENT_REGISTRY.map(a => `- ${a.id}: ${a.role} (model: ${a.primaryModel})`).join("\n");
+  
+  try {
+    const response = await openrouterClient.chat.completions.create({
+      model: "meta-llama/llama-3.3-70b-instruct:free",
+      messages: [
+        {
+          role: "system",
+          content: `You are a task decomposition engine. Given a user request, break it into 2-5 sequential subtasks.
+          
+Available agents:
+${agentList}
+
+Respond ONLY with valid JSON (no markdown, no explanation):
+{
+  "strategy": "brief description of approach",
+  "subtasks": [
+    { "id": 1, "description": "what to do", "agentId": "coder", "dependsOn": [] },
+    { "id": 2, "description": "what to do", "agentId": "reasoner", "dependsOn": [1] }
+  ]
+}
+
+Rules:
+- Each subtask must specify an agentId from the available agents
+- dependsOn lists subtask IDs that must complete first (use [] for independent tasks)
+- Keep subtasks focused and actionable
+- ${isArabic ? "Write descriptions in Arabic" : "Write descriptions in English"}`
+        },
+        { role: "user", content }
+      ],
+      max_tokens: 1024,
+      temperature: 0.3,
+    });
+    
+    const raw = response.choices[0]?.message?.content || "";
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const plan = JSON.parse(jsonMatch[0]);
+      return {
+        isComplex: true,
+        strategy: plan.strategy || "Multi-agent execution",
+        subtasks: (plan.subtasks || []).map((st: any) => ({
+          id: st.id,
+          description: st.description,
+          agentId: st.agentId || "coder",
+          model: (AGENT_REGISTRY.find(a => a.id === st.agentId) || AGENT_REGISTRY[0]).primaryModel,
+          tools: (AGENT_REGISTRY.find(a => a.id === st.agentId) || AGENT_REGISTRY[0]).toolSubset || [],
+          dependsOn: st.dependsOn || [],
+          status: "pending" as const,
+        })),
+      };
+    }
+  } catch (err) {
+    console.warn("Task decomposition failed, using single-agent mode:", err);
+  }
+  
+  const agent = selectAgentForTask(content);
+  return {
+    isComplex: false,
+    strategy: "Single-agent execution",
+    subtasks: [{
+      id: 1,
+      description: content,
+      agentId: agent.id,
+      model: agent.primaryModel,
+      tools: agent.toolSubset || [],
+      dependsOn: [],
+      status: "pending",
+    }],
+  };
+}
+
+function getOrchestrationStatus(plan: OrchestrationPlan, currentIdx: number): OrchestrationStatus {
+  const subtask = plan.subtasks[currentIdx] || plan.subtasks[0];
+  const agent = AGENT_REGISTRY.find(a => a.id === subtask.agentId) || AGENT_REGISTRY[0];
+  return {
+    phase: plan.isComplex ? "orchestrated" : "direct",
+    activeAgent: agent.name,
+    activeAgentAr: agent.nameAr,
+    activeModel: subtask.model,
+    subtaskIndex: currentIdx,
+    totalSubtasks: plan.subtasks.length,
+    completedSubtasks: plan.subtasks.filter(s => s.status === "done").length,
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+
 const PROJECTS_BASE = path.join(process.cwd(), "projects");
 
 function getUserProjectsDir(userId: string): string {
@@ -336,6 +583,20 @@ function sanitizeProjectName(name: string): string | null {
 export function registerChatRoutes(app: Express): void {
   app.get("/api/agent/models", (_req: Request, res: Response) => {
     res.json(AVAILABLE_MODELS);
+  });
+
+  app.get("/api/agent/registry", isAuthenticated, (_req: Request, res: Response) => {
+    res.json({
+      agents: AGENT_REGISTRY.map(a => ({
+        id: a.id,
+        name: a.name,
+        nameAr: a.nameAr,
+        role: a.role,
+        primaryModel: a.primaryModel,
+        specialties: a.specialties,
+      })),
+      totalAgents: AGENT_REGISTRY.length,
+    });
   });
 
   app.get("/api/projects", isAuthenticated, async (req: Request, res: Response) => {
@@ -730,6 +991,10 @@ export function registerChatRoutes(app: Express): void {
       }
 
       const isAutoMode = !requestedModel || requestedModel === "auto";
+      
+      const isComplex = isAutoMode && classifyComplexity(content);
+      let orchestrationPlan: OrchestrationPlan | null = null;
+      
       let model = isAutoMode ? autoSelectModel(content, !!imageData) : requestedModel;
 
       await chatStorage.createMessage(conversationId, "user", content, "text");
@@ -903,13 +1168,72 @@ export function registerChatRoutes(app: Express): void {
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
+      if (isComplex && isAutoMode) {
+        const hasArabicContent = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(content);
+        orchestrationPlan = await decomposeTask(content, openrouter, hasArabicContent);
+        
+        if (orchestrationPlan.isComplex && orchestrationPlan.subtasks.length > 1) {
+          const selectedAgent = AGENT_REGISTRY.find(a => a.id === orchestrationPlan!.subtasks[0].agentId) || AGENT_REGISTRY[0];
+          model = selectedAgent.primaryModel;
+          
+          res.write(`data: ${JSON.stringify({
+            type: "orchestration",
+            event: "plan",
+            strategy: orchestrationPlan.strategy,
+            totalSubtasks: orchestrationPlan.subtasks.length,
+            subtasks: orchestrationPlan.subtasks.map(s => ({
+              id: s.id,
+              description: s.description,
+              agent: s.agentId,
+              agentName: AGENT_REGISTRY.find(a => a.id === s.agentId)?.name || s.agentId,
+              agentNameAr: AGENT_REGISTRY.find(a => a.id === s.agentId)?.nameAr || s.agentId,
+              model: s.model,
+            })),
+            agents: AGENT_REGISTRY.map(a => ({ id: a.id, name: a.name, nameAr: a.nameAr })),
+          })}\n\n`);
+          
+          const subtaskInstructions = orchestrationPlan.subtasks
+            .map(s => `${s.id}. [${s.agentId.toUpperCase()}] ${s.description}`)
+            .join("\n");
+          
+          chatMessages.push({
+            role: "user",
+            content: `${content}\n\n[CHIEF ENGINEER ORCHESTRATION PLAN]\nExecute these subtasks in order:\n${subtaskInstructions}\n\nYou are currently assigned as the lead agent. Execute all subtasks using available tools. For each subtask, announce which agent role you are performing.`,
+          } as any);
+          
+          chatMessages.pop();
+        }
+      }
+
       let fullResponse = "";
       const allToolCalls: any[] = [];
       const allToolResults: any[] = [];
       let toolRound = 0;
+      let currentSubtaskIdx = 0;
 
       while (toolRound < MAX_TOOL_ROUNDS) {
         toolRound++;
+        
+        if (orchestrationPlan?.isComplex && orchestrationPlan.subtasks.length > 1) {
+          const subtask = orchestrationPlan.subtasks[currentSubtaskIdx];
+          if (subtask && subtask.status === "pending") {
+            subtask.status = "running";
+            const agentProfile = AGENT_REGISTRY.find(a => a.id === subtask.agentId) || AGENT_REGISTRY[0];
+            model = agentProfile.primaryModel;
+            
+            res.write(`data: ${JSON.stringify({
+              type: "orchestration",
+              event: "subtask_start",
+              subtaskId: subtask.id,
+              subtaskDesc: subtask.description,
+              agent: agentProfile.id,
+              agentName: agentProfile.name,
+              agentNameAr: agentProfile.nameAr,
+              model: model,
+              progress: `${currentSubtaskIdx + 1}/${orchestrationPlan.subtasks.length}`,
+            })}\n\n`);
+          }
+        }
 
         const requestParams: any = {
           model,
@@ -1041,6 +1365,26 @@ export function registerChatRoutes(app: Express): void {
             } as any);
           }
 
+          if (orchestrationPlan?.isComplex && orchestrationPlan.subtasks.length > 1) {
+            const currentSub = orchestrationPlan.subtasks[currentSubtaskIdx];
+            if (currentSub) {
+              currentSub.status = "done";
+              res.write(`data: ${JSON.stringify({
+                type: "orchestration",
+                event: "subtask_done",
+                subtaskId: currentSub.id,
+                agent: currentSub.agentId,
+              })}\n\n`);
+              
+              currentSubtaskIdx++;
+              if (currentSubtaskIdx < orchestrationPlan.subtasks.length) {
+                const nextSub = orchestrationPlan.subtasks[currentSubtaskIdx];
+                const nextAgent = AGENT_REGISTRY.find(a => a.id === nextSub.agentId) || AGENT_REGISTRY[0];
+                model = nextAgent.primaryModel;
+              }
+            }
+          }
+
           continue;
         }
 
@@ -1057,15 +1401,36 @@ export function registerChatRoutes(app: Express): void {
         allToolResults
       );
 
+      const orchestrationSummary = orchestrationPlan?.isComplex ? {
+        orchestrated: true,
+        strategy: orchestrationPlan.strategy,
+        totalAgents: Array.from(new Set(orchestrationPlan.subtasks.map(s => s.agentId))).length,
+        agentsUsed: Array.from(new Set(orchestrationPlan.subtasks.map(s => s.agentId))).map(id => {
+          const a = AGENT_REGISTRY.find(ag => ag.id === id);
+          return { id, name: a?.name, nameAr: a?.nameAr };
+        }),
+        subtasksCompleted: orchestrationPlan.subtasks.filter(s => s.status === "done").length,
+        totalSubtasks: orchestrationPlan.subtasks.length,
+        modelsUsed: Array.from(new Set(orchestrationPlan.subtasks.map(s => s.model))),
+      } : null;
+
       chatStorage.createActionLog({
         userId: userId || undefined,
         conversationId,
         actionType: "conversation",
-        description: `Response generated (${allToolCalls.length} tools used)`,
+        description: orchestrationSummary 
+          ? `Orchestrated response (${orchestrationSummary.totalAgents} agents, ${allToolCalls.length} tools, ${orchestrationSummary.modelsUsed.length} models)`
+          : `Response generated (${allToolCalls.length} tools used)`,
         status: "completed",
       }).catch(err => console.warn("Action log failed:", err));
 
-      res.write(`data: ${JSON.stringify({ type: "done", toolCalls: allToolCalls.length, model, autoSelected: isAutoMode })}\n\n`);
+      res.write(`data: ${JSON.stringify({ 
+        type: "done", 
+        toolCalls: allToolCalls.length, 
+        model, 
+        autoSelected: isAutoMode,
+        orchestration: orchestrationSummary,
+      })}\n\n`);
       res.end();
     } catch (error: any) {
       console.error("Agent error:", error);
