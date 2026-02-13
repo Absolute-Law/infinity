@@ -49,6 +49,7 @@ export default function HomePage() {
   const [prompt, setPrompt] = useState("");
   const terminalRef = useRef<HTMLDivElement>(null);
   const [visibleLines, setVisibleLines] = useState(0);
+  const [inputFocused, setInputFocused] = useState(false);
 
   const { data: projects, isLoading: projectsLoading } = useQuery<Project[]>({
     queryKey: ["/api/projects"],
@@ -64,7 +65,7 @@ export default function HomePage() {
     { type: "info", text: t("home.terminalModels", "Pipeline: 7 stages | Modes: 4 | Domains: 6") },
     { type: "info", text: "Backends: Groq (8 models) + OpenRouter + Google AI" },
     { type: "info", text: "Self-critique engine: Active | Ensemble: Ready" },
-    { type: "accent", text: "─────────────────────────────────────" },
+    { type: "accent", text: "─────────────────────────────────────────────────────" },
     { type: "success", text: t("home.terminalWelcome", { name: firstName }) },
     { type: "dim", text: t("home.terminalAwaiting", "Ready. Awaiting command...") },
   ];
@@ -109,73 +110,122 @@ export default function HomePage() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto" dir={isRTL ? "rtl" : "ltr"}>
-      <div className="max-w-4xl mx-auto px-4 pt-4 pb-8 flex flex-col gap-4">
+    <div className="flex-1 overflow-y-auto relative" dir={isRTL ? "rtl" : "ltr"}>
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div
+          className="absolute rounded-full blur-[120px] opacity-[0.04] animate-pulse"
+          style={{
+            width: "500px",
+            height: "500px",
+            top: "-100px",
+            left: "-100px",
+            background: "radial-gradient(circle, hsl(199,89%,48%) 0%, transparent 70%)",
+            animationDuration: "8s",
+          }}
+        />
+        <div
+          className="absolute rounded-full blur-[120px] opacity-[0.03] animate-pulse"
+          style={{
+            width: "400px",
+            height: "400px",
+            bottom: "0",
+            right: "-50px",
+            background: "radial-gradient(circle, hsl(199,89%,48%) 0%, transparent 70%)",
+            animationDuration: "12s",
+            animationDelay: "2s",
+          }}
+        />
+        <div
+          className="absolute rounded-full blur-[100px] opacity-[0.025] animate-pulse"
+          style={{
+            width: "350px",
+            height: "350px",
+            top: "40%",
+            left: "50%",
+            transform: "translateX(-50%)",
+            background: "radial-gradient(circle, hsl(140,60%,50%) 0%, transparent 70%)",
+            animationDuration: "10s",
+            animationDelay: "4s",
+          }}
+        />
+      </div>
 
-        <div className="flex items-center gap-3 pt-2">
-          <MiniLogo size={40} data-testid="entity-avatar-home" />
+      <div className="max-w-6xl mx-auto px-6 pt-8 pb-12 flex flex-col gap-6 relative z-10">
+
+        <div className="flex items-center gap-4 pt-4 pb-2">
+          <div className="relative">
+            <div
+              className="absolute inset-0 rounded-full blur-xl opacity-20"
+              style={{ background: "hsl(199,89%,48%)" }}
+            />
+            <MiniLogo size={56} data-testid="entity-avatar-home" />
+          </div>
           <div>
             <h1
-              className="text-sm font-semibold text-foreground"
+              className="text-2xl font-bold text-foreground tracking-tight"
               data-testid="text-greeting"
             >
               {t("home.greeting", { name: firstName })}
             </h1>
-            <div className="flex items-center gap-2 mt-0.5">
-              <div className="flex items-center gap-1">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[10px] text-[hsl(0,0%,40%)]" data-testid="text-entity-status">
+            <div className="flex items-center gap-3 mt-1.5">
+              <div className="flex items-center gap-1.5">
+                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-xs text-[hsl(0,0%,45%)]" data-testid="text-entity-status">
                   {t("home.entityReady")}
                 </span>
               </div>
-              <span className="text-[hsl(0,0%,15%)]">|</span>
-              <div className="flex items-center gap-1">
-                <Server className="w-2.5 h-2.5 text-[hsl(0,0%,30%)]" />
-                <span className="text-[10px] text-[hsl(0,0%,35%)]">3 {t("home.providers", "providers")}</span>
+              <span className="text-[hsl(0,0%,18%)]">|</span>
+              <div className="flex items-center gap-1.5">
+                <Server className="w-3.5 h-3.5 text-[hsl(0,0%,35%)]" />
+                <span className="text-xs text-[hsl(0,0%,40%)]">3 {t("home.providers", "providers")}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-          <div className="lg:col-span-2 flex flex-col gap-3">
-            <div className="rounded-md overflow-hidden border border-[hsl(0,0%,12%)]" data-testid="card-terminal">
-              <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,6%)" }}>
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(0,65%,50%)" }} />
-                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(199,89%,48%)" }} />
-                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(140,60%,45%)" }} />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="lg:col-span-2 flex flex-col gap-5">
+            <div
+              className="rounded-md overflow-hidden border border-[hsl(0,0%,12%)]"
+              style={{ boxShadow: "0 0 30px -5px hsla(199,89%,48%,0.06)" }}
+              data-testid="card-terminal"
+            >
+              <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,6%)" }}>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full" style={{ background: "hsl(0,65%,50%)" }} />
+                    <div className="w-3 h-3 rounded-full" style={{ background: "hsl(45,90%,55%)" }} />
+                    <div className="w-3 h-3 rounded-full" style={{ background: "hsl(140,60%,45%)" }} />
                   </div>
-                  <Terminal className="w-3 h-3 text-[hsl(0,0%,30%)]" />
-                  <span className="text-[10px] font-mono text-[hsl(0,0%,30%)]">infinity@system</span>
+                  <Terminal className="w-4 h-4 text-[hsl(0,0%,35%)]" />
+                  <span className="text-xs font-mono text-[hsl(0,0%,35%)]">infinity@system</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <Activity className="w-2.5 h-2.5 text-emerald-500" />
-                  <span className="text-[9px] text-emerald-500/70 font-mono">{t("home.online", "ONLINE")}</span>
+                <div className="flex items-center gap-2">
+                  <Activity className="w-3.5 h-3.5 text-emerald-500" />
+                  <span className="text-[10px] text-emerald-500/70 font-mono">{t("home.online", "ONLINE")}</span>
                 </div>
               </div>
               <div
                 ref={terminalRef}
-                className="p-3 font-mono text-[11px] leading-relaxed overflow-y-auto"
-                style={{ background: "hsl(0,0%,2%)", minHeight: "140px", maxHeight: "200px" }}
+                className="p-4 font-mono text-sm leading-relaxed overflow-y-auto"
+                style={{ background: "hsl(0,0%,2%)", minHeight: "220px", maxHeight: "320px" }}
                 data-testid="terminal-output"
               >
                 {terminalLines.slice(0, visibleLines).map((line, i) => (
                   <div
                     key={i}
                     style={{ color: getLineColor(line.type) }}
-                    className="py-px"
+                    className="py-0.5"
                     data-testid={`terminal-line-${i}`}
                   >
                     {line.prefix && (
-                      <span className="text-[hsl(199,89%,48%)] me-1.5 select-none">{line.prefix}</span>
+                      <span className="text-[hsl(199,89%,48%)] me-2 select-none">{line.prefix}</span>
                     )}
                     {line.text}
                   </div>
                 ))}
                 {visibleLines >= terminalLines.length && (
-                  <div className="flex items-center gap-1 mt-0.5">
+                  <div className="flex items-center gap-1.5 mt-1">
                     <span style={{ color: "hsl(199,89%,48%)" }}>$</span>
                     <span className="terminal-cursor" style={{ color: "hsl(199,89%,48%)" }}>_</span>
                   </div>
@@ -183,22 +233,31 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="rounded-md overflow-hidden border border-[hsl(0,0%,12%)]" data-testid="card-prompt">
-              <div className="flex items-center gap-2 px-3 py-1 border-b border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,6%)" }}>
-                <Sparkles className="w-3 h-3 text-[hsl(199,89%,48%)]" />
-                <span className="text-[10px] font-mono text-[hsl(0,0%,30%)]">
+            <div
+              className="rounded-md overflow-hidden border transition-shadow duration-300"
+              style={{
+                borderColor: inputFocused ? "hsla(199,89%,48%,0.3)" : "hsl(0,0%,12%)",
+                boxShadow: inputFocused ? "0 0 25px -5px hsla(199,89%,48%,0.12)" : "none",
+              }}
+              data-testid="card-prompt"
+            >
+              <div className="flex items-center gap-2.5 px-4 py-2 border-b border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,6%)" }}>
+                <Sparkles className="w-4 h-4 text-[hsl(199,89%,48%)]" />
+                <span className="text-xs font-mono text-[hsl(0,0%,35%)]">
                   {t("home.commandLabel")}
                 </span>
               </div>
-              <div className="flex items-center gap-2 p-2" style={{ background: "hsl(0,0%,3%)" }}>
-                <span className="text-[hsl(199,89%,48%)] font-mono text-sm ps-1">$</span>
+              <div className="flex items-center gap-3 p-3" style={{ background: "hsl(0,0%,3%)" }}>
+                <span className="text-[hsl(199,89%,48%)] font-mono text-base ps-2">$</span>
                 <input
                   type="text"
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   onKeyDown={handleKeyDown}
+                  onFocus={() => setInputFocused(true)}
+                  onBlur={() => setInputFocused(false)}
                   placeholder={t("home.promptPlaceholder")}
-                  className="flex-1 bg-transparent border-0 outline-none text-sm text-foreground placeholder:text-[hsl(0,0%,22%)] px-1 py-1 font-mono"
+                  className="flex-1 bg-transparent border-0 outline-none text-base text-foreground placeholder:text-[hsl(0,0%,22%)] px-1 py-2 font-mono"
                   data-testid="input-prompt"
                 />
                 <Button
@@ -207,68 +266,75 @@ export default function HomePage() {
                   disabled={!prompt.trim()}
                   data-testid="button-start"
                 >
-                  <Send className="w-4 h-4" />
+                  <Send className="w-5 h-5" />
                 </Button>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col gap-3">
-            <div className="rounded-md border border-[hsl(0,0%,12%)] p-3 space-y-3" style={{ background: "hsl(0,0%,4%)" }}>
-              <div className="flex items-center gap-2">
-                <Cpu className="w-3.5 h-3.5 text-[hsl(199,89%,48%)]" />
-                <span className="text-[11px] font-semibold text-[hsl(0,0%,60%)]">Infinity Model</span>
-                <Badge variant="outline" className="text-[8px] px-1.5 py-0 h-4 border-[hsl(199,89%,48%,0.3)] text-[hsl(199,89%,48%)]">v2.0</Badge>
+          <div className="flex flex-col gap-5">
+            <div
+              className="rounded-md border border-[hsl(0,0%,12%)] p-5 space-y-4"
+              style={{
+                background: "hsl(0,0%,4%)",
+                boxShadow: "0 0 30px -5px hsla(199,89%,48%,0.04)",
+                backdropFilter: "blur(8px)",
+              }}
+            >
+              <div className="flex items-center gap-2.5">
+                <Cpu className="w-5 h-5 text-[hsl(199,89%,48%)]" />
+                <span className="text-sm font-semibold text-[hsl(0,0%,65%)]">Infinity Model</span>
+                <Badge variant="outline" className="text-[9px] px-2 py-0 h-5 border-[hsl(199,89%,48%,0.3)] text-[hsl(199,89%,48%)]">v2.0</Badge>
               </div>
               
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-[10px] text-[hsl(0,0%,50%)] font-mono">{t("home.modelActive", "Active")}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-xs text-[hsl(0,0%,50%)] font-mono">{t("home.modelActive", "Active")}</span>
                   </div>
-                  <span className="text-[9px] text-[hsl(199,89%,48%)] font-mono">7-stage pipeline</span>
+                  <span className="text-[10px] text-[hsl(199,89%,48%)] font-mono">7-stage pipeline</span>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-[hsl(0,0%,10%)] space-y-1">
-                <span className="text-[9px] text-[hsl(0,0%,30%)] font-mono uppercase">{t("home.backends", "Backends")}</span>
+              <div className="pt-3 border-t border-[hsl(0,0%,10%)] space-y-2">
+                <span className="text-[10px] text-[hsl(0,0%,35%)] font-mono uppercase tracking-wider">{t("home.backends", "Backends")}</span>
                 {[
                   { label: "Groq", status: "active", models: "8" },
                   { label: "OpenRouter", status: "standby", models: "5" },
                   { label: "Google AI", status: "standby", models: "2" },
                 ].map((provider) => (
                   <div key={provider.label} className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <div className={`w-1.5 h-1.5 rounded-full ${provider.status === "active" ? "bg-emerald-500" : "bg-[hsl(0,0%,30%)]"}`} />
-                      <span className="text-[10px] text-[hsl(0,0%,50%)] font-mono">{provider.label}</span>
+                    <div className="flex items-center gap-2">
+                      <div className={`w-2 h-2 rounded-full ${provider.status === "active" ? "bg-emerald-500" : "bg-[hsl(0,0%,30%)]"}`} />
+                      <span className="text-xs text-[hsl(0,0%,50%)] font-mono">{provider.label}</span>
                     </div>
-                    <span className="text-[9px] text-[hsl(0,0%,30%)] font-mono">{provider.models} models</span>
+                    <span className="text-[10px] text-[hsl(0,0%,35%)] font-mono">{provider.models} models</span>
                   </div>
                 ))}
               </div>
 
-              <div className="pt-2 border-t border-[hsl(0,0%,10%)] space-y-1.5">
+              <div className="pt-3 border-t border-[hsl(0,0%,10%)] space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.modes", "Modes")}</span>
-                  <span className="text-[10px] text-[hsl(199,89%,48%)] font-mono">4</span>
+                  <span className="text-xs text-[hsl(0,0%,40%)]">{t("home.modes", "Modes")}</span>
+                  <span className="text-xs text-[hsl(199,89%,48%)] font-mono">4</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.domains", "Domains")}</span>
-                  <span className="text-[10px] text-[hsl(199,89%,48%)] font-mono">6</span>
+                  <span className="text-xs text-[hsl(0,0%,40%)]">{t("home.domains", "Domains")}</span>
+                  <span className="text-xs text-[hsl(199,89%,48%)] font-mono">6</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.agents", "Agents")}</span>
-                  <span className="text-[10px] text-[hsl(199,89%,48%)] font-mono">8 / 8</span>
+                  <span className="text-xs text-[hsl(0,0%,40%)]">{t("home.agents", "Agents")}</span>
+                  <span className="text-xs text-[hsl(199,89%,48%)] font-mono">8 / 8</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.tools", "Tools")}</span>
-                  <span className="text-[10px] text-[hsl(199,89%,48%)] font-mono">32</span>
+                  <span className="text-xs text-[hsl(0,0%,40%)]">{t("home.tools", "Tools")}</span>
+                  <span className="text-xs text-[hsl(199,89%,48%)] font-mono">32</span>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-2">
+            <div className="grid grid-cols-1 gap-3">
               {[
                 { icon: MessageSquare, label: t("home.quickChat"), path: "/agent", testId: "button-quick-action-0", desc: t("home.quickChatDesc", "Chat with AI") },
                 { icon: Cpu, label: t("home.quickEngine"), path: "/infinity-engine", testId: "button-quick-action-1", desc: t("home.quickEngineDesc", "Engine") },
@@ -276,19 +342,22 @@ export default function HomePage() {
               ].map((item) => (
                 <button
                   key={item.path}
-                  className="flex items-center gap-2.5 p-2.5 rounded-md border border-[hsl(0,0%,12%)] text-start hover-elevate active-elevate-2 transition-colors"
+                  className="flex items-center gap-3.5 p-4 rounded-md border border-[hsl(0,0%,12%)] text-start hover-elevate active-elevate-2 transition-colors"
                   style={{ background: "hsl(0,0%,4%)" }}
                   onClick={() => navigate(item.path)}
                   data-testid={item.testId}
                 >
-                  <div className="w-7 h-7 rounded-md flex items-center justify-center shrink-0" style={{ background: "hsl(199,89%,48%,0.08)" }}>
-                    <item.icon className="w-3.5 h-3.5 text-[hsl(199,70%,45%)]" />
+                  <div
+                    className="w-10 h-10 rounded-md flex items-center justify-center shrink-0"
+                    style={{ background: "hsl(199,89%,48%,0.08)", border: "1px solid hsla(199,89%,48%,0.1)" }}
+                  >
+                    <item.icon className="w-5 h-5 text-[hsl(199,70%,45%)]" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[11px] font-medium text-foreground/80 block truncate">{item.label}</span>
-                    <span className="text-[9px] text-[hsl(0,0%,30%)] block truncate">{item.desc}</span>
+                    <span className="text-sm font-medium text-foreground/85 block truncate">{item.label}</span>
+                    <span className="text-[11px] text-[hsl(0,0%,35%)] block truncate">{item.desc}</span>
                   </div>
-                  <ChevronRight className="w-3 h-3 text-[hsl(0,0%,20%)] ms-auto shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-[hsl(0,0%,25%)] ms-auto shrink-0" />
                 </button>
               ))}
             </div>
@@ -296,57 +365,57 @@ export default function HomePage() {
         </div>
 
         <div>
-          <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
-            <h2 className="text-xs font-semibold text-foreground flex items-center gap-1.5" data-testid="text-recent-apps">
-              <Zap className="w-3 h-3 text-[hsl(199,89%,48%)]" />
+          <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+            <h2 className="text-sm font-semibold text-foreground flex items-center gap-2" data-testid="text-recent-apps">
+              <Zap className="w-4 h-4 text-[hsl(199,89%,48%)]" />
               {t("home.recentApps")}
             </h2>
             {recentProjects.length > 0 && (
               <Button
                 variant="ghost"
                 size="sm"
-                className="gap-1 text-muted-foreground text-[11px]"
+                className="gap-1.5 text-muted-foreground text-xs"
                 onClick={() => navigate("/projects")}
                 data-testid="button-view-all"
               >
                 {t("home.viewAll")}
-                <ChevronRight className="w-3 h-3" />
+                <ChevronRight className="w-3.5 h-3.5" />
               </Button>
             )}
           </div>
 
           {projectsLoading ? (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               {[1, 2].map((i) => (
-                <Skeleton key={i} className="h-14 rounded-md" />
+                <Skeleton key={i} className="h-20 rounded-md" />
               ))}
             </div>
           ) : recentProjects.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {recentProjects.map((project) => (
                 <button
                   key={project.name}
-                  className="p-2.5 rounded-md border border-[hsl(0,0%,12%)] text-start hover-elevate group"
+                  className="p-4 rounded-md border border-[hsl(0,0%,12%)] text-start hover-elevate group transition-all duration-200"
                   style={{ background: "hsl(0,0%,4%)" }}
                   onClick={() => navigate("/projects")}
                   data-testid={`card-project-${project.name}`}
                 >
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <FolderOpen className="w-3 h-3 text-[hsl(199,70%,45%)] shrink-0" />
-                    <p className="text-[11px] font-medium text-foreground truncate" data-testid={`text-project-name-${project.name}`}>
+                  <div className="flex items-center gap-2 mb-2">
+                    <FolderOpen className="w-4 h-4 text-[hsl(199,70%,45%)] shrink-0" />
+                    <p className="text-sm font-medium text-foreground truncate" data-testid={`text-project-name-${project.name}`}>
                       {project.name}
                     </p>
                   </div>
-                  <p className="text-[9px] text-[hsl(0,0%,30%)] ps-4.5">
+                  <p className="text-[11px] text-[hsl(0,0%,35%)] ps-6">
                     {project.template || "empty"} · {project.fileCount} {t("home.files")}
                   </p>
                 </button>
               ))}
             </div>
           ) : (
-            <div className="rounded-md border border-[hsl(0,0%,12%)] p-4 text-center" style={{ background: "hsl(0,0%,3%)" }}>
-              <Terminal className="w-4 h-4 text-[hsl(0,0%,18%)] mx-auto mb-1.5" />
-              <p className="text-[11px] text-[hsl(0,0%,25%)]">
+            <div className="rounded-md border border-[hsl(0,0%,12%)] p-6 text-center" style={{ background: "hsl(0,0%,3%)" }}>
+              <Terminal className="w-6 h-6 text-[hsl(0,0%,18%)] mx-auto mb-2" />
+              <p className="text-sm text-[hsl(0,0%,30%)]">
                 {t("home.noApps")}
               </p>
             </div>

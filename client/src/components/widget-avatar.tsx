@@ -134,7 +134,7 @@ export function MiniAvatar({ state, size = 24 }: { state: AvatarState; size?: nu
       data-state={state}
     >
       <span
-        className="gold-shimmer-text font-bold"
+        className="cyber-shimmer-text font-bold"
         style={{ fontSize: size * 0.65, lineHeight: 1 }}
       >
         &#8734;

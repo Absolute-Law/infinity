@@ -877,25 +877,36 @@ export default function BuilderPage() {
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-            <div className="text-center space-y-2 pt-2" data-testid="container-hero">
-              <MiniLogo size={48} />
-              <h1 className="text-lg sm:text-xl font-bold text-foreground mt-2" data-testid="text-builder-title">
-                {t("builder.title", "What do you want to build?")}
-              </h1>
-              <p className="text-xs text-muted-foreground max-w-md mx-auto" data-testid="text-builder-subtitle">
-                {t("builder.subtitle", "Describe your project and Infinity will build it")}
-              </p>
+          <div className="max-w-5xl mx-auto px-6 py-8 space-y-6">
+            <div className="text-center space-y-3 pt-8 pb-4 relative" data-testid="container-hero">
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background: "radial-gradient(ellipse 600px 300px at 50% 40%, hsla(199,89%,48%,0.06) 0%, transparent 70%)",
+                }}
+              />
+              <div className="relative">
+                <MiniLogo size={64} />
+                <h1 className="text-2xl sm:text-3xl font-bold text-foreground mt-3" data-testid="text-builder-title">
+                  {t("builder.title", "What do you want to build?")}
+                </h1>
+                <p className="text-sm text-muted-foreground max-w-lg mx-auto mt-2" data-testid="text-builder-subtitle">
+                  {t("builder.subtitle", "Describe your project and Infinity will build it")}
+                </p>
+              </div>
             </div>
 
-            <div className="max-w-2xl mx-auto" data-testid="container-prompt">
-              <div className="rounded-md overflow-hidden border border-[hsl(0,0%,12%)]">
-                <div className="flex items-center gap-2 px-3 py-1 border-b border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,6%)" }}>
-                  <Terminal className="w-3 h-3 text-[hsl(199,89%,48%)]" />
+            <div className="max-w-3xl mx-auto" data-testid="container-prompt">
+              <div
+                className="rounded-md overflow-hidden border border-[hsl(0,0%,12%)]"
+                style={{ boxShadow: "0 0 30px 2px hsla(199,89%,48%,0.08)" }}
+              >
+                <div className="flex items-center gap-2 px-4 py-1.5 border-b border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,6%)" }}>
+                  <Terminal className="w-3.5 h-3.5 text-[hsl(199,89%,48%)]" />
                   <span className="text-[10px] font-mono text-[hsl(0,0%,30%)]">{t("builder.command", "command")}</span>
                 </div>
-                <div className="flex items-center gap-2 p-2" style={{ background: "hsl(0,0%,2%)" }}>
-                  <span className="text-[hsl(199,89%,48%)] font-mono text-sm ps-1">$</span>
+                <div className="flex items-center gap-3 px-3 py-3" style={{ background: "hsl(0,0%,2%)" }}>
+                  <span className="text-[hsl(199,89%,48%)] font-mono text-base ps-1">$</span>
                   <input
                     ref={inputRef}
                     type="text"
@@ -903,11 +914,11 @@ export default function BuilderPage() {
                     onChange={(e) => setPrompt(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handlePromptSubmit()}
                     placeholder={t("builder.promptPlaceholder", "Describe your project...")}
-                    className="flex-1 bg-transparent border-0 outline-none text-sm text-foreground placeholder:text-[hsl(0,0%,22%)] font-mono"
+                    className="flex-1 bg-transparent border-0 outline-none text-base text-foreground placeholder:text-[hsl(0,0%,22%)] font-mono"
                     data-testid="input-project-prompt"
                   />
                   <Button
-                    size="icon"
+                    size="default"
                     onClick={handlePromptSubmit}
                     disabled={!prompt.trim()}
                     data-testid="button-submit-prompt"
@@ -918,26 +929,26 @@ export default function BuilderPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-6 sm:gap-10 py-2" data-testid="container-arch-diagram">
+            <div className="flex items-center justify-center gap-8 sm:gap-14 py-4" data-testid="container-arch-diagram">
               {[
                 { icon: Code2, label: t("builder.frontend", "Frontend"), color: "hsl(199,89%,48%)" },
                 { icon: Server, label: t("builder.backend", "Backend"), color: "hsl(199,70%,42%)" },
                 { icon: Database, label: t("builder.database", "Database"), color: "hsl(199,50%,38%)" },
               ].map((item, idx) => (
-                <div key={idx} className="flex items-center gap-4 sm:gap-5">
-                  <div className="flex flex-col items-center gap-1.5">
-                    <div className="w-9 h-9 rounded-md border border-[hsl(0,0%,15%)] flex items-center justify-center" style={{ background: "hsl(0,0%,5%)" }}>
-                      <item.icon className="w-4 h-4" style={{ color: item.color }} />
+                <div key={idx} className="flex items-center gap-5 sm:gap-7">
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-12 h-12 rounded-md border border-[hsl(0,0%,15%)] flex items-center justify-center" style={{ background: "hsl(0,0%,5%)" }}>
+                      <item.icon className="w-5 h-5" style={{ color: item.color }} />
                     </div>
-                    <span className="text-[10px] text-[hsl(0,0%,35%)]">{item.label}</span>
+                    <span className="text-xs text-[hsl(0,0%,35%)]">{item.label}</span>
                   </div>
-                  {idx < 2 && <ArrowRight className="w-3.5 h-3.5 text-[hsl(0,0%,18%)] hidden sm:block" />}
-                  {idx < 2 && <ArrowDown className="w-3.5 h-3.5 text-[hsl(0,0%,18%)] sm:hidden" />}
+                  {idx < 2 && <ArrowRight className="w-4 h-4 text-[hsl(0,0%,18%)] hidden sm:block" />}
+                  {idx < 2 && <ArrowDown className="w-4 h-4 text-[hsl(0,0%,18%)] sm:hidden" />}
                 </div>
               ))}
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-4">
               <div className="flex items-center gap-2 flex-wrap justify-center" data-testid="container-categories">
                 {CATEGORIES.map((cat) => {
                   const Icon = cat.icon;
@@ -948,10 +959,10 @@ export default function BuilderPage() {
                       size="sm"
                       variant={isActive ? "default" : "outline"}
                       onClick={() => setSelectedCategory(cat.id)}
-                      className="gap-1.5 text-xs"
+                      className="gap-1.5 text-sm"
                       data-testid={`button-cat-${cat.id}`}
                     >
-                      <Icon className="w-3 h-3" />
+                      <Icon className="w-3.5 h-3.5" />
                       {t(cat.labelKey)}
                     </Button>
                   );
@@ -971,7 +982,7 @@ export default function BuilderPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5" data-testid="container-template-grid">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" data-testid="container-template-grid">
                 {filteredTemplates.map((tmpl) => {
                   const Icon = tmpl.icon;
                   const isSelected = selectedTemplate === tmpl.id;
@@ -979,21 +990,22 @@ export default function BuilderPage() {
                     <Card
                       key={tmpl.id}
                       className={`cursor-pointer hover-elevate transition-all ${
-                        isSelected ? "ring-1 ring-[hsl(199,89%,48%)]" : ""
+                        isSelected ? "ring-2 ring-[hsl(199,89%,48%)]" : ""
                       }`}
+                      style={isSelected ? { boxShadow: "0 0 20px 2px hsla(199,89%,48%,0.1)" } : undefined}
                       onClick={() => {
                         setSelectedTemplate(tmpl.id);
                         if (inputRef.current) inputRef.current.focus();
                       }}
                       data-testid={`card-template-${tmpl.id}`}
                     >
-                      <CardContent className="p-3 space-y-2">
-                        <div className={`w-8 h-8 rounded-md bg-gradient-to-br ${tmpl.color} flex items-center justify-center`}>
-                          <Icon className="w-3.5 h-3.5 text-white" />
+                      <CardContent className="p-5 space-y-3">
+                        <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${tmpl.color} flex items-center justify-center`}>
+                          <Icon className="w-5 h-5 text-white" />
                         </div>
                         <div>
-                          <p className="text-xs font-medium truncate">{t(tmpl.nameKey)}</p>
-                          <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5">{t(tmpl.descKey)}</p>
+                          <p className="text-sm font-semibold truncate">{t(tmpl.nameKey)}</p>
+                          <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{t(tmpl.descKey)}</p>
                         </div>
                         {isSelected && (
                           <Badge variant="default" className="text-[9px]">
@@ -1007,7 +1019,7 @@ export default function BuilderPage() {
               </div>
 
               {filteredTemplates.length === 0 && (
-                <div className="text-center py-6">
+                <div className="text-center py-8">
                   <p className="text-xs text-muted-foreground" data-testid="text-no-templates">
                     {t("builder.noTemplates", "No templates match your search")}
                   </p>

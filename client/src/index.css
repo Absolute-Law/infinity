@@ -248,7 +248,7 @@
     100% { background-position: 200% 0; }
   }
 
-  .cyber-shimmer-text, .gold-shimmer-text {
+  .cyber-shimmer-text {
     background: linear-gradient(
       90deg,
       hsl(199 89% 48%) 0%,

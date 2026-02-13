@@ -21,31 +21,43 @@ const FEATURES = [
   { icon: Bot, key: "feature6" },
 ];
 
-function FeatureCard({ icon: Icon, title, desc }: { icon: typeof Terminal; title: string; desc: string }) {
+const CAPABILITIES = ["Code", "Automation", "UI", "Backend", "Database", "Deploy", "AI", "& More"];
+
+const TEMPLATE_CATEGORIES = ["All", "AI Apps", "Web Apps", "APIs", "Bots", "Tools"];
+
+const TEMPLATES = [
+  { name: "AI Research Assistant", category: "AI Apps", gradient: "linear-gradient(135deg, hsl(199 89% 30%), hsl(260 70% 25%))" },
+  { name: "SaaS Dashboard", category: "Web Apps", gradient: "linear-gradient(135deg, hsl(190 75% 30%), hsl(199 89% 25%))" },
+  { name: "REST API Server", category: "APIs", gradient: "linear-gradient(135deg, hsl(160 70% 25%), hsl(190 75% 30%))" },
+  { name: "Discord Bot", category: "Bots", gradient: "linear-gradient(135deg, hsl(260 70% 30%), hsl(290 60% 25%))" },
+  { name: "Code Generator", category: "Tools", gradient: "linear-gradient(135deg, hsl(199 89% 25%), hsl(190 75% 35%))" },
+  { name: "Chat Application", category: "AI Apps", gradient: "linear-gradient(135deg, hsl(220 80% 30%), hsl(199 89% 25%))" },
+];
+
+function FeatureCard({ icon: Icon, title, desc, testId }: { icon: typeof Terminal; title: string; desc: string; testId: string }) {
   return (
     <div
-      className="p-5 rounded-md transition-all"
+      className="group p-8 rounded-md transition-all duration-300 cursor-default hover-elevate"
       style={{
-        background: "rgba(255, 255, 255, 0.02)",
+        background: "rgba(255, 255, 255, 0.03)",
         border: "1px solid rgba(255, 255, 255, 0.06)",
+        backdropFilter: "blur(12px)",
+        WebkitBackdropFilter: "blur(12px)",
       }}
-      data-testid="card-feature"
+      data-testid={testId}
     >
-      <div className="flex items-start gap-3">
-        <div
-          className="shrink-0 w-9 h-9 rounded-md flex items-center justify-center"
-          style={{
-            background: "rgba(56, 189, 248, 0.08)",
-            border: "1px solid rgba(56, 189, 248, 0.12)",
-          }}
-        >
-          <Icon className="w-4 h-4" style={{ color: "rgba(56, 189, 248, 0.8)" }} />
-        </div>
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold mb-1 text-white/90">{title}</h3>
-          <p className="text-xs leading-relaxed text-white/40">{desc}</p>
-        </div>
+      <div
+        className="w-14 h-14 rounded-md flex items-center justify-center mb-5"
+        style={{
+          background: "rgba(56, 189, 248, 0.08)",
+          border: "1px solid rgba(56, 189, 248, 0.15)",
+          boxShadow: "0 0 30px rgba(56, 189, 248, 0.08)",
+        }}
+      >
+        <Icon className="w-6 h-6" style={{ color: "rgba(56, 189, 248, 0.85)" }} />
       </div>
+      <h3 className="text-lg font-bold mb-3 text-white/90">{title}</h3>
+      <p className="text-sm leading-relaxed text-white/40">{desc}</p>
     </div>
   );
 }
@@ -53,6 +65,7 @@ function FeatureCard({ icon: Icon, title, desc }: { icon: typeof Terminal; title
 export default function LandingPage() {
   const { t, i18n } = useTranslation();
   const [scrolled, setScrolled] = useState(false);
+  const [activeCategory, setActiveCategory] = useState("All");
 
   const toggleLang = () => {
     const next = i18n.language === "ar-SA" ? "en-US" : "ar-SA";
@@ -76,31 +89,109 @@ export default function LandingPage() {
     { value: "$0", label: t("landing.statCost", "API Cost") },
   ];
 
+  const filteredTemplates = activeCategory === "All"
+    ? TEMPLATES
+    : TEMPLATES.filter((tmpl) => tmpl.category === activeCategory);
+
   return (
     <div
       id="landing-scroll"
       className="relative overflow-y-auto overflow-x-hidden"
       style={{
         height: "100dvh",
-        background: "#050505",
+        background: "#030303",
+        scrollBehavior: "smooth",
       }}
     >
+      <style>{`
+        @keyframes orb-float-1 {
+          0%, 100% { transform: translate(0, 0) scale(1); }
+          25% { transform: translate(80px, -120px) scale(1.1); }
+          50% { transform: translate(-60px, -200px) scale(0.95); }
+          75% { transform: translate(100px, -80px) scale(1.05); }
+        }
+        @keyframes orb-float-2 {
+          0%, 100% { transform: translate(0, 0) scale(1); }
+          25% { transform: translate(-100px, 80px) scale(1.15); }
+          50% { transform: translate(120px, 150px) scale(0.9); }
+          75% { transform: translate(-80px, -60px) scale(1.08); }
+        }
+        @keyframes orb-float-3 {
+          0%, 100% { transform: translate(0, 0) scale(1); }
+          33% { transform: translate(150px, -100px) scale(1.1); }
+          66% { transform: translate(-100px, 80px) scale(0.95); }
+        }
+        @keyframes hero-pulse {
+          0%, 100% { opacity: 0.4; }
+          50% { opacity: 0.7; }
+        }
+        @keyframes title-glow {
+          0%, 100% { text-shadow: 0 0 40px rgba(56, 189, 248, 0.15); }
+          50% { text-shadow: 0 0 80px rgba(56, 189, 248, 0.3), 0 0 120px rgba(56, 189, 248, 0.1); }
+        }
+      `}</style>
+
+      <div
+        className="fixed inset-0 pointer-events-none"
+        style={{ zIndex: 0 }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: "-20%",
+            left: "-10%",
+            width: "600px",
+            height: "600px",
+            borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, transparent 70%)",
+            animation: "orb-float-1 25s ease-in-out infinite",
+            filter: "blur(80px)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            top: "30%",
+            right: "-15%",
+            width: "500px",
+            height: "500px",
+            borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(45, 170, 200, 0.1) 0%, transparent 70%)",
+            animation: "orb-float-2 30s ease-in-out infinite",
+            filter: "blur(80px)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            bottom: "10%",
+            left: "20%",
+            width: "450px",
+            height: "450px",
+            borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(56, 189, 248, 0.08) 0%, transparent 70%)",
+            animation: "orb-float-3 22s ease-in-out infinite",
+            filter: "blur(80px)",
+          }}
+        />
+      </div>
 
       <nav
         className="fixed top-0 w-full z-50 transition-all duration-300"
         style={{
-          background: scrolled ? "rgba(5, 5, 5, 0.95)" : "transparent",
-          backdropFilter: scrolled ? "blur(16px)" : "none",
+          background: scrolled ? "rgba(3, 3, 3, 0.92)" : "transparent",
+          backdropFilter: scrolled ? "blur(20px)" : "none",
+          WebkitBackdropFilter: scrolled ? "blur(20px)" : "none",
           borderBottom: scrolled ? "1px solid rgba(56, 189, 248, 0.06)" : "1px solid transparent",
         }}
         data-testid="landing-nav"
       >
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="text-xl font-bold" style={{ color: "rgba(56, 189, 248, 0.9)" }}>&#8734;</span>
-            <span className="text-sm font-bold tracking-[0.15em] uppercase gold-shimmer-text">Infinity</span>
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-8 py-5">
+          <div className="flex items-center gap-3">
+            <span className="text-3xl font-bold" style={{ color: "rgba(56, 189, 248, 0.9)" }}>&#8734;</span>
+            <span className="text-base font-bold tracking-[0.2em] uppercase cyber-shimmer-text">Infinity</span>
           </div>
-          <div className="flex items-center flex-wrap gap-2">
+          <div className="flex items-center flex-wrap gap-3">
             <Button
               variant="ghost"
               size="icon"
@@ -114,8 +205,8 @@ export default function LandingPage() {
               variant="outline"
               className="rounded-full text-white/80"
               style={{
-                borderColor: "rgba(56, 189, 248, 0.2)",
-                background: "rgba(56, 189, 248, 0.05)",
+                borderColor: "rgba(56, 189, 248, 0.25)",
+                background: "rgba(56, 189, 248, 0.06)",
               }}
               asChild
               data-testid="button-login"
@@ -129,118 +220,265 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      <section className="relative z-10 flex flex-col items-center justify-center px-6" style={{ minHeight: "100dvh" }} data-testid="landing-hero">
-        <div className="text-center space-y-6 max-w-xl">
+      <section
+        className="relative z-10 flex flex-col items-center justify-center px-8"
+        style={{ minHeight: "100dvh" }}
+        data-testid="landing-hero"
+      >
+        <div
+          className="absolute inset-0 flex items-center justify-center pointer-events-none"
+          style={{ zIndex: 0 }}
+        >
+          <div
+            style={{
+              width: "800px",
+              height: "800px",
+              borderRadius: "50%",
+              background: "radial-gradient(circle, rgba(56, 189, 248, 0.08) 0%, rgba(56, 189, 248, 0.02) 40%, transparent 70%)",
+              animation: "hero-pulse 6s ease-in-out infinite",
+            }}
+          />
+        </div>
+
+        <div className="relative z-10 text-center space-y-8 max-w-4xl">
           <h1
-            className="text-4xl sm:text-6xl font-black tracking-tight gold-shimmer-text"
+            className="text-7xl sm:text-8xl md:text-9xl font-black tracking-tight cyber-shimmer-text"
             data-testid="text-hero-title"
-            style={{ lineHeight: "1.1" }}
+            style={{
+              lineHeight: "1.05",
+              animation: "title-glow 4s ease-in-out infinite",
+            }}
           >
             INFINITY
           </h1>
 
           <p
-            className="text-xs sm:text-sm font-medium tracking-[0.25em] uppercase text-white/35"
+            className="text-sm sm:text-base md:text-lg font-medium tracking-[0.3em] uppercase text-white/35"
             data-testid="text-hero-subtitle"
           >
             {t("app.subtitle", "Infinite . Control . Everywhere")}
           </p>
 
-          <p className="text-sm text-white/30 max-w-sm mx-auto leading-relaxed">
+          <p className="text-base sm:text-lg text-white/30 max-w-2xl mx-auto leading-relaxed">
             {t("landing.tagline", "Does Everything. Anything. Anytime. Anywhere.")}
           </p>
 
-          <div className="pt-4" data-testid="hero-actions">
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-center gap-4" data-testid="hero-actions">
             <Button
               size="lg"
-              className="rounded-full px-10 font-semibold"
+              className="rounded-full font-semibold text-base"
               style={{
                 background: "linear-gradient(135deg, hsl(199 89% 45%), hsl(190 70% 38%))",
                 color: "#fff",
-                boxShadow: "0 0 25px rgba(56, 189, 248, 0.15)",
+                boxShadow: "0 0 40px rgba(56, 189, 248, 0.2), 0 0 80px rgba(56, 189, 248, 0.08)",
+                paddingLeft: "3rem",
+                paddingRight: "3rem",
               }}
               asChild
               data-testid="button-get-started"
             >
               <a href="/api/login">
                 {t("landing.getStarted", "Get Started")}
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-5 h-5" />
               </a>
             </Button>
           </div>
         </div>
       </section>
 
-      <section className="relative z-10 py-16 px-6" data-testid="landing-stats">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl mx-auto">
+      <section className="relative z-10 py-24 px-8" data-testid="landing-stats">
+        <div
+          className="max-w-6xl mx-auto flex flex-wrap items-center justify-center"
+          style={{
+            background: "rgba(255, 255, 255, 0.02)",
+            border: "1px solid rgba(255, 255, 255, 0.05)",
+            borderRadius: "0.375rem",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+          }}
+        >
           {stats.map((s, i) => (
-            <div key={i} className="text-center p-4" data-testid={`stat-${i}`}>
-              <div className="text-2xl sm:text-3xl font-black gold-shimmer-text">{s.value}</div>
-              <div className="text-[10px] text-white/30 mt-1 uppercase tracking-[0.2em]">{s.label}</div>
+            <div
+              key={i}
+              className="flex-1 min-w-[150px] text-center py-10 px-6"
+              style={{
+                borderRight: i < stats.length - 1 ? "1px solid rgba(255, 255, 255, 0.06)" : "none",
+              }}
+              data-testid={`stat-${i}`}
+            >
+              <div className="text-4xl sm:text-5xl font-black cyber-shimmer-text mb-2">{s.value}</div>
+              <div className="text-xs text-white/35 uppercase tracking-[0.25em]">{s.label}</div>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="relative z-10 py-16 px-6" data-testid="landing-features">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-10">
-            <h2 className="text-xl sm:text-2xl font-bold text-white/85 mb-2">
+      <section className="relative z-10 py-28 px-8" data-testid="landing-features">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-4">
               {t("landing.featuresTitle", "Unlimited Power. Zero Cost.")}
             </h2>
-            <p className="text-xs text-white/30 max-w-md mx-auto">
+            <p className="text-base sm:text-lg text-white/35 max-w-2xl mx-auto leading-relaxed">
               {t("landing.featuresSubtitle", "Everything you need to build, execute, and manage complex projects.")}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map((f) => (
               <FeatureCard
                 key={f.key}
                 icon={f.icon}
                 title={t(`landing.${f.key}Title`)}
                 desc={t(`landing.${f.key}Desc`)}
+                testId={`card-feature-${f.key}`}
               />
             ))}
           </div>
         </div>
       </section>
 
-      <section className="relative z-10 py-20 px-6" data-testid="landing-cta">
-        <div className="max-w-md mx-auto text-center">
-          <h2 className="text-xl sm:text-2xl font-bold text-white/85 mb-3">
-            {t("landing.ctaTitle", "Start Building Now")}
+      <section className="relative z-10 py-32 px-8" data-testid="landing-allinone">
+        <div className="max-w-6xl mx-auto text-center">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-6">
+            {t("landing.allInOneTitle", "All-in-One Platform")}
           </h2>
-          <p className="text-xs text-white/30 mb-6 leading-relaxed">
-            {t("landing.ctaDesc", "Sign in to access the full power of Infinity — real AI, real tools, real results.")}
+          <p className="text-base text-white/35 max-w-xl mx-auto mb-16 leading-relaxed">
+            {t("landing.allInOneDesc", "One engine to handle everything your project needs.")}
           </p>
-          <Button
-            size="lg"
-            className="rounded-full px-10 font-semibold"
-            style={{
-              background: "linear-gradient(135deg, hsl(199 89% 45%), hsl(190 70% 38%))",
-              color: "#fff",
-              boxShadow: "0 0 25px rgba(56, 189, 248, 0.15)",
-            }}
-            asChild
-            data-testid="button-cta-start"
-          >
-            <a href="/api/login">
-              {t("landing.getStarted", "Get Started")}
-              <ArrowRight className="w-4 h-4" />
-            </a>
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+            {CAPABILITIES.map((cap, i) => (
+              <span
+                key={i}
+                className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black transition-colors duration-300 cursor-default"
+                style={{
+                  color: i % 2 === 0 ? "rgba(56, 189, 248, 0.7)" : "rgba(255, 255, 255, 0.15)",
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = "rgba(56, 189, 248, 0.9)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = i % 2 === 0 ? "rgba(56, 189, 248, 0.7)" : "rgba(255, 255, 255, 0.15)"; }}
+                data-testid={`capability-${i}`}
+              >
+                {cap}
+              </span>
+            ))}
+          </div>
         </div>
       </section>
 
-      <footer className="relative z-10 py-6 px-6" style={{ borderTop: "1px solid rgba(255, 255, 255, 0.04)" }} data-testid="landing-footer">
-        <div className="max-w-5xl mx-auto flex flex-wrap items-end justify-between gap-4 text-[10px] text-white/20">
-          <div className="flex flex-col gap-0.5">
-            <span style={{ color: "rgba(56, 189, 248, 0.45)" }} className="font-medium">Owned by Absolute</span>
+      <section className="relative z-10 py-28 px-8" data-testid="landing-templates">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-4">
+              {t("landing.templatesTitle", "Start From Templates")}
+            </h2>
+            <p className="text-base text-white/35 max-w-xl mx-auto leading-relaxed">
+              {t("landing.templatesDesc", "Pre-built templates to accelerate your next project.")}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 mb-12">
+            {TEMPLATE_CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat)}
+                className="px-5 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer"
+                style={{
+                  background: activeCategory === cat
+                    ? "linear-gradient(135deg, hsl(199 89% 45%), hsl(190 70% 38%))"
+                    : "rgba(255, 255, 255, 0.04)",
+                  color: activeCategory === cat ? "#fff" : "rgba(255, 255, 255, 0.5)",
+                  border: activeCategory === cat
+                    ? "1px solid rgba(56, 189, 248, 0.3)"
+                    : "1px solid rgba(255, 255, 255, 0.08)",
+                }}
+                data-testid={`filter-${cat.toLowerCase().replace(/\s/g, "-")}`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredTemplates.map((tmpl, i) => (
+              <div
+                key={i}
+                className="group rounded-md transition-all duration-300 cursor-pointer hover-elevate"
+                style={{
+                  border: "1px solid rgba(255, 255, 255, 0.06)",
+                  background: "rgba(255, 255, 255, 0.02)",
+                }}
+                data-testid={`template-card-${i}`}
+              >
+                <div
+                  className="h-40 rounded-t-md flex items-end p-6"
+                  style={{ background: tmpl.gradient }}
+                >
+                  <span className="text-xs font-medium text-white/60 uppercase tracking-[0.2em] px-3 py-1 rounded-full"
+                    style={{ background: "rgba(0,0,0,0.3)", backdropFilter: "blur(8px)" }}
+                  >
+                    {tmpl.category}
+                  </span>
+                </div>
+                <div className="p-6">
+                  <h3 className="text-base font-bold text-white/90 mb-1">{tmpl.name}</h3>
+                  <p className="text-sm text-white/35">Ready to deploy</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="relative z-10 py-32 px-8" data-testid="landing-cta">
+        <div className="max-w-3xl mx-auto text-center relative">
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: "radial-gradient(ellipse at center, rgba(56, 189, 248, 0.06) 0%, transparent 70%)",
+              filter: "blur(40px)",
+            }}
+          />
+          <div className="relative z-10">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-6">
+              {t("landing.ctaTitle", "Start Building Now")}
+            </h2>
+            <p className="text-base sm:text-lg text-white/35 mb-10 leading-relaxed max-w-xl mx-auto">
+              {t("landing.ctaDesc", "Sign in to access the full power of Infinity — real AI, real tools, real results.")}
+            </p>
+            <Button
+              size="lg"
+              className="rounded-full font-semibold text-base"
+              style={{
+                background: "linear-gradient(135deg, hsl(199 89% 45%), hsl(190 70% 38%))",
+                color: "#fff",
+                boxShadow: "0 0 50px rgba(56, 189, 248, 0.25), 0 0 100px rgba(56, 189, 248, 0.1)",
+                paddingLeft: "3rem",
+                paddingRight: "3rem",
+              }}
+              asChild
+              data-testid="button-cta-start"
+            >
+              <a href="/api/login">
+                {t("landing.getStarted", "Get Started")}
+                <ArrowRight className="w-5 h-5" />
+              </a>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <footer
+        className="relative z-10 py-10 px-8"
+        style={{ borderTop: "1px solid rgba(255, 255, 255, 0.04)" }}
+        data-testid="landing-footer"
+      >
+        <div className="max-w-7xl mx-auto flex flex-wrap items-end justify-between gap-4 text-xs text-white/25">
+          <div className="flex flex-col gap-1">
+            <span style={{ color: "rgba(56, 189, 248, 0.5)" }} className="font-semibold text-sm">Owned by Absolute</span>
             <span>
-              <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-white/30 transition-colors" data-testid="link-website">absoluteksa.com</a>
+              <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-white/40 transition-colors" data-testid="link-website">absoluteksa.com</a>
               {" | "}
-              <a href="mailto:office@absoluteksa.com" className="hover:text-white/30 transition-colors" data-testid="link-email">office@absoluteksa.com</a>
+              <a href="mailto:office@absoluteksa.com" className="hover:text-white/40 transition-colors" data-testid="link-email">office@absoluteksa.com</a>
             </span>
           </div>
           <span>{t("landing.allRights", "All rights reserved")} {new Date().getFullYear()}</span>
