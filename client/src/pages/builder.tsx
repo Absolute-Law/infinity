@@ -35,7 +35,6 @@ import {
   ChevronRight,
   Terminal,
   Gamepad2,
-  Wrench,
   Play,
   X,
   FileCode,
@@ -46,8 +45,6 @@ import {
   CircleDot,
   Activity,
   Bot,
-  ChevronDown,
-  ChevronUp,
   Monitor,
   Clock,
   Hash,
@@ -56,6 +53,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
+  Settings,
+  Layers,
 } from "lucide-react";
 
 const CATEGORIES = [
@@ -69,7 +68,7 @@ const CATEGORIES = [
   { id: "ai-ml", icon: Brain, labelKey: "builder.catAIML" },
   { id: "game", icon: Gamepad2, labelKey: "builder.catGame" },
   { id: "api", icon: Server, labelKey: "builder.catAPI" },
-  { id: "tool", icon: Wrench, labelKey: "builder.catTool" },
+  { id: "tool", icon: Settings, labelKey: "builder.catTool" },
 ];
 
 const TEMPLATES = [
@@ -86,7 +85,7 @@ const TEMPLATES = [
   { id: "mobile-pwa", nameKey: "builder.tplMobilePWA", descKey: "builder.tplMobilePWADesc", category: "mobile", icon: Smartphone, color: "from-pink-500 to-rose-700" },
   { id: "ai-ml", nameKey: "builder.tplAIML", descKey: "builder.tplAIMLDesc", category: "ai-ml", icon: Brain, color: "from-amber-500 to-orange-700" },
   { id: "mobile-native", nameKey: "builder.tplMobileNative", descKey: "builder.tplMobileNativeDesc", category: "mobile", icon: Smartphone, color: "from-sky-400 to-blue-700" },
-  { id: "system-tool", nameKey: "builder.tplSystemTool", descKey: "builder.tplSystemToolDesc", category: "tool", icon: Wrench, color: "from-gray-500 to-zinc-700" },
+  { id: "system-tool", nameKey: "builder.tplSystemTool", descKey: "builder.tplSystemToolDesc", category: "tool", icon: Settings, color: "from-gray-500 to-zinc-700" },
 ];
 
 const STEPS = [
@@ -152,7 +151,7 @@ const TOOL_ICONS: Record<string, typeof Code2> = {
 };
 
 function getToolIcon(toolName: string) {
-  return TOOL_ICONS[toolName] || Wrench;
+  return TOOL_ICONS[toolName] || Terminal;
 }
 
 function getToolLabel(toolName: string, t: any): string {
@@ -209,147 +208,6 @@ function FileTreeView({ node, depth = 0 }: { node: FileNode; depth?: number }) {
     >
       <FileCode className="w-3.5 h-3.5 text-[hsl(0,0%,35%)]" />
       <span className="truncate">{node.name}</span>
-    </div>
-  );
-}
-
-function ProgressSidebar({
-  currentStep,
-  toolCalls,
-  elapsedTime,
-  projectName,
-  selectedTemplate,
-  projectFiles,
-  isBuilding,
-  isGeneratingPlan,
-  t,
-}: {
-  currentStep: number;
-  toolCalls: ToolCallInfo[];
-  elapsedTime: number;
-  projectName: string;
-  selectedTemplate: string | null;
-  projectFiles?: FileNode[];
-  isBuilding: boolean;
-  isGeneratingPlan: boolean;
-  t: any;
-}) {
-  const formatTime = (s: number) => {
-    const m = Math.floor(s / 60);
-    const sec = s % 60;
-    return m > 0 ? `${m}m ${sec}s` : `${sec}s`;
-  };
-
-  const successCount = toolCalls.filter(tc => tc.success === true).length;
-  const failCount = toolCalls.filter(tc => tc.success === false).length;
-  const pendingCount = toolCalls.filter(tc => tc.success === undefined).length;
-
-  return (
-    <div className="flex flex-col h-full">
-      <div className="px-3 py-2 border-b border-[hsl(0,0%,12%)] flex items-center gap-2" style={{ background: "hsl(0,0%,6%)" }}>
-        <MiniLogo size={20} />
-        <span className="text-[11px] font-semibold text-[hsl(43,80%,55%)]">Infinity</span>
-        {(isBuilding || isGeneratingPlan) && (
-          <span className="text-[10px] font-mono text-[hsl(0,0%,45%)] ms-auto">{formatTime(elapsedTime)}</span>
-        )}
-      </div>
-
-      <div className="flex-1 overflow-y-auto">
-        <div className="p-3 space-y-3">
-          <div className="space-y-1">
-            <span className="text-[10px] uppercase tracking-wider text-[hsl(0,0%,35%)] font-medium">
-              {t("builder.progress", "Progress")}
-            </span>
-            {STEPS.map((step) => {
-              const isActive = currentStep === step.id;
-              const isCompleted = currentStep > step.id;
-              const StepIcon = step.icon;
-              return (
-                <div
-                  key={step.id}
-                  className={`flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] transition-all ${
-                    isActive
-                      ? "bg-[hsl(43,80%,55%,0.1)] text-[hsl(43,80%,55%)]"
-                      : isCompleted
-                      ? "text-[hsl(0,0%,55%)]"
-                      : "text-[hsl(0,0%,30%)]"
-                  }`}
-                  data-testid={`progress-step-${step.id}`}
-                >
-                  {isCompleted ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  ) : isActive ? (
-                    <CircleDot className="w-3.5 h-3.5 text-[hsl(43,80%,55%)] shrink-0" />
-                  ) : (
-                    <div className="w-3.5 h-3.5 rounded-full border border-[hsl(0,0%,25%)] shrink-0 flex items-center justify-center">
-                      <span className="text-[8px]">{step.id}</span>
-                    </div>
-                  )}
-                  <span className="font-medium">{t(step.labelKey)}</span>
-                  {isActive && (isBuilding || isGeneratingPlan) && (
-                    <Loader2 className="w-3 h-3 animate-spin ms-auto shrink-0" />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {projectName && (
-            <div className="space-y-1.5 pt-2 border-t border-[hsl(0,0%,12%)]">
-              <span className="text-[10px] uppercase tracking-wider text-[hsl(0,0%,35%)] font-medium">
-                {t("builder.projectInfo", "Project")}
-              </span>
-              <div className="flex items-center gap-2">
-                <FolderOpen className="w-3 h-3 text-[hsl(43,80%,55%)]" />
-                <span className="text-[11px] text-[hsl(0,0%,70%)] truncate">{projectName}</span>
-              </div>
-              {selectedTemplate && (
-                <div className="flex items-center gap-2">
-                  <Code2 className="w-3 h-3 text-[hsl(0,0%,40%)]" />
-                  <span className="text-[11px] text-[hsl(0,0%,50%)]">
-                    {t(TEMPLATES.find(tmpl => tmpl.id === selectedTemplate)?.nameKey || "")}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {toolCalls.length > 0 && (
-            <div className="space-y-1.5 pt-2 border-t border-[hsl(0,0%,12%)]">
-              <span className="text-[10px] uppercase tracking-wider text-[hsl(0,0%,35%)] font-medium">
-                {t("builder.stats", "Statistics")}
-              </span>
-              <div className="grid grid-cols-3 gap-1.5">
-                <div className="text-center p-1.5 rounded-md" style={{ background: "hsl(0,0%,8%)" }}>
-                  <div className="text-sm font-bold text-[hsl(43,80%,55%)]">{toolCalls.length}</div>
-                  <div className="text-[9px] text-[hsl(0,0%,40%)]">{t("builder.total", "Total")}</div>
-                </div>
-                <div className="text-center p-1.5 rounded-md" style={{ background: "hsl(0,0%,8%)" }}>
-                  <div className="text-sm font-bold text-emerald-500">{successCount}</div>
-                  <div className="text-[9px] text-[hsl(0,0%,40%)]">{t("builder.done", "Done")}</div>
-                </div>
-                <div className="text-center p-1.5 rounded-md" style={{ background: "hsl(0,0%,8%)" }}>
-                  <div className="text-sm font-bold text-[hsl(0,0%,50%)]">{pendingCount || failCount}</div>
-                  <div className="text-[9px] text-[hsl(0,0%,40%)]">{failCount > 0 ? t("builder.failed", "Err") : t("builder.pending", "Wait")}</div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {projectFiles && projectFiles.length > 0 && (
-            <div className="space-y-1.5 pt-2 border-t border-[hsl(0,0%,12%)]">
-              <span className="text-[10px] uppercase tracking-wider text-[hsl(0,0%,35%)] font-medium">
-                {t("builder.fileTree", "Files")}
-              </span>
-              <div className="max-h-48 overflow-y-auto" data-testid="sidebar-file-tree">
-                {projectFiles.map((node) => (
-                  <FileTreeView key={node.path} node={node} />
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
     </div>
   );
 }
@@ -574,8 +432,8 @@ export default function BuilderPage() {
                   addTerminalEntry({
                     type: "result",
                     text: success
-                      ? `  ✓ ${t("builder.success", "completed")}`
-                      : `  ✗ ${result?.error || t("builder.failed", "failed")}`,
+                      ? `  OK ${t("builder.success", "completed")}`
+                      : `  FAIL ${result?.error || t("builder.failed", "failed")}`,
                     success,
                   });
                 }
@@ -666,13 +524,17 @@ export default function BuilderPage() {
     switch (type) {
       case "system": return "hsl(43,80%,55%)";
       case "tool": return "hsl(43,70%,60%)";
-      case "result": return success ? "hsl(140,60%,55%)" : "hsl(0,60%,55%)";
-      case "error": return "hsl(0,60%,55%)";
-      case "info": return "hsl(0,0%,50%)";
-      case "ai": return "hsl(0,0%,60%)";
-      default: return "hsl(0,0%,50%)";
+      case "result": return success ? "hsl(140,60%,50%)" : "hsl(0,55%,55%)";
+      case "error": return "hsl(0,55%,55%)";
+      case "info": return "hsl(0,0%,45%)";
+      case "ai": return "hsl(0,0%,55%)";
+      default: return "hsl(0,0%,45%)";
     }
   };
+
+  const successCount = buildToolCalls.filter(tc => tc.success === true).length;
+  const failCount = buildToolCalls.filter(tc => tc.success === false).length;
+  const pendingCount = buildToolCalls.filter(tc => tc.success === undefined).length;
 
   const isWorkspaceView = currentStep >= 2;
 
@@ -682,26 +544,118 @@ export default function BuilderPage() {
         <div className="flex flex-1 overflow-hidden">
           {showSidebar && (
             <div
-              className="w-56 shrink-0 border-e border-[hsl(0,0%,12%)] overflow-hidden flex flex-col"
+              className="w-56 shrink-0 border-e border-[hsl(0,0%,10%)] overflow-hidden flex flex-col"
               style={{ background: "hsl(0,0%,4%)" }}
               data-testid="sidebar-progress"
             >
-              <ProgressSidebar
-                currentStep={currentStep}
-                toolCalls={buildToolCalls}
-                elapsedTime={elapsedTime}
-                projectName={projectName}
-                selectedTemplate={selectedTemplate}
-                projectFiles={projectFiles || undefined}
-                isBuilding={isBuilding}
-                isGeneratingPlan={isGeneratingPlan}
-                t={t}
-              />
+              <div className="px-3 py-2 border-b border-[hsl(0,0%,10%)] flex items-center gap-2" style={{ background: "hsl(0,0%,5%)" }}>
+                <MiniLogo size={18} />
+                <span className="text-[11px] font-semibold text-[hsl(43,80%,55%)]">Infinity</span>
+                {(isBuilding || isGeneratingPlan) && (
+                  <span className="text-[10px] font-mono text-[hsl(0,0%,40%)] ms-auto">{formatTime(elapsedTime)}</span>
+                )}
+              </div>
+
+              <div className="flex-1 overflow-y-auto">
+                <div className="p-3 space-y-3">
+                  <div className="space-y-0.5">
+                    <span className="text-[9px] uppercase tracking-wider text-[hsl(0,0%,30%)] font-medium">
+                      {t("builder.progress", "Progress")}
+                    </span>
+                    {STEPS.map((step) => {
+                      const isActive = currentStep === step.id;
+                      const isCompleted = currentStep > step.id;
+                      return (
+                        <div
+                          key={step.id}
+                          className={`flex items-center gap-2 px-2 py-1.5 rounded text-[11px] transition-all ${
+                            isActive
+                              ? "bg-[hsl(43,80%,55%,0.08)] text-[hsl(43,80%,55%)]"
+                              : isCompleted
+                              ? "text-[hsl(0,0%,50%)]"
+                              : "text-[hsl(0,0%,25%)]"
+                          }`}
+                          data-testid={`progress-step-${step.id}`}
+                        >
+                          {isCompleted ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                          ) : isActive ? (
+                            <CircleDot className="w-3.5 h-3.5 text-[hsl(43,80%,55%)] shrink-0" />
+                          ) : (
+                            <div className="w-3.5 h-3.5 rounded-full border border-[hsl(0,0%,20%)] shrink-0 flex items-center justify-center">
+                              <span className="text-[8px]">{step.id}</span>
+                            </div>
+                          )}
+                          <span className="font-medium">{t(step.labelKey)}</span>
+                          {isActive && (isBuilding || isGeneratingPlan) && (
+                            <Loader2 className="w-3 h-3 animate-spin ms-auto shrink-0" />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {projectName && (
+                    <div className="space-y-1.5 pt-2 border-t border-[hsl(0,0%,10%)]">
+                      <span className="text-[9px] uppercase tracking-wider text-[hsl(0,0%,30%)] font-medium">
+                        {t("builder.projectInfo", "Project")}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <FolderOpen className="w-3 h-3 text-[hsl(43,80%,55%)]" />
+                        <span className="text-[11px] text-[hsl(0,0%,65%)] truncate">{projectName}</span>
+                      </div>
+                      {selectedTemplate && (
+                        <div className="flex items-center gap-2">
+                          <Layers className="w-3 h-3 text-[hsl(0,0%,35%)]" />
+                          <span className="text-[11px] text-[hsl(0,0%,45%)]">
+                            {t(TEMPLATES.find(tmpl => tmpl.id === selectedTemplate)?.nameKey || "")}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {buildToolCalls.length > 0 && (
+                    <div className="space-y-1.5 pt-2 border-t border-[hsl(0,0%,10%)]">
+                      <span className="text-[9px] uppercase tracking-wider text-[hsl(0,0%,30%)] font-medium">
+                        {t("builder.stats", "Statistics")}
+                      </span>
+                      <div className="grid grid-cols-3 gap-1">
+                        <div className="text-center p-1.5 rounded" style={{ background: "hsl(0,0%,7%)" }}>
+                          <div className="text-sm font-bold text-[hsl(43,80%,55%)]">{buildToolCalls.length}</div>
+                          <div className="text-[8px] text-[hsl(0,0%,35%)]">{t("builder.total", "Total")}</div>
+                        </div>
+                        <div className="text-center p-1.5 rounded" style={{ background: "hsl(0,0%,7%)" }}>
+                          <div className="text-sm font-bold text-emerald-500">{successCount}</div>
+                          <div className="text-[8px] text-[hsl(0,0%,35%)]">{t("builder.done", "OK")}</div>
+                        </div>
+                        <div className="text-center p-1.5 rounded" style={{ background: "hsl(0,0%,7%)" }}>
+                          <div className="text-sm font-bold text-[hsl(0,0%,45%)]">{pendingCount || failCount}</div>
+                          <div className="text-[8px] text-[hsl(0,0%,35%)]">{failCount > 0 ? t("builder.failed", "Err") : t("builder.pending", "...")}</div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {projectFiles && projectFiles.length > 0 && (
+                    <div className="space-y-1.5 pt-2 border-t border-[hsl(0,0%,10%)]">
+                      <span className="text-[9px] uppercase tracking-wider text-[hsl(0,0%,30%)] font-medium">
+                        {t("builder.fileTree", "Files")}
+                      </span>
+                      <div className="max-h-48 overflow-y-auto" data-testid="sidebar-file-tree">
+                        {projectFiles.map((node) => (
+                          <FileTreeView key={node.path} node={node} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           )}
 
           <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,12%)] shrink-0" style={{ background: "hsl(0,0%,6%)" }}>
+            <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,10%)] shrink-0" style={{ background: "hsl(0,0%,5%)" }}>
               <div className="flex items-center gap-2">
                 <Button
                   size="icon"
@@ -713,40 +667,39 @@ export default function BuilderPage() {
                 </Button>
                 <div className="flex items-center gap-1.5">
                   <Terminal className="w-3.5 h-3.5 text-[hsl(43,80%,55%)]" />
-                  <span className="text-[11px] font-mono text-[hsl(0,0%,50%)]">
+                  <span className="text-[11px] font-mono text-[hsl(0,0%,45%)]">
                     {currentStep === 2 ? t("builder.planPhase", "Planning") : currentStep === 3 ? t("builder.buildPhase", "Building") : t("builder.complete", "Complete")}
                   </span>
                 </div>
                 {(isBuilding || isGeneratingPlan) && (
                   <div className="flex items-center gap-1.5">
-                    <Activity className="w-3 h-3 text-[hsl(43,80%,55%)] animate-pulse" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-[hsl(43,80%,55%)] animate-pulse" />
                     <span className="text-[10px] text-[hsl(43,80%,55%)] font-mono">{t("builder.live", "LIVE")}</span>
                   </div>
                 )}
               </div>
               <div className="flex items-center gap-2">
                 {(isBuilding || isGeneratingPlan) && (
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="w-3 h-3 text-[hsl(0,0%,40%)]" />
-                    <span className="text-[10px] font-mono text-[hsl(0,0%,45%)]">{formatTime(elapsedTime)}</span>
+                  <div className="flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-[hsl(0,0%,35%)]" />
+                    <span className="text-[10px] font-mono text-[hsl(0,0%,40%)]">{formatTime(elapsedTime)}</span>
                   </div>
                 )}
                 {buildToolCalls.length > 0 && (
-                  <Badge variant="outline" className="text-[9px] gap-1">
-                    <Hash className="w-2.5 h-2.5" />
-                    {buildToolCalls.length}
-                  </Badge>
+                  <span className="text-[10px] font-mono text-[hsl(0,0%,35%)]">
+                    {buildToolCalls.length} ops
+                  </span>
                 )}
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={handleStartOver}
                   disabled={isBuilding}
-                  className="gap-1 text-[11px] text-[hsl(0,0%,45%)]"
+                  className="gap-1 text-[11px] text-[hsl(0,0%,40%)]"
                   data-testid="button-start-over"
                 >
                   <RotateCcw className="w-3 h-3" />
-                  {t("builder.startOver", "Start Over")}
+                  {t("builder.startOver", "Reset")}
                 </Button>
               </div>
             </div>
@@ -762,20 +715,20 @@ export default function BuilderPage() {
                   {currentStep === 2 && (
                     <>
                       {terminalEntries.map((entry, i) => (
-                        <div key={i} style={{ color: getEntryColor(entry.type, entry.success) }}>
+                        <div key={i} className="py-px" style={{ color: getEntryColor(entry.type, entry.success) }}>
                           {entry.text}
                         </div>
                       ))}
 
                       {planText && (
-                        <div className="mt-2 pt-2 border-t border-[hsl(0,0%,10%)]">
-                          <div className="text-[10px] text-[hsl(0,0%,35%)] mb-1">{t("builder.planOutput", "── Plan Output ──")}</div>
-                          <pre className="text-[hsl(0,0%,60%)] whitespace-pre-wrap">{planText}</pre>
+                        <div className="mt-2 pt-2 border-t border-[hsl(0,0%,8%)]">
+                          <div className="text-[10px] text-[hsl(0,0%,30%)] mb-1">--- Plan Output ---</div>
+                          <pre className="text-[hsl(0,0%,55%)] whitespace-pre-wrap">{planText}</pre>
                         </div>
                       )}
 
                       {planError && (
-                        <div className="flex items-center gap-2 text-red-400 mt-2">
+                        <div className="flex items-center gap-2 mt-2" style={{ color: "hsl(0,55%,55%)" }}>
                           <AlertCircle className="w-3 h-3 shrink-0" />
                           <span>{planError}</span>
                           <button
@@ -789,8 +742,8 @@ export default function BuilderPage() {
                       )}
 
                       {(isGeneratingPlan || planText) && (
-                        <div className="flex items-center gap-1 mt-2">
-                          <span className="text-[hsl(43,80%,55%)]">&gt;</span>
+                        <div className="flex items-center gap-1 mt-1">
+                          <span className="text-[hsl(43,80%,55%)]">$</span>
                           {isGeneratingPlan && <span className="terminal-cursor text-[hsl(43,80%,55%)]">_</span>}
                         </div>
                       )}
@@ -799,26 +752,32 @@ export default function BuilderPage() {
 
                   {currentStep >= 3 && (
                     <>
-                      {terminalEntries.map((entry, i) => (
-                        <div key={i} style={{ color: getEntryColor(entry.type, entry.success) }} className="py-px">
-                          {entry.type === "tool" && (
-                            <span className="text-[hsl(0,0%,25%)] me-2 select-none">
-                              {terminalEntries.slice(0, i + 1).filter(e => e.type === "tool").length.toString().padStart(2, "0")}
-                            </span>
-                          )}
-                          {entry.text}
-                        </div>
-                      ))}
+                      {terminalEntries.map((entry, i) => {
+                        const ToolIcon = entry.toolName ? getToolIcon(entry.toolName) : null;
+                        return (
+                          <div key={i} className="py-px flex items-start gap-1.5" style={{ color: getEntryColor(entry.type, entry.success) }}>
+                            {entry.type === "tool" && ToolIcon && (
+                              <ToolIcon className="w-3 h-3 shrink-0 mt-0.5 opacity-50" />
+                            )}
+                            {entry.type === "tool" && (
+                              <span className="text-[hsl(0,0%,22%)] select-none shrink-0">
+                                {terminalEntries.slice(0, i + 1).filter(e => e.type === "tool").length.toString().padStart(2, "0")}
+                              </span>
+                            )}
+                            <span>{entry.text}</span>
+                          </div>
+                        );
+                      })}
 
                       {buildResponse && !isBuilding && currentStep >= 4 && (
-                        <div className="mt-2 pt-2 border-t border-[hsl(0,0%,10%)]">
-                          <div className="text-[10px] text-[hsl(0,0%,35%)] mb-1">{t("builder.aiResponse", "── AI Summary ──")}</div>
-                          <pre className="text-[hsl(0,0%,55%)] whitespace-pre-wrap">{buildResponse}</pre>
+                        <div className="mt-2 pt-2 border-t border-[hsl(0,0%,8%)]">
+                          <div className="text-[10px] text-[hsl(0,0%,30%)] mb-1">--- AI Summary ---</div>
+                          <pre className="text-[hsl(0,0%,50%)] whitespace-pre-wrap">{buildResponse}</pre>
                         </div>
                       )}
 
                       {buildError && (
-                        <div className="flex items-center gap-2 text-red-400 mt-2 pt-2 border-t border-[hsl(0,0%,10%)]">
+                        <div className="flex items-center gap-2 mt-2 pt-2 border-t border-[hsl(0,0%,8%)]" style={{ color: "hsl(0,55%,55%)" }}>
                           <AlertCircle className="w-3 h-3 shrink-0" />
                           <span>{buildError}</span>
                           <button
@@ -833,9 +792,9 @@ export default function BuilderPage() {
 
                       {isBuilding && (
                         <div className="flex items-center gap-1 mt-1">
-                          <span className="text-[hsl(43,80%,55%)]">&gt;</span>
+                          <span className="text-[hsl(43,80%,55%)]">$</span>
                           <span className="terminal-cursor text-[hsl(43,80%,55%)]">_</span>
-                          {buildProgress && <span className="text-[hsl(0,0%,35%)] ms-2">{buildProgress}</span>}
+                          {buildProgress && <span className="text-[hsl(0,0%,30%)] ms-2">{buildProgress}</span>}
                         </div>
                       )}
                     </>
@@ -843,14 +802,14 @@ export default function BuilderPage() {
                 </div>
 
                 {currentStep === 2 && planText && !isGeneratingPlan && !planError && (
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,5%)" }}>
-                    <span className="text-[11px] text-[hsl(0,0%,45%)]">{t("builder.reviewPlan", "Review the plan above")}</span>
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[hsl(0,0%,10%)]" style={{ background: "hsl(0,0%,4%)" }}>
+                    <span className="text-[11px] text-[hsl(0,0%,40%)]">{t("builder.reviewPlan", "Review the plan above")}</span>
                     <div className="flex items-center gap-2">
                       <Button variant="outline" size="sm" onClick={handleStartOver} className="text-[11px]" data-testid="button-reject-plan">
                         {t("builder.reject", "Reject")}
                       </Button>
                       <Button size="sm" onClick={handleApprovePlan} className="gap-1.5 text-[11px]" data-testid="button-approve-plan">
-                        <Rocket className="w-3 h-3" />
+                        <Play className="w-3 h-3" />
                         {t("builder.approveBuild", "Approve & Build")}
                       </Button>
                     </div>
@@ -858,10 +817,10 @@ export default function BuilderPage() {
                 )}
 
                 {currentStep >= 4 && generatedProject && (
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,5%)" }}>
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[hsl(0,0%,10%)]" style={{ background: "hsl(0,0%,4%)" }}>
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                      <span className="text-[11px] text-[hsl(0,0%,60%)]">
+                      <span className="text-[11px] text-[hsl(0,0%,55%)]">
                         {t("builder.projectReady", "Project Generated!")} — {generatedProject}
                       </span>
                     </div>
@@ -892,11 +851,11 @@ export default function BuilderPage() {
               </div>
 
               {showPreview && generatedProject && (
-                <div className="w-1/2 border-s border-[hsl(0,0%,12%)] flex flex-col" data-testid="container-live-preview">
-                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,6%)" }}>
+                <div className="w-1/2 border-s border-[hsl(0,0%,10%)] flex flex-col" data-testid="container-live-preview">
+                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,10%)]" style={{ background: "hsl(0,0%,5%)" }}>
                     <div className="flex items-center gap-2">
                       <Monitor className="w-3.5 h-3.5 text-[hsl(43,80%,55%)]" />
-                      <span className="text-[11px] font-mono text-[hsl(0,0%,50%)]">
+                      <span className="text-[11px] font-mono text-[hsl(0,0%,45%)]">
                         {t("builder.livePreview", "Live Preview")}
                       </span>
                     </div>
@@ -918,10 +877,10 @@ export default function BuilderPage() {
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-            <div className="text-center space-y-3 pt-4" data-testid="container-hero">
-              <MiniLogo size={56} />
-              <h1 className="text-xl sm:text-2xl font-bold text-foreground mt-3" data-testid="text-builder-title">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+            <div className="text-center space-y-2 pt-2" data-testid="container-hero">
+              <MiniLogo size={48} />
+              <h1 className="text-lg sm:text-xl font-bold text-foreground mt-2" data-testid="text-builder-title">
                 {t("builder.title", "What do you want to build?")}
               </h1>
               <p className="text-xs text-muted-foreground max-w-md mx-auto" data-testid="text-builder-subtitle">
@@ -930,13 +889,13 @@ export default function BuilderPage() {
             </div>
 
             <div className="max-w-2xl mx-auto" data-testid="container-prompt">
-              <div className="rounded-md overflow-hidden border border-[hsl(0,0%,15%)]">
-                <div className="flex items-center gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,15%)]" style={{ background: "hsl(0,0%,8%)" }}>
-                  <Terminal className="w-3.5 h-3.5 text-[hsl(43,80%,55%)]" />
-                  <span className="text-[11px] font-mono text-[hsl(0,0%,45%)]">{t("builder.command", "command")}</span>
+              <div className="rounded-md overflow-hidden border border-[hsl(0,0%,12%)]">
+                <div className="flex items-center gap-2 px-3 py-1 border-b border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,6%)" }}>
+                  <Terminal className="w-3 h-3 text-[hsl(43,80%,55%)]" />
+                  <span className="text-[10px] font-mono text-[hsl(0,0%,30%)]">{t("builder.command", "command")}</span>
                 </div>
-                <div className="flex items-center gap-2 p-2" style={{ background: "hsl(0,0%,3%)" }}>
-                  <span className="text-[hsl(43,80%,55%)] font-mono text-sm ps-1">&gt;</span>
+                <div className="flex items-center gap-2 p-2" style={{ background: "hsl(0,0%,2%)" }}>
+                  <span className="text-[hsl(43,80%,55%)] font-mono text-sm ps-1">$</span>
                   <input
                     ref={inputRef}
                     type="text"
@@ -944,7 +903,7 @@ export default function BuilderPage() {
                     onChange={(e) => setPrompt(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handlePromptSubmit()}
                     placeholder={t("builder.promptPlaceholder", "Describe your project...")}
-                    className="flex-1 bg-transparent border-0 outline-none text-sm text-foreground placeholder:text-[hsl(0,0%,25%)] font-mono"
+                    className="flex-1 bg-transparent border-0 outline-none text-sm text-foreground placeholder:text-[hsl(0,0%,22%)] font-mono"
                     data-testid="input-project-prompt"
                   />
                   <Button
@@ -959,7 +918,7 @@ export default function BuilderPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-6 sm:gap-10 py-3" data-testid="container-arch-diagram">
+            <div className="flex items-center justify-center gap-6 sm:gap-10 py-2" data-testid="container-arch-diagram">
               {[
                 { icon: Code2, label: t("builder.frontend", "Frontend"), color: "hsl(43,80%,55%)" },
                 { icon: Server, label: t("builder.backend", "Backend"), color: "hsl(43,60%,45%)" },
@@ -967,13 +926,13 @@ export default function BuilderPage() {
               ].map((item, idx) => (
                 <div key={idx} className="flex items-center gap-4 sm:gap-5">
                   <div className="flex flex-col items-center gap-1.5">
-                    <div className="w-10 h-10 rounded-md border border-[hsl(0,0%,18%)] flex items-center justify-center" style={{ background: "hsl(0,0%,6%)" }}>
+                    <div className="w-9 h-9 rounded-md border border-[hsl(0,0%,15%)] flex items-center justify-center" style={{ background: "hsl(0,0%,5%)" }}>
                       <item.icon className="w-4 h-4" style={{ color: item.color }} />
                     </div>
-                    <span className="text-[10px] text-[hsl(0,0%,40%)]">{item.label}</span>
+                    <span className="text-[10px] text-[hsl(0,0%,35%)]">{item.label}</span>
                   </div>
-                  {idx < 2 && <ArrowRight className="w-4 h-4 text-[hsl(0,0%,20%)] hidden sm:block" />}
-                  {idx < 2 && <ArrowDown className="w-4 h-4 text-[hsl(0,0%,20%)] sm:hidden" />}
+                  {idx < 2 && <ArrowRight className="w-3.5 h-3.5 text-[hsl(0,0%,18%)] hidden sm:block" />}
+                  {idx < 2 && <ArrowDown className="w-3.5 h-3.5 text-[hsl(0,0%,18%)] sm:hidden" />}
                 </div>
               ))}
             </div>
@@ -1012,7 +971,7 @@ export default function BuilderPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3" data-testid="container-template-grid">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5" data-testid="container-template-grid">
                 {filteredTemplates.map((tmpl) => {
                   const Icon = tmpl.icon;
                   const isSelected = selectedTemplate === tmpl.id;

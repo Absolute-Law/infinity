@@ -1859,7 +1859,7 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
 
         if (phase !== "plan") {
           requestParams.tools = TOOL_DEFINITIONS;
-          requestParams.tool_choice = toolRound === 1 ? "required" : "auto";
+          requestParams.tool_choice = "auto";
         }
 
         let response;
@@ -1897,7 +1897,7 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
           } catch (modelErr: any) {
             lastErr = modelErr;
             const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
-            if (errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402) {
+            if (errStatus === 400 || errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402) {
               console.warn(`Builder: Model ${tryModel} unavailable (${errStatus}), trying next...`);
               await new Promise(r => setTimeout(r, 300));
               continue;
