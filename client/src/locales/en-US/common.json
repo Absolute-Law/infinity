@@ -40,7 +40,7 @@
     "documentation": "Documentation",
     "emergencyStop": "Emergency Stop",
     "builder": "Builder",
-    "iceEngine": "Infinity Engine"
+    "infinityEngine": "Infinity Engine"
   },
   "projects": {
     "title": "Projects",
