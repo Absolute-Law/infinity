@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -47,6 +47,15 @@ import {
   Activity,
   Bot,
   ChevronDown,
+  ChevronUp,
+  Monitor,
+  Clock,
+  Hash,
+  Maximize2,
+  Minimize2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RotateCcw,
 } from "lucide-react";
 
 const CATEGORIES = [
@@ -101,6 +110,15 @@ interface ToolCallInfo {
   args: Record<string, any>;
   id: string;
   round: number;
+  success?: boolean;
+  timestamp?: number;
+}
+
+interface TerminalEntry {
+  type: "system" | "tool" | "result" | "error" | "info" | "ai";
+  text: string;
+  timestamp: number;
+  toolName?: string;
   success?: boolean;
 }
 
@@ -160,44 +178,6 @@ function getToolLabel(toolName: string, t: any): string {
   return labels[toolName] || toolName;
 }
 
-function StepIndicator({ currentStep }: { currentStep: number }) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap" data-testid="container-step-indicator">
-      {STEPS.map((step, idx) => {
-        const isActive = currentStep === step.id;
-        const isCompleted = currentStep > step.id;
-        return (
-          <div key={step.id} className="flex items-center gap-1 sm:gap-1.5">
-            <div
-              className={`flex items-center gap-1.5 px-2 sm:px-3 py-1 rounded-md text-[11px] font-medium transition-all ${
-                isCompleted
-                  ? "text-[hsl(43,80%,55%)] bg-[hsl(43,80%,55%,0.1)]"
-                  : isActive
-                  ? "text-[hsl(43,80%,55%)] bg-[hsl(43,80%,55%,0.15)] ring-1 ring-[hsl(43,80%,55%,0.3)]"
-                  : "text-muted-foreground/60 bg-muted/30"
-              }`}
-              data-testid={`step-${step.id}`}
-            >
-              {isCompleted ? (
-                <CheckCircle2 className="w-3 h-3" />
-              ) : isActive ? (
-                <CircleDot className="w-3 h-3" />
-              ) : (
-                <span className="w-3 h-3 flex items-center justify-center text-[9px]">{step.id}</span>
-              )}
-              <span className="hidden sm:inline">{t(step.labelKey)}</span>
-            </div>
-            {idx < STEPS.length - 1 && (
-              <ChevronRight className="w-3 h-3 text-muted-foreground/30" />
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function FileTreeView({ node, depth = 0 }: { node: FileNode; depth?: number }) {
   const [expanded, setExpanded] = useState(depth < 2);
 
@@ -205,13 +185,14 @@ function FileTreeView({ node, depth = 0 }: { node: FileNode; depth?: number }) {
     return (
       <div>
         <button
-          className="flex items-center gap-1.5 py-0.5 px-1 w-full text-left text-xs hover-elevate rounded"
-          style={{ paddingLeft: `${depth * 12 + 4}px` }}
+          className="flex items-center gap-1.5 py-0.5 px-1 w-full text-left text-[11px] hover-elevate rounded"
+          style={{ paddingInlineStart: `${depth * 14 + 4}px` }}
           onClick={() => setExpanded(!expanded)}
+          data-testid={`file-tree-dir-${node.name}`}
         >
-          <ChevronRight className={`w-3 h-3 text-muted-foreground transition-transform ${expanded ? "rotate-90" : ""}`} />
+          <ChevronRight className={`w-3 h-3 text-[hsl(0,0%,40%)] transition-transform ${expanded ? "rotate-90" : ""}`} />
           <Folder className="w-3.5 h-3.5 text-[hsl(43,80%,55%)]" />
-          <span>{node.name}/</span>
+          <span className="text-[hsl(0,0%,70%)]">{node.name}</span>
         </button>
         {expanded && node.children?.map((child) => (
           <FileTreeView key={child.path} node={child} depth={depth + 1} />
@@ -222,126 +203,152 @@ function FileTreeView({ node, depth = 0 }: { node: FileNode; depth?: number }) {
 
   return (
     <div
-      className="flex items-center gap-1.5 py-0.5 px-1 text-xs text-muted-foreground"
-      style={{ paddingLeft: `${depth * 12 + 4}px` }}
+      className="flex items-center gap-1.5 py-0.5 px-1 text-[11px] text-[hsl(0,0%,50%)]"
+      style={{ paddingInlineStart: `${depth * 14 + 4}px` }}
+      data-testid={`file-tree-file-${node.name}`}
     >
-      <FileCode className="w-3.5 h-3.5" />
+      <FileCode className="w-3.5 h-3.5 text-[hsl(0,0%,35%)]" />
       <span className="truncate">{node.name}</span>
     </div>
   );
 }
 
-function TerminalToolLog({ calls, isBuilding, buildProgress, buildResponse, buildError, onRetry, t }: {
-  calls: ToolCallInfo[];
+function ProgressSidebar({
+  currentStep,
+  toolCalls,
+  elapsedTime,
+  projectName,
+  selectedTemplate,
+  projectFiles,
+  isBuilding,
+  isGeneratingPlan,
+  t,
+}: {
+  currentStep: number;
+  toolCalls: ToolCallInfo[];
+  elapsedTime: number;
+  projectName: string;
+  selectedTemplate: string | null;
+  projectFiles?: FileNode[];
   isBuilding: boolean;
-  buildProgress: string;
-  buildResponse: string;
-  buildError: string;
-  onRetry: () => void;
+  isGeneratingPlan: boolean;
   t: any;
 }) {
-  const logRef = useRef<HTMLDivElement>(null);
+  const formatTime = (s: number) => {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return m > 0 ? `${m}m ${sec}s` : `${sec}s`;
+  };
 
-  useEffect(() => {
-    if (logRef.current) {
-      logRef.current.scrollTop = logRef.current.scrollHeight;
-    }
-  }, [calls, buildResponse]);
+  const successCount = toolCalls.filter(tc => tc.success === true).length;
+  const failCount = toolCalls.filter(tc => tc.success === false).length;
+  const pendingCount = toolCalls.filter(tc => tc.success === undefined).length;
 
   return (
-    <div className="rounded-md overflow-hidden border border-[hsl(0,0%,15%)]" data-testid="container-terminal-log">
-      <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,15%)]" style={{ background: "hsl(0,0%,8%)" }}>
-        <div className="flex items-center gap-2">
-          <Terminal className="w-3.5 h-3.5 text-[hsl(43,80%,55%)]" />
-          <span className="text-[11px] font-mono text-[hsl(0,0%,50%)]">
-            {t("builder.toolLog", "Build Log")}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          {isBuilding && (
-            <div className="flex items-center gap-1.5">
-              <Activity className="w-3 h-3 text-[hsl(43,80%,55%)] animate-pulse" />
-              <span className="text-[10px] text-[hsl(43,80%,55%)]">{t("builder.running", "RUNNING")}</span>
-            </div>
-          )}
-          <span className="text-[10px] text-[hsl(0,0%,40%)]">
-            {calls.length} {t("builder.operations", "operations")}
-          </span>
-        </div>
+    <div className="flex flex-col h-full">
+      <div className="px-3 py-2 border-b border-[hsl(0,0%,12%)] flex items-center gap-2" style={{ background: "hsl(0,0%,6%)" }}>
+        <MiniLogo size={20} />
+        <span className="text-[11px] font-semibold text-[hsl(43,80%,55%)]">Infinity</span>
+        {(isBuilding || isGeneratingPlan) && (
+          <span className="text-[10px] font-mono text-[hsl(0,0%,45%)] ms-auto">{formatTime(elapsedTime)}</span>
+        )}
       </div>
 
-      <div
-        ref={logRef}
-        className="font-mono text-[11px] leading-relaxed overflow-y-auto p-3 space-y-0.5"
-        style={{ background: "hsl(0,0%,3%)", maxHeight: "320px", minHeight: "180px" }}
-        data-testid="terminal-output-build"
-      >
-        {calls.length === 0 && isBuilding && (
-          <div className="flex items-center gap-2 text-[hsl(0,0%,40%)]">
-            <Loader2 className="w-3 h-3 animate-spin" />
-            <span>{t("builder.waitingForAgent", "Initializing agent...")}</span>
+      <div className="flex-1 overflow-y-auto">
+        <div className="p-3 space-y-3">
+          <div className="space-y-1">
+            <span className="text-[10px] uppercase tracking-wider text-[hsl(0,0%,35%)] font-medium">
+              {t("builder.progress", "Progress")}
+            </span>
+            {STEPS.map((step) => {
+              const isActive = currentStep === step.id;
+              const isCompleted = currentStep > step.id;
+              const StepIcon = step.icon;
+              return (
+                <div
+                  key={step.id}
+                  className={`flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] transition-all ${
+                    isActive
+                      ? "bg-[hsl(43,80%,55%,0.1)] text-[hsl(43,80%,55%)]"
+                      : isCompleted
+                      ? "text-[hsl(0,0%,55%)]"
+                      : "text-[hsl(0,0%,30%)]"
+                  }`}
+                  data-testid={`progress-step-${step.id}`}
+                >
+                  {isCompleted ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  ) : isActive ? (
+                    <CircleDot className="w-3.5 h-3.5 text-[hsl(43,80%,55%)] shrink-0" />
+                  ) : (
+                    <div className="w-3.5 h-3.5 rounded-full border border-[hsl(0,0%,25%)] shrink-0 flex items-center justify-center">
+                      <span className="text-[8px]">{step.id}</span>
+                    </div>
+                  )}
+                  <span className="font-medium">{t(step.labelKey)}</span>
+                  {isActive && (isBuilding || isGeneratingPlan) && (
+                    <Loader2 className="w-3 h-3 animate-spin ms-auto shrink-0" />
+                  )}
+                </div>
+              );
+            })}
           </div>
-        )}
 
-        {calls.map((call, i) => {
-          const Icon = getToolIcon(call.tool);
-          const label = getToolLabel(call.tool, t);
-          let detail = "";
-          if (call.args.path || call.args.file_path) {
-            detail = call.args.path || call.args.file_path;
-          } else if (call.args.name) {
-            detail = call.args.name;
-          } else if (call.args.command) {
-            detail = call.args.command.slice(0, 80);
-          } else if (call.args.packages) {
-            detail = (call.args.packages || []).join(", ");
-          }
-
-          return (
-            <div key={call.id || i} className="flex items-start gap-2 py-0.5" data-testid={`tool-call-${call.id}`}>
-              <span className="text-[hsl(0,0%,30%)] select-none shrink-0 w-5 text-right">{i + 1}</span>
-              {call.success === undefined ? (
-                <Loader2 className="w-3 h-3 animate-spin text-[hsl(43,80%,55%)] shrink-0 mt-0.5" />
-              ) : call.success ? (
-                <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle className="w-3 h-3 text-red-400 shrink-0 mt-0.5" />
+          {projectName && (
+            <div className="space-y-1.5 pt-2 border-t border-[hsl(0,0%,12%)]">
+              <span className="text-[10px] uppercase tracking-wider text-[hsl(0,0%,35%)] font-medium">
+                {t("builder.projectInfo", "Project")}
+              </span>
+              <div className="flex items-center gap-2">
+                <FolderOpen className="w-3 h-3 text-[hsl(43,80%,55%)]" />
+                <span className="text-[11px] text-[hsl(0,0%,70%)] truncate">{projectName}</span>
+              </div>
+              {selectedTemplate && (
+                <div className="flex items-center gap-2">
+                  <Code2 className="w-3 h-3 text-[hsl(0,0%,40%)]" />
+                  <span className="text-[11px] text-[hsl(0,0%,50%)]">
+                    {t(TEMPLATES.find(tmpl => tmpl.id === selectedTemplate)?.nameKey || "")}
+                  </span>
+                </div>
               )}
-              <span className="text-[hsl(43,80%,55%)]">{label}</span>
-              {detail && <span className="text-[hsl(0,0%,45%)] truncate">{detail}</span>}
             </div>
-          );
-        })}
+          )}
 
-        {buildProgress && (
-          <div className="flex items-center gap-2 text-[hsl(43,75%,60%)] mt-1">
-            <Loader2 className="w-3 h-3 animate-spin" />
-            <span>{buildProgress}</span>
-          </div>
-        )}
+          {toolCalls.length > 0 && (
+            <div className="space-y-1.5 pt-2 border-t border-[hsl(0,0%,12%)]">
+              <span className="text-[10px] uppercase tracking-wider text-[hsl(0,0%,35%)] font-medium">
+                {t("builder.stats", "Statistics")}
+              </span>
+              <div className="grid grid-cols-3 gap-1.5">
+                <div className="text-center p-1.5 rounded-md" style={{ background: "hsl(0,0%,8%)" }}>
+                  <div className="text-sm font-bold text-[hsl(43,80%,55%)]">{toolCalls.length}</div>
+                  <div className="text-[9px] text-[hsl(0,0%,40%)]">{t("builder.total", "Total")}</div>
+                </div>
+                <div className="text-center p-1.5 rounded-md" style={{ background: "hsl(0,0%,8%)" }}>
+                  <div className="text-sm font-bold text-emerald-500">{successCount}</div>
+                  <div className="text-[9px] text-[hsl(0,0%,40%)]">{t("builder.done", "Done")}</div>
+                </div>
+                <div className="text-center p-1.5 rounded-md" style={{ background: "hsl(0,0%,8%)" }}>
+                  <div className="text-sm font-bold text-[hsl(0,0%,50%)]">{pendingCount || failCount}</div>
+                  <div className="text-[9px] text-[hsl(0,0%,40%)]">{failCount > 0 ? t("builder.failed", "Err") : t("builder.pending", "Wait")}</div>
+                </div>
+              </div>
+            </div>
+          )}
 
-        {buildResponse && (
-          <div className="mt-2 pt-2 border-t border-[hsl(0,0%,12%)]">
-            <pre className="text-[hsl(0,0%,55%)] whitespace-pre-wrap">{buildResponse}</pre>
-          </div>
-        )}
-
-        {buildError && (
-          <div className="flex items-center gap-2 text-red-400 mt-2 pt-2 border-t border-[hsl(0,0%,12%)]">
-            <AlertCircle className="w-3 h-3 shrink-0" />
-            <span>{buildError}</span>
-            <button onClick={onRetry} className="text-[hsl(43,80%,55%)] underline ml-2" data-testid="button-retry-build">
-              {t("builder.retry", "Retry")}
-            </button>
-          </div>
-        )}
-
-        {isBuilding && (
-          <div className="flex items-center gap-1 mt-1">
-            <span className="text-[hsl(43,80%,55%)]">&gt;</span>
-            <span className="terminal-cursor text-[hsl(43,80%,55%)]">_</span>
-          </div>
-        )}
+          {projectFiles && projectFiles.length > 0 && (
+            <div className="space-y-1.5 pt-2 border-t border-[hsl(0,0%,12%)]">
+              <span className="text-[10px] uppercase tracking-wider text-[hsl(0,0%,35%)] font-medium">
+                {t("builder.fileTree", "Files")}
+              </span>
+              <div className="max-h-48 overflow-y-auto" data-testid="sidebar-file-tree">
+                {projectFiles.map((node) => (
+                  <FileTreeView key={node.path} node={node} />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -352,6 +359,7 @@ export default function BuilderPage() {
   const { toast } = useToast();
   const isRTL = i18n.language === "ar-SA";
   const inputRef = useRef<HTMLInputElement>(null);
+  const terminalRef = useRef<HTMLDivElement>(null);
 
   const searchString = useSearch();
   const urlParams = new URLSearchParams(searchString);
@@ -366,6 +374,7 @@ export default function BuilderPage() {
   const [generatedProject, setGeneratedProject] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [autoTriggered, setAutoTriggered] = useState(false);
+  const [showSidebar, setShowSidebar] = useState(true);
 
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
   const [planText, setPlanText] = useState("");
@@ -377,6 +386,7 @@ export default function BuilderPage() {
   const [buildError, setBuildError] = useState("");
   const [buildResponse, setBuildResponse] = useState("");
   const [elapsedTime, setElapsedTime] = useState(0);
+  const [terminalEntries, setTerminalEntries] = useState<TerminalEntry[]>([]);
 
   useEffect(() => {
     if (initialPrompt && !autoTriggered && currentStep === 1) {
@@ -400,6 +410,12 @@ export default function BuilderPage() {
     return () => clearInterval(interval);
   }, [isBuilding, isGeneratingPlan]);
 
+  useEffect(() => {
+    if (terminalRef.current) {
+      terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
+    }
+  }, [terminalEntries, buildResponse, planText]);
+
   const filteredTemplates = TEMPLATES.filter((tmpl) => {
     const matchesCategory = selectedCategory === "all" || tmpl.category === selectedCategory;
     const matchesSearch = searchQuery === "" ||
@@ -413,11 +429,18 @@ export default function BuilderPage() {
     enabled: !!generatedProject && currentStep >= 4,
   });
 
+  const addTerminalEntry = useCallback((entry: Omit<TerminalEntry, "timestamp">) => {
+    setTerminalEntries(prev => [...prev, { ...entry, timestamp: Date.now() }]);
+  }, []);
+
   const startPlanGeneration = async (description: string, template: string, name: string) => {
     setIsGeneratingPlan(true);
     setPlanText("");
     setPlanError("");
     setCurrentStep(2);
+    setTerminalEntries([]);
+    addTerminalEntry({ type: "system", text: `$ infinity plan --project="${name}" --template="${template}"` });
+    addTerminalEntry({ type: "info", text: t("builder.analyzingRequirements", "Analyzing project requirements...") });
 
     try {
       const response = await fetch("/api/builder/generate", {
@@ -432,7 +455,8 @@ export default function BuilderPage() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to generate plan");
+        const errText = await response.text().catch(() => "");
+        throw new Error(errText || "Failed to generate plan");
       }
 
       const reader = response.body?.getReader();
@@ -455,8 +479,10 @@ export default function BuilderPage() {
                 }
                 if (event.type === "error") {
                   setPlanError(event.error || "Plan generation failed");
+                  addTerminalEntry({ type: "error", text: `ERROR: ${event.error || "Plan generation failed"}` });
                 }
                 if (event.type === "done") {
+                  addTerminalEntry({ type: "info", text: t("builder.planComplete", "Plan generated successfully") });
                   break;
                 }
               } catch {}
@@ -466,6 +492,7 @@ export default function BuilderPage() {
       }
     } catch (err: any) {
       setPlanError(err.message || "Failed to generate plan");
+      addTerminalEntry({ type: "error", text: `ERROR: ${err.message || "Failed to generate plan"}` });
     } finally {
       setIsGeneratingPlan(false);
     }
@@ -478,6 +505,9 @@ export default function BuilderPage() {
     setBuildProgress("");
     setBuildError("");
     setBuildResponse("");
+    setTerminalEntries([]);
+    addTerminalEntry({ type: "system", text: `$ infinity build --project="${projectName}"` });
+    addTerminalEntry({ type: "info", text: t("builder.startingBuild", "Starting build process...") });
 
     try {
       const response = await fetch("/api/builder/generate", {
@@ -492,7 +522,8 @@ export default function BuilderPage() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to start build");
+        const errText = await response.text().catch(() => "");
+        throw new Error(errText || "Failed to start build");
       }
 
       const reader = response.body?.getReader();
@@ -516,13 +547,21 @@ export default function BuilderPage() {
                 }
 
                 if (event.type === "tool_call") {
-                  setBuildProgress(getToolLabel(event.tool, t));
+                  const label = getToolLabel(event.tool, t);
+                  const detail = event.args?.path || event.args?.file_path || event.args?.name || event.args?.command?.slice(0, 60) || "";
+                  setBuildProgress(label);
                   setBuildToolCalls(prev => [...prev, {
                     tool: event.tool,
                     args: event.args || {},
                     id: event.id,
                     round: event.round || 0,
+                    timestamp: Date.now(),
                   }]);
+                  addTerminalEntry({
+                    type: "tool",
+                    text: `[${label}] ${detail}`,
+                    toolName: event.tool,
+                  });
                 }
 
                 if (event.type === "tool_result") {
@@ -532,17 +571,26 @@ export default function BuilderPage() {
                     prev.map(tc => tc.id === event.id ? { ...tc, success } : tc)
                   );
                   setBuildProgress("");
+                  addTerminalEntry({
+                    type: "result",
+                    text: success
+                      ? `  ✓ ${t("builder.success", "completed")}`
+                      : `  ✗ ${result?.error || t("builder.failed", "failed")}`,
+                    success,
+                  });
                 }
 
                 if (event.type === "done") {
                   setGeneratedProject(event.projectName || projectName);
                   setCurrentStep(4);
                   queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+                  addTerminalEntry({ type: "info", text: `\n${t("builder.buildComplete", "Build completed successfully!")}` });
                   toast({ title: t("builder.projectCreated", "Project created successfully!") });
                 }
 
                 if (event.type === "error") {
                   setBuildError(event.error || "Build failed");
+                  addTerminalEntry({ type: "error", text: `ERROR: ${event.error || "Build failed"}` });
                 }
               } catch {}
             }
@@ -551,6 +599,7 @@ export default function BuilderPage() {
       }
     } catch (err: any) {
       setBuildError(err.message || "Build failed");
+      addTerminalEntry({ type: "error", text: `ERROR: ${err.message || "Build failed"}` });
     } finally {
       setIsBuilding(false);
     }
@@ -558,15 +607,10 @@ export default function BuilderPage() {
 
   const handlePromptSubmit = () => {
     if (!prompt.trim()) return;
-
     const autoDetect = detectTemplateFromPrompt(prompt);
-    if (autoDetect) {
-      setSelectedTemplate(autoDetect);
-    }
-
+    if (autoDetect) setSelectedTemplate(autoDetect);
     const cleanName = prompt.trim().split(/\s+/).slice(0, 3).join("-").toLowerCase().replace(/[^a-z0-9-]/g, "") || "my-project";
     setProjectName(cleanName);
-
     startPlanGeneration(prompt, autoDetect || selectedTemplate || "empty", cleanName);
   };
 
@@ -590,6 +634,7 @@ export default function BuilderPage() {
     setIsGeneratingPlan(false);
     setCurrentStep(1);
     setElapsedTime(0);
+    setTerminalEntries([]);
   };
 
   const detectTemplateFromPrompt = (text: string): string | null => {
@@ -617,81 +662,318 @@ export default function BuilderPage() {
     return m > 0 ? `${m}m ${sec}s` : `${sec}s`;
   };
 
+  const getEntryColor = (type: string, success?: boolean) => {
+    switch (type) {
+      case "system": return "hsl(43,80%,55%)";
+      case "tool": return "hsl(43,70%,60%)";
+      case "result": return success ? "hsl(140,60%,55%)" : "hsl(0,60%,55%)";
+      case "error": return "hsl(0,60%,55%)";
+      case "info": return "hsl(0,0%,50%)";
+      case "ai": return "hsl(0,0%,60%)";
+      default: return "hsl(0,0%,50%)";
+    }
+  };
+
+  const isWorkspaceView = currentStep >= 2;
+
   return (
-    <div className="h-full overflow-y-auto" dir={isRTL ? "rtl" : "ltr"}>
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-6">
-
-        {currentStep > 1 && (
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <StepIndicator currentStep={currentStep} />
-            <div className="flex items-center gap-2">
-              {(isBuilding || isGeneratingPlan) && (
-                <span className="text-[10px] font-mono text-[hsl(0,0%,45%)]">{formatTime(elapsedTime)}</span>
-              )}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleStartOver}
-                disabled={isBuilding}
-                className="gap-1.5 text-xs"
-                data-testid="button-start-over"
-              >
-                <X className="w-3 h-3" />
-                {t("builder.startOver", "Start Over")}
-              </Button>
+    <div className="h-full overflow-hidden flex flex-col" dir={isRTL ? "rtl" : "ltr"}>
+      {isWorkspaceView ? (
+        <div className="flex flex-1 overflow-hidden">
+          {showSidebar && (
+            <div
+              className="w-56 shrink-0 border-e border-[hsl(0,0%,12%)] overflow-hidden flex flex-col"
+              style={{ background: "hsl(0,0%,4%)" }}
+              data-testid="sidebar-progress"
+            >
+              <ProgressSidebar
+                currentStep={currentStep}
+                toolCalls={buildToolCalls}
+                elapsedTime={elapsedTime}
+                projectName={projectName}
+                selectedTemplate={selectedTemplate}
+                projectFiles={projectFiles || undefined}
+                isBuilding={isBuilding}
+                isGeneratingPlan={isGeneratingPlan}
+                t={t}
+              />
             </div>
-          </div>
-        )}
+          )}
 
-        {currentStep === 1 && (
-          <>
-            <div className="text-center space-y-2 pt-2" data-testid="container-hero">
-              <h1 className="text-xl sm:text-2xl font-bold text-foreground" data-testid="text-builder-title">
-                {t("builder.title", "Automate Everything in One")}
-              </h1>
-              <p className="text-xs text-muted-foreground max-w-md mx-auto" data-testid="text-builder-subtitle">
-                {t("builder.subtitle", "Frontend . Backend . Database & More")}
-              </p>
-            </div>
-
-            <div className="max-w-2xl mx-auto" data-testid="container-prompt">
-              <div className="relative">
-                <Input
-                  ref={inputRef}
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handlePromptSubmit()}
-                  placeholder={t("builder.promptPlaceholder", "Describe your project... e.g. Build an order management system for a coffee shop")}
-                  className="pr-12 py-6 text-sm"
-                  data-testid="input-project-prompt"
-                />
+          <div className="flex-1 flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,12%)] shrink-0" style={{ background: "hsl(0,0%,6%)" }}>
+              <div className="flex items-center gap-2">
                 <Button
                   size="icon"
-                  className="absolute top-1/2 -translate-y-1/2 end-1.5"
-                  onClick={handlePromptSubmit}
-                  disabled={!prompt.trim()}
-                  data-testid="button-submit-prompt"
+                  variant="ghost"
+                  onClick={() => setShowSidebar(!showSidebar)}
+                  data-testid="button-toggle-sidebar"
                 >
-                  {isRTL ? <Send className="w-4 h-4 rotate-180" /> : <Send className="w-4 h-4" />}
+                  {showSidebar ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+                </Button>
+                <div className="flex items-center gap-1.5">
+                  <Terminal className="w-3.5 h-3.5 text-[hsl(43,80%,55%)]" />
+                  <span className="text-[11px] font-mono text-[hsl(0,0%,50%)]">
+                    {currentStep === 2 ? t("builder.planPhase", "Planning") : currentStep === 3 ? t("builder.buildPhase", "Building") : t("builder.complete", "Complete")}
+                  </span>
+                </div>
+                {(isBuilding || isGeneratingPlan) && (
+                  <div className="flex items-center gap-1.5">
+                    <Activity className="w-3 h-3 text-[hsl(43,80%,55%)] animate-pulse" />
+                    <span className="text-[10px] text-[hsl(43,80%,55%)] font-mono">{t("builder.live", "LIVE")}</span>
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {(isBuilding || isGeneratingPlan) && (
+                  <div className="flex items-center gap-1.5">
+                    <Clock className="w-3 h-3 text-[hsl(0,0%,40%)]" />
+                    <span className="text-[10px] font-mono text-[hsl(0,0%,45%)]">{formatTime(elapsedTime)}</span>
+                  </div>
+                )}
+                {buildToolCalls.length > 0 && (
+                  <Badge variant="outline" className="text-[9px] gap-1">
+                    <Hash className="w-2.5 h-2.5" />
+                    {buildToolCalls.length}
+                  </Badge>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={handleStartOver}
+                  disabled={isBuilding}
+                  className="gap-1 text-[11px] text-[hsl(0,0%,45%)]"
+                  data-testid="button-start-over"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  {t("builder.startOver", "Start Over")}
                 </Button>
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-4 sm:gap-8 py-4 flex-wrap" data-testid="container-arch-diagram">
+            <div className="flex flex-1 overflow-hidden">
+              <div className={`flex-1 flex flex-col overflow-hidden ${showPreview ? "w-1/2" : ""}`}>
+                <div
+                  ref={terminalRef}
+                  className="flex-1 overflow-y-auto p-3 font-mono text-[11px] leading-relaxed"
+                  style={{ background: "hsl(0,0%,2%)" }}
+                  data-testid="terminal-main"
+                >
+                  {currentStep === 2 && (
+                    <>
+                      {terminalEntries.map((entry, i) => (
+                        <div key={i} style={{ color: getEntryColor(entry.type, entry.success) }}>
+                          {entry.text}
+                        </div>
+                      ))}
+
+                      {planText && (
+                        <div className="mt-2 pt-2 border-t border-[hsl(0,0%,10%)]">
+                          <div className="text-[10px] text-[hsl(0,0%,35%)] mb-1">{t("builder.planOutput", "── Plan Output ──")}</div>
+                          <pre className="text-[hsl(0,0%,60%)] whitespace-pre-wrap">{planText}</pre>
+                        </div>
+                      )}
+
+                      {planError && (
+                        <div className="flex items-center gap-2 text-red-400 mt-2">
+                          <AlertCircle className="w-3 h-3 shrink-0" />
+                          <span>{planError}</span>
+                          <button
+                            onClick={() => startPlanGeneration(prompt, selectedTemplate || "empty", projectName)}
+                            className="text-[hsl(43,80%,55%)] underline ms-2"
+                            data-testid="button-retry-plan"
+                          >
+                            {t("builder.retry", "Retry")}
+                          </button>
+                        </div>
+                      )}
+
+                      {(isGeneratingPlan || planText) && (
+                        <div className="flex items-center gap-1 mt-2">
+                          <span className="text-[hsl(43,80%,55%)]">&gt;</span>
+                          {isGeneratingPlan && <span className="terminal-cursor text-[hsl(43,80%,55%)]">_</span>}
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {currentStep >= 3 && (
+                    <>
+                      {terminalEntries.map((entry, i) => (
+                        <div key={i} style={{ color: getEntryColor(entry.type, entry.success) }} className="py-px">
+                          {entry.type === "tool" && (
+                            <span className="text-[hsl(0,0%,25%)] me-2 select-none">
+                              {terminalEntries.slice(0, i + 1).filter(e => e.type === "tool").length.toString().padStart(2, "0")}
+                            </span>
+                          )}
+                          {entry.text}
+                        </div>
+                      ))}
+
+                      {buildResponse && !isBuilding && currentStep >= 4 && (
+                        <div className="mt-2 pt-2 border-t border-[hsl(0,0%,10%)]">
+                          <div className="text-[10px] text-[hsl(0,0%,35%)] mb-1">{t("builder.aiResponse", "── AI Summary ──")}</div>
+                          <pre className="text-[hsl(0,0%,55%)] whitespace-pre-wrap">{buildResponse}</pre>
+                        </div>
+                      )}
+
+                      {buildError && (
+                        <div className="flex items-center gap-2 text-red-400 mt-2 pt-2 border-t border-[hsl(0,0%,10%)]">
+                          <AlertCircle className="w-3 h-3 shrink-0" />
+                          <span>{buildError}</span>
+                          <button
+                            onClick={startProjectBuild}
+                            className="text-[hsl(43,80%,55%)] underline ms-2"
+                            data-testid="button-retry-build"
+                          >
+                            {t("builder.retry", "Retry")}
+                          </button>
+                        </div>
+                      )}
+
+                      {isBuilding && (
+                        <div className="flex items-center gap-1 mt-1">
+                          <span className="text-[hsl(43,80%,55%)]">&gt;</span>
+                          <span className="terminal-cursor text-[hsl(43,80%,55%)]">_</span>
+                          {buildProgress && <span className="text-[hsl(0,0%,35%)] ms-2">{buildProgress}</span>}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {currentStep === 2 && planText && !isGeneratingPlan && !planError && (
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,5%)" }}>
+                    <span className="text-[11px] text-[hsl(0,0%,45%)]">{t("builder.reviewPlan", "Review the plan above")}</span>
+                    <div className="flex items-center gap-2">
+                      <Button variant="outline" size="sm" onClick={handleStartOver} className="text-[11px]" data-testid="button-reject-plan">
+                        {t("builder.reject", "Reject")}
+                      </Button>
+                      <Button size="sm" onClick={handleApprovePlan} className="gap-1.5 text-[11px]" data-testid="button-approve-plan">
+                        <Rocket className="w-3 h-3" />
+                        {t("builder.approveBuild", "Approve & Build")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {currentStep >= 4 && generatedProject && (
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,5%)" }}>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                      <span className="text-[11px] text-[hsl(0,0%,60%)]">
+                        {t("builder.projectReady", "Project Generated!")} — {generatedProject}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setShowPreview(!showPreview)}
+                        className="gap-1.5 text-[11px]"
+                        data-testid="button-toggle-preview"
+                      >
+                        {showPreview ? <Minimize2 className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                        {t("builder.preview", "Preview")}
+                      </Button>
+                      <Button size="sm" variant="ghost" asChild className="text-[11px]" data-testid="button-download-project">
+                        <a href={`/api/projects/${generatedProject}/download`} download>
+                          <Download className="w-3 h-3" />
+                          {t("builder.download", "Download")}
+                        </a>
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={handleStartOver} className="gap-1.5 text-[11px]" data-testid="button-create-another">
+                        <Sparkles className="w-3 h-3" />
+                        {t("builder.createAnother", "New")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {showPreview && generatedProject && (
+                <div className="w-1/2 border-s border-[hsl(0,0%,12%)] flex flex-col" data-testid="container-live-preview">
+                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,6%)" }}>
+                    <div className="flex items-center gap-2">
+                      <Monitor className="w-3.5 h-3.5 text-[hsl(43,80%,55%)]" />
+                      <span className="text-[11px] font-mono text-[hsl(0,0%,50%)]">
+                        {t("builder.livePreview", "Live Preview")}
+                      </span>
+                    </div>
+                    <Button size="icon" variant="ghost" onClick={() => setShowPreview(false)} data-testid="button-close-preview">
+                      <X className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                  <iframe
+                    src={`/api/projects/${generatedProject}/preview`}
+                    className="flex-1 bg-white"
+                    sandbox="allow-scripts allow-same-origin"
+                    title={`${generatedProject} preview`}
+                    data-testid="iframe-live-preview"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+            <div className="text-center space-y-3 pt-4" data-testid="container-hero">
+              <MiniLogo size={56} />
+              <h1 className="text-xl sm:text-2xl font-bold text-foreground mt-3" data-testid="text-builder-title">
+                {t("builder.title", "What do you want to build?")}
+              </h1>
+              <p className="text-xs text-muted-foreground max-w-md mx-auto" data-testid="text-builder-subtitle">
+                {t("builder.subtitle", "Describe your project and Infinity will build it")}
+              </p>
+            </div>
+
+            <div className="max-w-2xl mx-auto" data-testid="container-prompt">
+              <div className="rounded-md overflow-hidden border border-[hsl(0,0%,15%)]">
+                <div className="flex items-center gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,15%)]" style={{ background: "hsl(0,0%,8%)" }}>
+                  <Terminal className="w-3.5 h-3.5 text-[hsl(43,80%,55%)]" />
+                  <span className="text-[11px] font-mono text-[hsl(0,0%,45%)]">{t("builder.command", "command")}</span>
+                </div>
+                <div className="flex items-center gap-2 p-2" style={{ background: "hsl(0,0%,3%)" }}>
+                  <span className="text-[hsl(43,80%,55%)] font-mono text-sm ps-1">&gt;</span>
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handlePromptSubmit()}
+                    placeholder={t("builder.promptPlaceholder", "Describe your project...")}
+                    className="flex-1 bg-transparent border-0 outline-none text-sm text-foreground placeholder:text-[hsl(0,0%,25%)] font-mono"
+                    data-testid="input-project-prompt"
+                  />
+                  <Button
+                    size="icon"
+                    onClick={handlePromptSubmit}
+                    disabled={!prompt.trim()}
+                    data-testid="button-submit-prompt"
+                  >
+                    {isRTL ? <Send className="w-4 h-4 rotate-180" /> : <Send className="w-4 h-4" />}
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-6 sm:gap-10 py-3" data-testid="container-arch-diagram">
               {[
                 { icon: Code2, label: t("builder.frontend", "Frontend"), color: "hsl(43,80%,55%)" },
                 { icon: Server, label: t("builder.backend", "Backend"), color: "hsl(43,60%,45%)" },
                 { icon: Database, label: t("builder.database", "Database"), color: "hsl(43,40%,40%)" },
               ].map((item, idx) => (
-                <div key={idx} className="flex items-center gap-3 sm:gap-4">
+                <div key={idx} className="flex items-center gap-4 sm:gap-5">
                   <div className="flex flex-col items-center gap-1.5">
-                    <div className="w-10 h-10 rounded-md border border-[hsl(0,0%,18%)] flex items-center justify-center" style={{ background: "hsl(0,0%,8%)" }}>
+                    <div className="w-10 h-10 rounded-md border border-[hsl(0,0%,18%)] flex items-center justify-center" style={{ background: "hsl(0,0%,6%)" }}>
                       <item.icon className="w-4 h-4" style={{ color: item.color }} />
                     </div>
-                    <span className="text-[10px] text-muted-foreground">{item.label}</span>
+                    <span className="text-[10px] text-[hsl(0,0%,40%)]">{item.label}</span>
                   </div>
-                  {idx < 2 && <ArrowRight className="w-4 h-4 text-[hsl(0,0%,25%)] hidden sm:block" />}
-                  {idx < 2 && <ArrowDown className="w-4 h-4 text-[hsl(0,0%,25%)] sm:hidden" />}
+                  {idx < 2 && <ArrowRight className="w-4 h-4 text-[hsl(0,0%,20%)] hidden sm:block" />}
+                  {idx < 2 && <ArrowDown className="w-4 h-4 text-[hsl(0,0%,20%)] sm:hidden" />}
                 </div>
               ))}
             </div>
@@ -773,292 +1055,9 @@ export default function BuilderPage() {
                 </div>
               )}
             </div>
-          </>
-        )}
-
-        {currentStep === 2 && (
-          <div className="max-w-3xl mx-auto space-y-4" data-testid="container-plan-step">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-md flex items-center justify-center" style={{ background: "hsl(43,80%,55%,0.1)" }}>
-                <Bot className="w-4 h-4 text-[hsl(43,80%,55%)]" />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold" data-testid="text-plan-title">
-                  {t("builder.planTitle", "Project Plan")}
-                </h2>
-                <p className="text-[11px] text-muted-foreground">
-                  {t("builder.planDescriptionAI", "Infinity AI is analyzing your project and creating a build plan")}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="outline" className="text-[10px]" data-testid="badge-project-name">{projectName}</Badge>
-              {selectedTemplate && (
-                <Badge variant="secondary" className="text-[10px]" data-testid="badge-template">
-                  {t(TEMPLATES.find(tmpl => tmpl.id === selectedTemplate)?.nameKey || "")}
-                </Badge>
-              )}
-            </div>
-
-            <div className="rounded-md overflow-hidden border border-[hsl(0,0%,15%)]">
-              <div className="flex items-center gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,15%)]" style={{ background: "hsl(0,0%,8%)" }}>
-                <Sparkles className="w-3.5 h-3.5 text-[hsl(43,80%,55%)]" />
-                <span className="text-[11px] font-mono text-[hsl(0,0%,50%)]">{t("builder.executionSteps", "Execution Plan")}</span>
-                {isGeneratingPlan && <Loader2 className="w-3 h-3 animate-spin text-[hsl(43,80%,55%)]" />}
-              </div>
-              <div className="p-3 font-mono text-[11px] leading-relaxed" style={{ background: "hsl(0,0%,3%)", minHeight: "120px" }}>
-                {isGeneratingPlan && !planText && (
-                  <div className="flex items-center gap-2 text-[hsl(0,0%,40%)]">
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                    <span>{t("builder.generatingPlan", "Analyzing project requirements...")}</span>
-                  </div>
-                )}
-
-                {planError && (
-                  <div className="flex items-center gap-2 text-red-400">
-                    <AlertCircle className="w-3 h-3" />
-                    <span>{planError}</span>
-                    <button
-                      onClick={() => startPlanGeneration(prompt, selectedTemplate || "empty", projectName)}
-                      className="text-[hsl(43,80%,55%)] underline ml-2"
-                    >
-                      {t("builder.retry", "Retry")}
-                    </button>
-                  </div>
-                )}
-
-                {planText && (
-                  <pre className="text-[hsl(0,0%,60%)] whitespace-pre-wrap">{planText}</pre>
-                )}
-
-                {(isGeneratingPlan || planText) && (
-                  <div className="flex items-center gap-1 mt-2">
-                    <span className="text-[hsl(43,80%,55%)]">&gt;</span>
-                    {isGeneratingPlan && <span className="terminal-cursor text-[hsl(43,80%,55%)]">_</span>}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {planText && !isGeneratingPlan && !planError && (
-              <div className="flex items-center gap-2 justify-end">
-                <Button variant="outline" size="sm" onClick={handleStartOver} data-testid="button-reject-plan">
-                  {t("builder.reject", "Reject")}
-                </Button>
-                <Button size="sm" onClick={handleApprovePlan} className="gap-1.5" data-testid="button-approve-plan">
-                  <Rocket className="w-3.5 h-3.5" />
-                  {t("builder.approveBuild", "Approve & Build")}
-                </Button>
-              </div>
-            )}
           </div>
-        )}
-
-        {currentStep === 3 && (
-          <div className="max-w-3xl mx-auto space-y-4" data-testid="container-generating">
-            <div className="flex items-center gap-3">
-              <MiniLogo size={36} />
-              <div>
-                <h2 className="text-sm font-semibold flex items-center gap-2" data-testid="text-generating-title">
-                  {t("builder.buildingProject", "Infinity is Building Your Project")}
-                  {isBuilding && <Activity className="w-3.5 h-3.5 text-[hsl(43,80%,55%)] animate-pulse" />}
-                </h2>
-                <p className="text-[11px] text-muted-foreground">
-                  {t("builder.buildingDesc", "AI Agent is creating files, writing code, and configuring your project")}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="outline" className="text-[10px] gap-1">
-                <Bot className="w-3 h-3" />
-                {projectName}
-              </Badge>
-              {buildProgress && (
-                <Badge variant="secondary" className="text-[10px] gap-1">
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                  {buildProgress}
-                </Badge>
-              )}
-            </div>
-
-            <TerminalToolLog
-              calls={buildToolCalls}
-              isBuilding={isBuilding}
-              buildProgress=""
-              buildResponse={buildResponse}
-              buildError={buildError}
-              onRetry={startProjectBuild}
-              t={t}
-            />
-          </div>
-        )}
-
-        {currentStep >= 4 && generatedProject && (
-          <div className="space-y-4" data-testid="container-result">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-md flex items-center justify-center" style={{ background: "hsl(140,60%,40%,0.15)" }}>
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold" data-testid="text-result-title">
-                  {currentStep === 5
-                    ? t("builder.deployReady", "Ready for Deployment!")
-                    : t("builder.projectReady", "Project Generated!")}
-                </h2>
-                <p className="text-[11px] text-muted-foreground">
-                  {t("builder.projectReadyDescAI", "Infinity AI Agent built your project. Preview it or download.")}
-                </p>
-              </div>
-            </div>
-
-            {buildToolCalls.length > 0 && (
-              <div className="flex items-center gap-4 text-[11px] text-muted-foreground flex-wrap">
-                <span className="flex items-center gap-1">
-                  <Wrench className="w-3 h-3 text-[hsl(43,80%,55%)]" />
-                  {buildToolCalls.length} {t("builder.toolsUsed", "tools used")}
-                </span>
-                <span className="flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                  {buildToolCalls.filter(tc => tc.success).length} {t("builder.succeeded", "succeeded")}
-                </span>
-                <span className="flex items-center gap-1">
-                  <FileCode className="w-3 h-3" />
-                  {(() => {
-                    const writeCount = buildToolCalls.filter(tc => tc.tool === "write_file" || tc.tool === "edit_file").length;
-                    const countFiles = (nodes: FileNode[] | undefined): number => {
-                      if (!nodes) return 0;
-                      return nodes.reduce((acc, n) => acc + (n.type === "file" ? 1 : countFiles(n.children)), 0);
-                    };
-                    const totalFiles = countFiles(projectFiles);
-                    return totalFiles > writeCount ? totalFiles : writeCount;
-                  })()} {t("builder.filesWritten", "files")}
-                </span>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Card>
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2">
-                      <FolderOpen className="w-4 h-4 text-[hsl(43,80%,55%)]" />
-                      <span className="font-medium text-sm" data-testid="text-generated-name">{generatedProject}</span>
-                    </div>
-                    {selectedTemplate && (
-                      <Badge variant="secondary" className="text-[10px]">
-                        {t(TEMPLATES.find(tmpl => tmpl.id === selectedTemplate)?.nameKey || "")}
-                      </Badge>
-                    )}
-                  </div>
-
-                  <p className="text-[11px] text-muted-foreground line-clamp-2" data-testid="text-generated-desc">
-                    {prompt}
-                  </p>
-
-                  <div className="border border-border rounded-md max-h-60 overflow-y-auto p-2" data-testid="container-file-tree">
-                    {projectFiles && projectFiles.length > 0 ? (
-                      projectFiles.map((node) => (
-                        <FileTreeView key={node.path} node={node} />
-                      ))
-                    ) : (
-                      <div className="flex items-center justify-center py-4">
-                        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setShowPreview(!showPreview)}
-                      className="gap-1.5 text-xs"
-                      data-testid="button-toggle-preview"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      {t("builder.preview", "Preview")}
-                    </Button>
-
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      asChild
-                      className="text-xs"
-                      data-testid="button-download-project"
-                    >
-                      <a href={`/api/projects/${generatedProject}/download`} download>
-                        <Download className="w-3.5 h-3.5" />
-                        {t("builder.download", "Download")}
-                      </a>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-4 space-y-3">
-                  <h3 className="text-xs font-semibold flex items-center gap-2">
-                    <Zap className="w-3.5 h-3.5 text-[hsl(43,80%,55%)]" />
-                    {t("builder.nextSteps", "Next Steps")}
-                  </h3>
-                  <div className="space-y-2">
-                    {[
-                      { key: "builder.nextStep1", text: "Open the Agent and ask Infinity to customize your project further", icon: Sparkles },
-                      { key: "builder.nextStep2", text: "Browse your project files in the Projects page", icon: FolderOpen },
-                      { key: "builder.nextStep3", text: "Generate deployment files for Docker/cloud hosting", icon: Rocket },
-                      { key: "builder.nextStep4", text: "Download the ZIP and run locally", icon: Download },
-                    ].map((item, idx) => {
-                      const Icon = item.icon;
-                      return (
-                        <div key={idx} className="flex items-start gap-2 text-[11px] text-muted-foreground">
-                          <Icon className="w-3 h-3 mt-0.5 shrink-0 text-[hsl(43,60%,50%)]" />
-                          <span>{t(item.key, item.text)}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleStartOver}
-                    className="w-full gap-1.5 text-xs mt-2"
-                    data-testid="button-create-another"
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    {t("builder.createAnother", "Create Another Project")}
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
-
-            {showPreview && (
-              <Card data-testid="container-live-preview">
-                <CardContent className="p-0">
-                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b">
-                    <span className="text-[11px] text-muted-foreground font-mono">
-                      {t("builder.livePreview", "Live Preview")} — {generatedProject}
-                    </span>
-                    <Button size="icon" variant="ghost" onClick={() => setShowPreview(false)}>
-                      <X className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                  <iframe
-                    src={`/api/projects/${generatedProject}/preview`}
-                    className="w-full bg-white"
-                    style={{ height: "400px" }}
-                    sandbox="allow-scripts allow-same-origin"
-                    title={`${generatedProject} preview`}
-                    data-testid="iframe-live-preview"
-                  />
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
