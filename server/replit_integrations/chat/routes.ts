@@ -1908,7 +1908,7 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
 
         if (!response) {
           console.log("[Builder-MultiProvider] OpenRouter exhausted, trying Groq/GoogleAI...");
-          const extResult = await tryExternalProviders(chatMessages, 8192);
+          const extResult = await tryExternalProviders(chatMessages, 8192, phase !== "plan" ? TOOL_DEFINITIONS : undefined);
           if (extResult) {
             response = extResult.response;
             console.log(`[Builder-MultiProvider] Success via ${extResult.provider}/${extResult.model}`);
