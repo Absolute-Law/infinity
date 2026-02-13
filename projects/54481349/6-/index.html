@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تكفق6 جمعغ - مشروع تفاعلي</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 class="title">تكفق6 جمعغ</h1>
+            <p class="subtitle">مشروع تفاعلي متكامل</p>
+        </header>
+
+        <main class="main-content">
+            <section class="hero-section">
+                <div class="hero-content">
+                    <h2>مرحباً بك في مشروعنا المميز</h2>
+                    <p>هذا مشروع تفاعلي شامل يتضمن العديد من الميزات الرائعة</p>
+                    <button id="startBtn" class="cta-button">ابدأ الآن</button>
+                </div>
+            </section>
+
+            <section class="features-section">
+                <h3>المميزات</h3>
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">🎯</div>
+                        <h4>دقة عالية</h4>
+                        <p>أداء دقيق وموثوق في جميع العمليات</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">⚡</div>
+                        <h4>سرعة فائقة</h4>
+                        <p>معالجة سريعة للبيانات والمهام</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🔧</div>
+                        <h4>قابلية تخصيص</h4>
+                        <p>يمكن تخصيصه حسب احتياجاتك</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🛡️</div>
+                        <h4>أمان متقدم</h4>
+                        <p>حماية شاملة للبيانات والمعلومات</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="interactive-section">
+                <h3>منطقة التفاعل</h3>
+                <div class="interactive-panel">
+                    <div class="input-group">
+                        <label for="userInput">أدخل نصك هنا:</label>
+                        <input type="text" id="userInput" placeholder="اكتب شيئاً...">
+                        <button id="processBtn">معالجة</button>
+                    </div>
+                    <div class="output-area">
+                        <h4>النتيجة:</h4>
+                        <div id="outputText" class="output-text">نتيجة المعالجة ستظهر هنا</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="stats-section">
+                <h3>إحصائيات المشروع</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-number" id="visitsCounter">0</div>
+                        <div class="stat-label">عدد الزيارات</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="operationsCounter">0</div>
+                        <div class="stat-label">عدد العمليات</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="usersCounter">0</div>
+                        <div class="stat-label">عدد المستخدمين</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2024 تكفق6 جمعغ - جميع الحقوق محفوظة</p>
+            <div class="footer-links">
+                <a href="#" onclick="showAbout()">عن المشروع</a>
+                <a href="#" onclick="showContact()">اتصل بنا</a>
+                <a href="#" onclick="showHelp()">مساعدة</a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- نافذة منبثقة -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
