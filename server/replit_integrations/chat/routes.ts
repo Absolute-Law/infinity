@@ -1421,24 +1421,22 @@ export function registerChatRoutes(app: Express): void {
         let lastErr: any = null;
         const fallbackModels = [
           "meta-llama/llama-3.3-70b-instruct:free",
-          "google/gemma-3-27b-it:free",
-          "google/gemma-3-12b-it:free",
-          "qwen/qwen3-next-80b-a3b-instruct:free",
-          "nvidia/nemotron-3-nano-30b-a3b:free",
-          "nvidia/nemotron-nano-9b-v2:free",
-          "arcee-ai/trinity-mini:free",
-          "stepfun/step-3.5-flash:free",
-          "mistralai/mistral-small-3.1-24b-instruct:free",
-          "nousresearch/hermes-3-llama-3.1-405b:free",
-          "openai/gpt-oss-120b:free",
+          "qwen/qwen3-coder:free",
           "deepseek/deepseek-r1-0528:free",
+          "openai/gpt-oss-120b:free",
+          "qwen/qwen3-next-80b-a3b-instruct:free",
           "qwen/qwen3-4b:free",
+          "stepfun/step-3.5-flash:free",
+          "arcee-ai/trinity-mini:free",
           "meta-llama/llama-3.2-3b-instruct:free",
-          "google/gemma-3n-e4b-it:free",
+          "openai/gpt-oss-20b:free",
         ];
         const modelsToTry = [model, ...fallbackModels.filter(m => m !== model)];
+        const MAX_CHAT_OPENROUTER_TRIES = 5;
+        let chatOpenrouterTries = 0;
 
         for (const tryModel of modelsToTry) {
+          if (chatOpenrouterTries >= MAX_CHAT_OPENROUTER_TRIES) break;
           try {
             requestParams.model = tryModel;
             response = await openrouter.chat.completions.create(requestParams);
@@ -1449,10 +1447,11 @@ export function registerChatRoutes(app: Express): void {
             break;
           } catch (modelErr: any) {
             lastErr = modelErr;
+            chatOpenrouterTries++;
             const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
-            if (errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402) {
+            if (errStatus === 400 || errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402) {
               console.warn(`Model ${tryModel} unavailable (${errStatus}), trying next...`);
-              await new Promise(r => setTimeout(r, 200));
+              await new Promise(r => setTimeout(r, 100));
               continue;
             }
             throw modelErr;
@@ -1865,41 +1864,40 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
         let response;
         let lastErr: any = null;
         const fallbackModels = phase === "plan" ? [
-          "google/gemma-3-27b-it:free",
-          "meta-llama/llama-3.3-70b-instruct:free",
-          "mistralai/mistral-small-3.1-24b-instruct:free",
           "qwen/qwen3-4b:free",
-          "google/gemma-3-12b-it:free",
+          "meta-llama/llama-3.3-70b-instruct:free",
+          "deepseek/deepseek-r1-0528:free",
+          "openai/gpt-oss-20b:free",
+          "meta-llama/llama-3.2-3b-instruct:free",
         ] : [
           "qwen/qwen3-coder:free",
-          "google/gemma-3-27b-it:free",
-          "nvidia/nemotron-3-nano-30b-a3b:free",
-          "nousresearch/hermes-3-llama-3.1-405b:free",
-          "mistralai/mistral-small-3.1-24b-instruct:free",
-          "qwen/qwen3-next-80b-a3b-instruct:free",
-          "nvidia/nemotron-nano-9b-v2:free",
-          "openai/gpt-oss-120b:free",
+          "meta-llama/llama-3.3-70b-instruct:free",
           "deepseek/deepseek-r1-0528:free",
+          "openai/gpt-oss-120b:free",
+          "qwen/qwen3-next-80b-a3b-instruct:free",
+          "qwen/qwen3-4b:free",
           "stepfun/step-3.5-flash:free",
           "arcee-ai/trinity-mini:free",
-          "google/gemma-3-12b-it:free",
-          "qwen/qwen3-4b:free",
           "meta-llama/llama-3.2-3b-instruct:free",
-          "google/gemma-3n-e4b-it:free",
+          "openai/gpt-oss-20b:free",
         ];
         const modelsToTry = [model, ...fallbackModels.filter(m => m !== model)];
+        const MAX_OPENROUTER_TRIES = 5;
+        let openrouterTries = 0;
 
         for (const tryModel of modelsToTry) {
+          if (openrouterTries >= MAX_OPENROUTER_TRIES) break;
           try {
             requestParams.model = tryModel;
             response = await openrouter.chat.completions.create(requestParams);
             break;
           } catch (modelErr: any) {
             lastErr = modelErr;
+            openrouterTries++;
             const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
             if (errStatus === 400 || errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402) {
               console.warn(`Builder: Model ${tryModel} unavailable (${errStatus}), trying next...`);
-              await new Promise(r => setTimeout(r, 300));
+              await new Promise(r => setTimeout(r, 100));
               continue;
             }
             throw modelErr;
@@ -1907,7 +1905,7 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
         }
 
         if (!response) {
-          console.log("[Builder-MultiProvider] OpenRouter exhausted, trying Groq/GoogleAI...");
+          console.log("[Builder-MultiProvider] OpenRouter exhausted after " + openrouterTries + " tries, trying Groq/GoogleAI...");
           const extResult = await tryExternalProviders(chatMessages, 8192, phase !== "plan" ? TOOL_DEFINITIONS : undefined);
           if (extResult) {
             response = extResult.response;
