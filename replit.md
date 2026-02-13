@@ -1,7 +1,7 @@
 # Infinity AI — Autonomous Meta-Agent Orchestration Platform
 
 ## Overview
-Infinity is a production-grade, bilingual (Arabic/English) command-driven execution system designed for complex projects. It provides a web-based command center with capabilities including a two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, full audit trail, and a voice command interface. The system features an omnipotent autonomous AI agent with 28+ tools for total system control, supporting all major programming languages and project building with 14 templates (including AI/ML, mobile-native, system-tool). It offers a zero-API-cost solution utilizing 8 free AI models via Groq (primary) including Llama 3.3 70B, Llama 4 Scout/Maverick (vision), DeepSeek R1, Qwen3 32B, QwQ 32B, Gemma2 9B, with OpenRouter and Google AI as fallback providers. Key ambitions include providing supreme authority governance, self-upgrade management, and episodic memory recall to ensure robust and secure project execution.
+Infinity is a production-grade, bilingual (Arabic/English) command-driven execution system designed for complex projects. It provides a web-based command center with capabilities including a two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, full audit trail, and a voice command interface. The system features an omnipotent autonomous AI agent with 28+ tools for total system control, supporting all major programming languages and project building with 14 templates (including AI/ML, mobile-native, system-tool). It offers a zero-API-cost solution utilizing 8+ free AI models via Groq (primary) including Llama 3.3 70B, Llama 4 Scout/Maverick (vision), Kimi K2, Llama 3.1 8B, GPT-OSS 120B, Qwen3 32B, Allam 2 7B (Arabic), with OpenRouter and Google AI as fallback providers. Key ambitions include providing supreme authority governance, self-upgrade management, and episodic memory recall to ensure robust and secure project execution.
 
 ## User Preferences
 - **Language**: ALL outputs, reports, and communication MUST be in Arabic only. No English responses.
@@ -60,7 +60,7 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
 - `client/src/hooks/use-infinity-entity.ts` — Entity hook
 
 ## External Dependencies
-- **LLMs (Multi-Provider)**: Primary: Groq (8 models — Llama 3.3 70B, Llama 4 Scout/Maverick, DeepSeek R1 70B, Qwen3 32B, QwQ 32B, Gemma2 9B, Llama 3.1 8B — ultra-fast inference). Fallback 1: OpenRouter (5 free models). Fallback 2: Google AI Studio (Gemini 2.0 Flash). System auto-falls through providers when rate-limited.
+- **LLMs (Multi-Provider)**: Primary: Groq (8+ models — Llama 3.3 70B, Llama 4 Scout/Maverick, Kimi K2, Llama 3.1 8B, GPT-OSS 120B, Qwen3 32B, Allam 2 7B — ultra-fast inference). Fallback 1: OpenRouter (5 free models). Fallback 2: Google AI Studio (Gemini 2.0 Flash). System auto-falls through providers when rate-limited. Note: DeepSeek R1 and Gemma2 9B were decommissioned by Groq (Feb 2026) and replaced with Kimi K2 and Llama 3.1 8B.
 - **Translation**: Google Translate (unofficial API, free, 100+ languages, auto language detection)
 - **Knowledge**: Wikipedia REST API (free, no API key, 300+ languages)
 - **Search**: DuckDuckGo Instant Answer API (free, no API key)

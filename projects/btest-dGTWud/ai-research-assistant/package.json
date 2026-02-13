@@ -1,0 +1,8 @@
+{
+  "name": "ai-research-assistant",
+  "version": "1.0.0",
+  "description": "AI research assistant for software engineers with task management and AI chat helper",
+  "main": "main.py",
+  "scripts": {},
+  "dependencies": {}
+}

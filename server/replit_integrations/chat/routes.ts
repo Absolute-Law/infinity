@@ -95,12 +95,11 @@ const googleAIClient = process.env.GOOGLE_AI_API_KEY ? new OpenAI({
 
 const GROQ_MODELS = [
   "meta-llama/llama-3.3-70b-versatile",
-  "deepseek-r1-distill-llama-70b",
+  "moonshotai/kimi-k2-instruct",
   "qwen-qwq-32b",
   "qwen/qwen3-32b",
   "meta-llama/llama-4-scout-17b-16e-instruct",
-  "gemma2-9b-it",
-  "meta-llama/llama-3.1-8b-instant",
+  "llama-3.1-8b-instant",
 ];
 
 const GOOGLE_AI_MODELS = [
@@ -165,12 +164,12 @@ async function tryExternalProviders(
 
 const AVAILABLE_MODELS = [
   { id: "meta-llama/llama-3.3-70b-versatile", name: "Llama 3.3 70B", provider: "Meta", vision: false, tools: true, description: "نموذج Meta الرئيسي — متعدد اللغات وقوي للوكلاء والبرمجة | 128K سياق" },
-  { id: "deepseek-r1-distill-llama-70b", name: "DeepSeek R1 70B", provider: "DeepSeek", vision: false, tools: true, description: "نموذج تفكير عميق — سلسلة استدلال متقدمة | 128K سياق" },
+  { id: "moonshotai/kimi-k2-instruct", name: "Kimi K2", provider: "Moonshot", vision: false, tools: true, description: "نموذج تفكير عميق — سلسلة استدلال متقدمة | 131K سياق" },
   { id: "qwen-qwq-32b", name: "Qwen QwQ 32B", provider: "Qwen", vision: false, tools: true, description: "نموذج تفكير واستدلال — مع تحكم بمستوى التفكير" },
   { id: "qwen/qwen3-32b", name: "Qwen3 32B", provider: "Qwen", vision: false, tools: true, description: "نموذج برمجة قوي — سريع ودقيق" },
   { id: "meta-llama/llama-4-scout-17b-16e-instruct", name: "Llama 4 Scout 17B", provider: "Meta", vision: true, tools: true, description: "نموذج رؤية متعدد الوسائط — صور ونصوص وأدوات" },
   { id: "meta-llama/llama-4-maverick-17b-128e-instruct", name: "Llama 4 Maverick 17B", provider: "Meta", vision: true, tools: true, description: "نموذج رؤية متقدم — متعدد الوسائط مع أدوات" },
-  { id: "gemma2-9b-it", name: "Gemma2 9B", provider: "Google", vision: false, tools: true, description: "نموذج Google خفيف — سريع ومتعدد اللغات" },
+  { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B", provider: "Meta", vision: false, tools: true, description: "نموذج خفيف — سريع ومتعدد اللغات" },
   { id: "meta-llama/llama-3.1-8b-instant", name: "Llama 3.1 8B", provider: "Meta", vision: false, tools: true, description: "أسرع نموذج — مثالي للمهام البسيطة والسريعة" },
 ];
 
@@ -364,10 +363,10 @@ function autoSelectModel(content: string, hasImage: boolean): string {
     return "meta-llama/llama-3.3-70b-versatile";
   }
   if (multilingualScore >= 1) {
-    return "gemma2-9b-it";
+    return "llama-3.1-8b-instant";
   }
   if (reasoningScore >= 2) {
-    return "deepseek-r1-distill-llama-70b";
+    return "moonshotai/kimi-k2-instruct";
   }
 
   if (content.includes("```") || /\.(ts|js|py|go|rs|java|cpp|c|rb|php|sh|bash|sql|html|css)/.test(lowerContent)) {
@@ -419,7 +418,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     role: "Core entity — orchestrates all agents, has full tool access, oversees every operation",
     roleAr: "الكيان الأساسي — ينسّق جميع الوكلاء، يملك صلاحية كاملة لكل الأدوات، يشرف على كل العمليات",
     primaryModel: "meta-llama/llama-3.3-70b-versatile",
-    fallbackModels: ["deepseek-r1-distill-llama-70b", "gemma2-9b-it"],
+    fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["orchestrate", "supervise", "delegate", "verify", "approve", "manage", "coordinate", "oversee", "direct", "govern"],
     toolSubset: ALL_TOOLS,
     isCore: true,
@@ -432,7 +431,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     role: "Writes, edits, and debugs code in all languages",
     roleAr: "كتابة وتعديل وتصحيح الأكواد بجميع اللغات",
     primaryModel: "meta-llama/llama-3.3-70b-versatile",
-    fallbackModels: ["deepseek-r1-distill-llama-70b", "gemma2-9b-it"],
+    fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["code", "debug", "build", "write_file", "edit_file", "refactor", "test", "implement", "fix", "program"],
     toolSubset: ["write_file", "read_file", "edit_file", "execute_shell", "install_packages", "run_javascript", "run_python", "search_files", "find_files", "analyze_code", "list_directory", "file_info"],
     icon: "code",
@@ -443,8 +442,8 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "وكيل المعمارية",
     role: "Designs systems, plans projects, analyzes architecture",
     roleAr: "تصميم الأنظمة وتخطيط المشاريع وتحليل البنية المعمارية",
-    primaryModel: "deepseek-r1-distill-llama-70b",
-    fallbackModels: ["meta-llama/llama-3.3-70b-versatile", "gemma2-9b-it"],
+    primaryModel: "moonshotai/kimi-k2-instruct",
+    fallbackModels: ["meta-llama/llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
     specialties: ["architecture", "plan", "structure", "organize", "workflow", "system", "blueprint"],
     icon: "building",
   },
@@ -455,7 +454,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     role: "Professional UI/UX design — layouts, color schemes, typography, responsive design, accessibility, modern design systems",
     roleAr: "تصميم واجهات احترافي — التخطيطات، أنظمة الألوان، الخطوط، التصميم المتجاوب، إمكانية الوصول، أنظمة التصميم الحديثة",
     primaryModel: "meta-llama/llama-3.3-70b-versatile",
-    fallbackModels: ["deepseek-r1-distill-llama-70b", "gemma2-9b-it"],
+    fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["ui", "ux", "design", "layout", "color", "theme", "responsive", "css", "tailwind", "component", "واجهة", "تصميم", "ألوان", "تخطيط", "مظهر", "style", "font", "animation", "accessibility"],
     toolSubset: ["write_file", "read_file", "edit_file", "search_files", "find_files", "web_search", "web_fetch", "analyze_code", "list_directory"],
     icon: "palette",
@@ -467,7 +466,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     role: "Mobile app design specialist — iOS/Android/PWA, native patterns, mobile UX, touch interactions, responsive mobile layouts, app store optimization",
     roleAr: "متخصص تصميم تطبيقات الجوال — iOS/Android/PWA، أنماط التطبيقات الأصلية، تجربة المستخدم على الجوال، تفاعلات اللمس، التخطيطات المتجاوبة",
     primaryModel: "meta-llama/llama-3.3-70b-versatile",
-    fallbackModels: ["deepseek-r1-distill-llama-70b", "gemma2-9b-it"],
+    fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["mobile", "app", "ios", "android", "pwa", "تطبيق", "جوال", "موبايل", "هاتف", "touch", "gesture", "native", "flutter", "react-native", "swift", "kotlin"],
     toolSubset: ["write_file", "read_file", "edit_file", "execute_shell", "install_packages", "search_files", "find_files", "web_search", "create_project", "analyze_code", "list_directory"],
     icon: "smartphone",
@@ -478,8 +477,8 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "وكيل التحليل",
     role: "Deep analysis, problem solving, math, logic",
     roleAr: "التحليل العميق وحل المشكلات والمنطق والرياضيات",
-    primaryModel: "deepseek-r1-distill-llama-70b",
-    fallbackModels: ["meta-llama/llama-3.3-70b-versatile", "gemma2-9b-it"],
+    primaryModel: "moonshotai/kimi-k2-instruct",
+    fallbackModels: ["meta-llama/llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
     specialties: ["analyze", "reason", "solve", "math", "logic", "explain", "review", "audit", "evaluate", "compare"],
     icon: "brain",
   },
@@ -490,7 +489,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     role: "Creative writing, content generation, branding",
     roleAr: "الكتابة الإبداعية وإنتاج المحتوى والعلامات التجارية",
     primaryModel: "meta-llama/llama-3.3-70b-versatile",
-    fallbackModels: ["deepseek-r1-distill-llama-70b", "gemma2-9b-it"],
+    fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["creative", "write", "content", "story", "name", "brand", "marketing", "slogan", "copy"],
     icon: "sparkles",
   },
@@ -501,7 +500,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     role: "Database operations, SQL, data analysis, APIs",
     roleAr: "عمليات قواعد البيانات وSQL وتحليل البيانات والـAPIs",
     primaryModel: "meta-llama/llama-3.3-70b-versatile",
-    fallbackModels: ["deepseek-r1-distill-llama-70b", "gemma2-9b-it"],
+    fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["database", "sql", "data", "query", "api", "fetch", "http", "json", "csv", "excel"],
     toolSubset: ["run_sql", "web_fetch", "http_request", "read_file", "write_file", "execute_shell", "analyze_code"],
     icon: "database",
@@ -512,8 +511,8 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "وكيل البحث",
     role: "Web search, Wikipedia, translation, weather, knowledge gathering",
     roleAr: "البحث في الويب والويكيبيديا والترجمة والطقس وجمع المعرفة",
-    primaryModel: "gemma2-9b-it",
-    fallbackModels: ["meta-llama/llama-3.3-70b-versatile", "deepseek-r1-distill-llama-70b"],
+    primaryModel: "llama-3.1-8b-instant",
+    fallbackModels: ["meta-llama/llama-3.3-70b-versatile", "moonshotai/kimi-k2-instruct"],
     specialties: ["search", "translate", "wikipedia", "weather", "knowledge", "research", "learn", "info"],
     toolSubset: ["web_search", "web_fetch", "wikipedia_search", "translate_text", "get_weather", "http_request", "download_file"],
     icon: "search",
@@ -1414,8 +1413,8 @@ export function registerChatRoutes(app: Express): void {
         let lastErr: any = null;
         const fallbackModels = [
           "meta-llama/llama-3.3-70b-versatile",
-          "deepseek-r1-distill-llama-70b",
-          "gemma2-9b-it",
+          "moonshotai/kimi-k2-instruct",
+          "llama-3.1-8b-instant",
           "meta-llama/llama-3.1-8b-instant",
         ];
         const modelsToTry = [model, ...fallbackModels.filter(m => m !== model)];
@@ -1852,13 +1851,13 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
         let lastErr: any = null;
         const fallbackModels = phase === "plan" ? [
           "meta-llama/llama-3.3-70b-versatile",
-          "deepseek-r1-distill-llama-70b",
-          "gemma2-9b-it",
+          "moonshotai/kimi-k2-instruct",
+          "llama-3.1-8b-instant",
           "meta-llama/llama-3.1-8b-instant",
         ] : [
           "meta-llama/llama-3.3-70b-versatile",
-          "deepseek-r1-distill-llama-70b",
-          "gemma2-9b-it",
+          "moonshotai/kimi-k2-instruct",
+          "llama-3.1-8b-instant",
           "meta-llama/llama-3.1-8b-instant",
         ];
         const modelsToTry = [model, ...fallbackModels.filter(m => m !== model)];

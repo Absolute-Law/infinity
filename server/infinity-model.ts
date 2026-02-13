@@ -65,8 +65,8 @@ interface ModelDef {
 
 const MODEL_REGISTRY: ModelDef[] = [
   { id: "meta-llama/llama-3.3-70b-versatile", role: "general", provider: "Groq", contextWindow: 128000, speed: "medium" },
-  { id: "deepseek-r1-distill-llama-70b", role: "reasoning", provider: "Groq", contextWindow: 128000, speed: "medium" },
-  { id: "gemma2-9b-it", role: "fast", provider: "Groq", contextWindow: 8192, speed: "fast" },
+  { id: "moonshotai/kimi-k2-instruct", role: "reasoning", provider: "Groq", contextWindow: 131072, speed: "medium" },
+  { id: "llama-3.1-8b-instant", role: "fast", provider: "Groq", contextWindow: 131072, speed: "fast" },
   { id: "meta-llama/llama-4-scout-17b-16e-instruct", role: "vision", provider: "Groq", contextWindow: 131072, speed: "medium" },
 ];
 
@@ -176,7 +176,7 @@ class InfinityRouter {
 
     switch (domain) {
       case "reasoning":
-        return "deepseek-r1-distill-llama-70b";
+        return "moonshotai/kimi-k2-instruct";
       case "coding":
         return "meta-llama/llama-3.3-70b-versatile";
       case "creative":
@@ -184,10 +184,10 @@ class InfinityRouter {
       case "data":
         return "meta-llama/llama-3.3-70b-versatile";
       case "research":
-        return "deepseek-r1-distill-llama-70b";
+        return "moonshotai/kimi-k2-instruct";
       default: {
         const wordCount = input.split(/\s+/).length;
-        if (wordCount < 20) return "gemma2-9b-it";
+        if (wordCount < 20) return "llama-3.1-8b-instant";
         return "meta-llama/llama-3.3-70b-versatile";
       }
     }
@@ -322,11 +322,11 @@ class InfinityPipeline {
       quality = critique.quality;
       totalTokens += critique.tokensUsed;
       shouldRefine = (quality.overall < 7);
-      pipeline.push({ name: "Self-Critique", nameAr: "النقد الذاتي", status: "completed", durationMs: Date.now() - t4, model: "gemma2-9b-it" });
+      pipeline.push({ name: "Self-Critique", nameAr: "النقد الذاتي", status: "completed", durationMs: Date.now() - t4, model: "llama-3.1-8b-instant" });
       console.log(`[InfinityModel] Quality score: ${quality.overall}/10`);
     } catch (err: any) {
       console.warn(`[InfinityModel] Self-critique failed:`, err?.message);
-      pipeline.push({ name: "Self-Critique", nameAr: "النقد الذاتي", status: "failed", durationMs: Date.now() - t4, model: "gemma2-9b-it" });
+      pipeline.push({ name: "Self-Critique", nameAr: "النقد الذاتي", status: "failed", durationMs: Date.now() - t4, model: "llama-3.1-8b-instant" });
     }
 
     if (mode === "standard" && !shouldRefine) {
@@ -373,7 +373,7 @@ class InfinityPipeline {
     const fallbackModels = [
       preferredModel,
       "meta-llama/llama-3.3-70b-versatile",
-      "gemma2-9b-it",
+      "llama-3.1-8b-instant",
       "meta-llama/llama-3.1-8b-instant",
     ].filter((m, i, arr) => arr.indexOf(m) === i);
 
@@ -472,7 +472,7 @@ Reply in JSON only:
 {"relevance": N, "completeness": N, "accuracy": N, "clarity": N, "overall": N}`;
 
     const resp = await this.groq.chat.completions.create({
-      model: "gemma2-9b-it",
+      model: "llama-3.1-8b-instant",
       messages: [
         { role: "system", content: "You are a quality evaluator. Respond with valid JSON only." },
         { role: "user", content: critiquePrompt },
@@ -624,13 +624,13 @@ class InfinityEnsemble {
   private pickModelsForDomain(domain: DomainType): string[] {
     switch (domain) {
       case "coding":
-        return ["meta-llama/llama-3.3-70b-versatile", "deepseek-r1-distill-llama-70b"];
+        return ["meta-llama/llama-3.3-70b-versatile", "moonshotai/kimi-k2-instruct"];
       case "reasoning":
-        return ["deepseek-r1-distill-llama-70b", "meta-llama/llama-3.3-70b-versatile"];
+        return ["moonshotai/kimi-k2-instruct", "meta-llama/llama-3.3-70b-versatile"];
       case "data":
-        return ["meta-llama/llama-3.3-70b-versatile", "deepseek-r1-distill-llama-70b"];
+        return ["meta-llama/llama-3.3-70b-versatile", "moonshotai/kimi-k2-instruct"];
       default:
-        return ["meta-llama/llama-3.3-70b-versatile", "gemma2-9b-it"];
+        return ["meta-llama/llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
     }
   }
 
@@ -655,7 +655,7 @@ Instructions:
 - Output ONLY the final best response, no meta-commentary.`;
 
     const resp = await this.groq.chat.completions.create({
-      model: "gemma2-9b-it",
+      model: "llama-3.1-8b-instant",
       messages: [
         { role: "system", content: "You are an expert response judge. Output only the best response." },
         { role: "user", content: judgePrompt },
@@ -739,7 +739,7 @@ export class InfinityModel {
     const fallbackModels = [
       selectedModel,
       "meta-llama/llama-3.3-70b-versatile",
-      "gemma2-9b-it",
+      "llama-3.1-8b-instant",
     ].filter((m, i, arr) => arr.indexOf(m) === i);
 
     let fullContent = "";

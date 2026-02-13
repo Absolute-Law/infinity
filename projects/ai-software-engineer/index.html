@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Software Engineer - Research Assistant</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-robot"></i>
+                    <h1>AI Software Engineer</h1>
+                </div>
+                <div class="header-actions">
+                    <button id="new-project-btn" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> New Project
+                    </button>
+                    <button id="settings-btn" class="btn btn-secondary">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h3><i class="fas fa-tasks"></i> Task Manager</h3>
+                    <div class="task-input-container">
+                        <input type="text" id="task-input" placeholder="Add a new task..." />
+                        <button id="add-task-btn" class="btn btn-small">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <div class="task-filters">
+                        <button class="filter-btn active" data-filter="all">All</button>
+                        <button class="filter-btn" data-filter="pending">Pending</button>
+                        <button class="filter-btn" data-filter="completed">Completed</button>
+                    </div>
+                    <div id="task-list" class="task-list"></div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3><i class="fas fa-code"></i> Code Snippets</h3>
+                    <div class="snippet-categories">
+                        <button class="category-btn active" data-category="all">All</button>
+                        <button class="category-btn" data-category="python">Python</button>
+                        <button class="category-btn" data-category="javascript">JavaScript</button>
+                        <button class="category-btn" data-category="sql">SQL</button>
+                    </div>
+                    <div id="snippet-list" class="snippet-list"></div>
+                </div>
+            </aside>
+
+            <!-- Chat Area -->
+            <main class="chat-container">
+                <div class="chat-header">
+                    <h2><i class="fas fa-comments"></i> AI Assistant</h2>
+                    <div class="chat-controls">
+                        <button id="clear-chat-btn" class="btn btn-small">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                        <button id="export-chat-btn" class="btn btn-small">
+                            <i class="fas fa-download"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="chat-messages" class="chat-messages">
+                    <div class="welcome-message">
+                        <div class="ai-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="welcome-content">
+                            <h3>Hello! I'm your AI Software Engineer Assistant</h3>
+                            <p>I can help you with:</p>
+                            <ul>
+                                <li>📝 Code reviews and debugging</li>
+                                <li>🚀 Project planning and architecture</li>
+                                <li>💡 Algorithm design and optimization</li>
+                                <li>📚 Documentation and best practices</li>
+                                <li>🧪 Testing strategies and implementation</li>
+                            </ul>
+                            <p>What would you like to work on today?</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-container">
+                    <div class="input-toolbar">
+                        <button id="code-mode-btn" class="toolbar-btn" title="Code Mode">
+                            <i class="fas fa-code"></i>
+                        </button>
+                        <button id="attach-file-btn" class="toolbar-btn" title="Attach File">
+                            <i class="fas fa-paperclip"></i>
+                        </button>
+                        <select id="language-select" class="language-select">
+                            <option value="auto">Auto-detect</option>
+                            <option value="python">Python</option>
+                            <option value="javascript">JavaScript</option>
+                            <option value="typescript">TypeScript</option>
+                            <option value="java">Java</option>
+                            <option value="cpp">C++</option>
+                            <option value="sql">SQL</option>
+                        </select>
+                    </div>
+                    <textarea 
+                        id="chat-input" 
+                        placeholder="Ask me anything about software engineering, code, or project management..."
+                        rows="3"
+                    ></textarea>
+                    <button id="send-btn" class="send-btn">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </main>
+
+            <!-- Code Preview Panel -->
+            <aside class="code-preview">
+                <div class="preview-header">
+                    <h3><i class="fas fa-eye"></i> Code Preview</h3>
+                    <div class="preview-controls">
+                        <button id="run-code-btn" class="btn btn-small" title="Run Code">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <button id="copy-code-btn" class="btn btn-small" title="Copy Code">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="code-preview-content" class="preview-content">
+                    <div class="preview-placeholder">
+                        <i class="fas fa-code"></i>
+                        <p>Code preview will appear here</p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Status Bar -->
+        <footer class="status-bar">
+            <div class="status-left">
+                <span id="connection-status" class="status-indicator">
+                    <i class="fas fa-circle status-online"></i> Connected
+                </span>
+                <span id="task-progress" class="task-progress">
+                    Tasks: <span id="completed-tasks">0</span>/<span id="total-tasks">0</span>
+                </span>
+            </div>
+            <div class="status-right">
+                <span id="last-response-time" class="response-time">Last response: --</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Modal for New Project -->
+    <div id="project-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>New Project</h3>
+                <button class="close-btn" id="close-modal">&times;</button>
+            </div>
+            <form id="project-form">
+                <div class="form-group">
+                    <label for="project-name">Project Name:</label>
+                    <input type="text" id="project-name" required />
+                </div>
+                <div class="form-group">
+                    <label for="project-type">Project Type:</label>
+                    <select id="project-type">
+                        <option value="web-app">Web Application</option>
+                        <option value="api">API Service</option>
+                        <option value="mobile-app">Mobile App</option>
+                        <option value="desktop-app">Desktop Application</option>
+                        <option value="library">Library/Package</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="project-description">Description:</label>
+                    <textarea id="project-description" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="tech-stack">Technology Stack:</label>
+                    <input type="text" id="tech-stack" placeholder="e.g., React, Node.js, PostgreSQL" />
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Create Project</button>
+                    <button type="button" class="btn btn-secondary" id="cancel-project">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>AI is thinking...</p>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-cpp.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

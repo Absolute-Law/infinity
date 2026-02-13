@@ -1,0 +1,8 @@
+{
+  "name": "ai-software-engineer",
+  "version": "1.0.0",
+  "description": "AI software engineer research assistant to help finish programming projects with smart task list and AI chat",
+  "main": "main.py",
+  "scripts": {},
+  "dependencies": {}
+}
