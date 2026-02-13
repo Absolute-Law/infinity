@@ -97,9 +97,9 @@ export default function HomePage() {
 
   const getLineColor = (type: string) => {
     switch (type) {
-      case "gold": return "hsl(43,80%,55%)";
+      case "gold": return "hsl(199,89%,48%)";
       case "cmd": return "hsl(0,0%,65%)";
-      case "system": return "hsl(43,80%,55%)";
+      case "system": return "hsl(199,89%,48%)";
       case "success": return "hsl(140,60%,50%)";
       case "accent": return "hsl(0,0%,15%)";
       case "info": return "hsl(0,0%,40%)";
@@ -144,7 +144,7 @@ export default function HomePage() {
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-1.5">
                     <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(0,65%,50%)" }} />
-                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(43,80%,50%)" }} />
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(199,89%,48%)" }} />
                     <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(140,60%,45%)" }} />
                   </div>
                   <Terminal className="w-3 h-3 text-[hsl(0,0%,30%)]" />
@@ -169,15 +169,15 @@ export default function HomePage() {
                     data-testid={`terminal-line-${i}`}
                   >
                     {line.prefix && (
-                      <span className="text-[hsl(43,80%,55%)] me-1.5 select-none">{line.prefix}</span>
+                      <span className="text-[hsl(199,89%,48%)] me-1.5 select-none">{line.prefix}</span>
                     )}
                     {line.text}
                   </div>
                 ))}
                 {visibleLines >= terminalLines.length && (
                   <div className="flex items-center gap-1 mt-0.5">
-                    <span style={{ color: "hsl(43,80%,55%)" }}>$</span>
-                    <span className="terminal-cursor" style={{ color: "hsl(43,80%,55%)" }}>_</span>
+                    <span style={{ color: "hsl(199,89%,48%)" }}>$</span>
+                    <span className="terminal-cursor" style={{ color: "hsl(199,89%,48%)" }}>_</span>
                   </div>
                 )}
               </div>
@@ -185,13 +185,13 @@ export default function HomePage() {
 
             <div className="rounded-md overflow-hidden border border-[hsl(0,0%,12%)]" data-testid="card-prompt">
               <div className="flex items-center gap-2 px-3 py-1 border-b border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,6%)" }}>
-                <Sparkles className="w-3 h-3 text-[hsl(43,80%,55%)]" />
+                <Sparkles className="w-3 h-3 text-[hsl(199,89%,48%)]" />
                 <span className="text-[10px] font-mono text-[hsl(0,0%,30%)]">
                   {t("home.commandLabel")}
                 </span>
               </div>
               <div className="flex items-center gap-2 p-2" style={{ background: "hsl(0,0%,3%)" }}>
-                <span className="text-[hsl(43,80%,55%)] font-mono text-sm ps-1">$</span>
+                <span className="text-[hsl(199,89%,48%)] font-mono text-sm ps-1">$</span>
                 <input
                   type="text"
                   value={prompt}
@@ -216,9 +216,9 @@ export default function HomePage() {
           <div className="flex flex-col gap-3">
             <div className="rounded-md border border-[hsl(0,0%,12%)] p-3 space-y-3" style={{ background: "hsl(0,0%,4%)" }}>
               <div className="flex items-center gap-2">
-                <Cpu className="w-3.5 h-3.5 text-[hsl(43,80%,55%)]" />
+                <Cpu className="w-3.5 h-3.5 text-[hsl(199,89%,48%)]" />
                 <span className="text-[11px] font-semibold text-[hsl(0,0%,60%)]">Infinity Model</span>
-                <Badge variant="outline" className="text-[8px] px-1.5 py-0 h-4 border-[hsl(43,80%,55%,0.3)] text-[hsl(43,80%,55%)]">v2.0</Badge>
+                <Badge variant="outline" className="text-[8px] px-1.5 py-0 h-4 border-[hsl(199,89%,48%,0.3)] text-[hsl(199,89%,48%)]">v2.0</Badge>
               </div>
               
               <div className="space-y-1.5">
@@ -227,7 +227,7 @@ export default function HomePage() {
                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     <span className="text-[10px] text-[hsl(0,0%,50%)] font-mono">{t("home.modelActive", "Active")}</span>
                   </div>
-                  <span className="text-[9px] text-[hsl(43,80%,55%)] font-mono">7-stage pipeline</span>
+                  <span className="text-[9px] text-[hsl(199,89%,48%)] font-mono">7-stage pipeline</span>
                 </div>
               </div>
 
@@ -251,19 +251,19 @@ export default function HomePage() {
               <div className="pt-2 border-t border-[hsl(0,0%,10%)] space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.modes", "Modes")}</span>
-                  <span className="text-[10px] text-[hsl(43,80%,55%)] font-mono">4</span>
+                  <span className="text-[10px] text-[hsl(199,89%,48%)] font-mono">4</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.domains", "Domains")}</span>
-                  <span className="text-[10px] text-[hsl(43,80%,55%)] font-mono">6</span>
+                  <span className="text-[10px] text-[hsl(199,89%,48%)] font-mono">6</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.agents", "Agents")}</span>
-                  <span className="text-[10px] text-[hsl(43,80%,55%)] font-mono">8 / 8</span>
+                  <span className="text-[10px] text-[hsl(199,89%,48%)] font-mono">8 / 8</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-[hsl(0,0%,35%)]">{t("home.tools", "Tools")}</span>
-                  <span className="text-[10px] text-[hsl(43,80%,55%)] font-mono">32</span>
+                  <span className="text-[10px] text-[hsl(199,89%,48%)] font-mono">32</span>
                 </div>
               </div>
             </div>
@@ -281,8 +281,8 @@ export default function HomePage() {
                   onClick={() => navigate(item.path)}
                   data-testid={item.testId}
                 >
-                  <div className="w-7 h-7 rounded-md flex items-center justify-center shrink-0" style={{ background: "hsl(43,80%,55%,0.08)" }}>
-                    <item.icon className="w-3.5 h-3.5 text-[hsl(43,60%,50%)]" />
+                  <div className="w-7 h-7 rounded-md flex items-center justify-center shrink-0" style={{ background: "hsl(199,89%,48%,0.08)" }}>
+                    <item.icon className="w-3.5 h-3.5 text-[hsl(199,70%,45%)]" />
                   </div>
                   <div className="min-w-0">
                     <span className="text-[11px] font-medium text-foreground/80 block truncate">{item.label}</span>
@@ -298,7 +298,7 @@ export default function HomePage() {
         <div>
           <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
             <h2 className="text-xs font-semibold text-foreground flex items-center gap-1.5" data-testid="text-recent-apps">
-              <Zap className="w-3 h-3 text-[hsl(43,80%,55%)]" />
+              <Zap className="w-3 h-3 text-[hsl(199,89%,48%)]" />
               {t("home.recentApps")}
             </h2>
             {recentProjects.length > 0 && (
@@ -332,7 +332,7 @@ export default function HomePage() {
                   data-testid={`card-project-${project.name}`}
                 >
                   <div className="flex items-center gap-1.5 mb-1">
-                    <FolderOpen className="w-3 h-3 text-[hsl(43,60%,50%)] shrink-0" />
+                    <FolderOpen className="w-3 h-3 text-[hsl(199,70%,45%)] shrink-0" />
                     <p className="text-[11px] font-medium text-foreground truncate" data-testid={`text-project-name-${project.name}`}>
                       {project.name}
                     </p>

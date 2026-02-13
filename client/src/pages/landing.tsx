@@ -35,11 +35,11 @@ function FeatureCard({ icon: Icon, title, desc }: { icon: typeof Terminal; title
         <div
           className="shrink-0 w-9 h-9 rounded-md flex items-center justify-center"
           style={{
-            background: "rgba(210, 185, 110, 0.08)",
-            border: "1px solid rgba(210, 185, 110, 0.12)",
+            background: "rgba(56, 189, 248, 0.08)",
+            border: "1px solid rgba(56, 189, 248, 0.12)",
           }}
         >
-          <Icon className="w-4 h-4" style={{ color: "rgba(210, 185, 110, 0.8)" }} />
+          <Icon className="w-4 h-4" style={{ color: "rgba(56, 189, 248, 0.8)" }} />
         </div>
         <div className="min-w-0">
           <h3 className="text-sm font-semibold mb-1 text-white/90">{title}</h3>
@@ -91,13 +91,13 @@ export default function LandingPage() {
         style={{
           background: scrolled ? "rgba(5, 5, 5, 0.95)" : "transparent",
           backdropFilter: scrolled ? "blur(16px)" : "none",
-          borderBottom: scrolled ? "1px solid rgba(210, 185, 110, 0.06)" : "1px solid transparent",
+          borderBottom: scrolled ? "1px solid rgba(56, 189, 248, 0.06)" : "1px solid transparent",
         }}
         data-testid="landing-nav"
       >
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-4 px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="text-xl font-bold" style={{ color: "rgba(210, 185, 110, 0.9)" }}>&#8734;</span>
+            <span className="text-xl font-bold" style={{ color: "rgba(56, 189, 248, 0.9)" }}>&#8734;</span>
             <span className="text-sm font-bold tracking-[0.15em] uppercase gold-shimmer-text">Infinity</span>
           </div>
           <div className="flex items-center flex-wrap gap-2">
@@ -114,8 +114,8 @@ export default function LandingPage() {
               variant="outline"
               className="rounded-full text-white/80"
               style={{
-                borderColor: "rgba(210, 185, 110, 0.2)",
-                background: "rgba(210, 185, 110, 0.05)",
+                borderColor: "rgba(56, 189, 248, 0.2)",
+                background: "rgba(56, 189, 248, 0.05)",
               }}
               asChild
               data-testid="button-login"
@@ -155,9 +155,9 @@ export default function LandingPage() {
               size="lg"
               className="rounded-full px-10 font-semibold"
               style={{
-                background: "linear-gradient(135deg, hsl(43 80% 45%), hsl(38 70% 38%))",
+                background: "linear-gradient(135deg, hsl(199 89% 45%), hsl(190 70% 38%))",
                 color: "#fff",
-                boxShadow: "0 0 25px rgba(210, 185, 110, 0.15)",
+                boxShadow: "0 0 25px rgba(56, 189, 248, 0.15)",
               }}
               asChild
               data-testid="button-get-started"
@@ -218,9 +218,9 @@ export default function LandingPage() {
             size="lg"
             className="rounded-full px-10 font-semibold"
             style={{
-              background: "linear-gradient(135deg, hsl(43 80% 45%), hsl(38 70% 38%))",
+              background: "linear-gradient(135deg, hsl(199 89% 45%), hsl(190 70% 38%))",
               color: "#fff",
-              boxShadow: "0 0 25px rgba(210, 185, 110, 0.15)",
+              boxShadow: "0 0 25px rgba(56, 189, 248, 0.15)",
             }}
             asChild
             data-testid="button-cta-start"
@@ -236,7 +236,7 @@ export default function LandingPage() {
       <footer className="relative z-10 py-6 px-6" style={{ borderTop: "1px solid rgba(255, 255, 255, 0.04)" }} data-testid="landing-footer">
         <div className="max-w-5xl mx-auto flex flex-wrap items-end justify-between gap-4 text-[10px] text-white/20">
           <div className="flex flex-col gap-0.5">
-            <span style={{ color: "rgba(210, 185, 110, 0.45)" }} className="font-medium">Owned by Absolute</span>
+            <span style={{ color: "rgba(56, 189, 248, 0.45)" }} className="font-medium">Owned by Absolute</span>
             <span>
               <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-white/30 transition-colors" data-testid="link-website">absoluteksa.com</a>
               {" | "}

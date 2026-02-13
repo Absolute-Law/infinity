@@ -59,8 +59,8 @@ export function WidgetAvatar({ state, size = 48, className = "" }: WidgetAvatarP
 
       const glowPulse = config.glow + Math.sin(t * 2) * 0.1;
       const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 0.45);
-      gradient.addColorStop(0, `rgba(210, 180, 100, ${glowPulse * 0.15})`);
-      gradient.addColorStop(1, `rgba(210, 180, 100, 0)`);
+      gradient.addColorStop(0, `rgba(100, 180, 210, ${glowPulse * 0.15})`);
+      gradient.addColorStop(1, `rgba(100, 180, 210, 0)`);
       ctx.fillStyle = gradient;
       ctx.fillRect(-size / 2, -size / 2, size, size);
 
@@ -75,7 +75,7 @@ export function WidgetAvatar({ state, size = 48, className = "" }: WidgetAvatarP
         else ctx.lineTo(x, y);
       }
       ctx.closePath();
-      ctx.strokeStyle = `rgba(210, 185, 110, ${0.8 + Math.sin(t * 1.5) * 0.15})`;
+      ctx.strokeStyle = `rgba(100, 180, 210, ${0.8 + Math.sin(t * 1.5) * 0.15})`;
       ctx.lineWidth = size * 0.035;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
@@ -91,7 +91,7 @@ export function WidgetAvatar({ state, size = 48, className = "" }: WidgetAvatarP
         else ctx.lineTo(x, y);
       }
       ctx.closePath();
-      ctx.strokeStyle = `rgba(200, 175, 105, ${0.25 + Math.sin(t * 1.2) * 0.1})`;
+      ctx.strokeStyle = `rgba(100, 175, 200, ${0.25 + Math.sin(t * 1.2) * 0.1})`;
       ctx.lineWidth = size * 0.015;
       ctx.stroke();
 

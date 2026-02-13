@@ -123,8 +123,8 @@ export function AppSidebar() {
           <Link href="/">
             <div className="flex items-center gap-2 cursor-pointer" data-testid="link-home">
               <div className="relative flex items-center justify-center w-7 h-7 rounded-md" style={{
-                background: "linear-gradient(135deg, hsl(43 80% 45%), hsl(38 75% 38%))",
-                boxShadow: "0 2px 6px rgba(0, 0, 0, 0.5), 0 0 8px rgba(210, 185, 110, 0.15)",
+                background: "linear-gradient(135deg, hsl(199 89% 45%), hsl(190 75% 38%))",
+                boxShadow: "0 2px 6px rgba(0, 0, 0, 0.5), 0 0 8px rgba(56, 189, 248, 0.15)",
               }}>
                 <Zap className="w-3.5 h-3.5 text-white relative z-10 drop-shadow-sm" />
               </div>

@@ -19,31 +19,31 @@
   --sidebar: 0 0% 4%;
   --sidebar-foreground: 0 0% 92%;
   --sidebar-border: 0 0% 12%;
-  --sidebar-primary: 43 75% 48%;
+  --sidebar-primary: 199 89% 48%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 0 0% 10%;
+  --sidebar-accent: 199 15% 10%;
   --sidebar-accent-foreground: 0 0% 92%;
-  --sidebar-ring: 43 75% 48%;
+  --sidebar-ring: 199 89% 48%;
   --popover: 0 0% 98%;
   --popover-foreground: 0 0% 8%;
   --popover-border: 0 0% 86%;
-  --primary: 43 75% 48%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 0 0% 90%;
-  --secondary-foreground: 0 0% 20%;
-  --muted: 0 0% 92%;
-  --muted-foreground: 0 0% 40%;
-  --accent: 0 0% 91%;
-  --accent-foreground: 0 0% 18%;
-  --destructive: 0 72% 51%;
-  --destructive-foreground: 0 0% 100%;
-  --input: 0 0% 82%;
-  --ring: 43 75% 48%;
-  --chart-1: 43 75% 48%;
-  --chart-2: 38 70% 45%;
-  --chart-3: 0 0% 55%;
-  --chart-4: 48 65% 52%;
-  --chart-5: 0 0% 42%;
+    --primary: 199 89% 48%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 90%;
+    --secondary-foreground: 0 0% 20%;
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 199 15% 91%;
+    --accent-foreground: 199 80% 18%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --input: 0 0% 82%;
+    --ring: 199 89% 48%;
+    --chart-1: 199 89% 48%;
+    --chart-2: 190 70% 45%;
+    --chart-3: 0 0% 55%;
+    --chart-4: 205 65% 52%;
+    --chart-5: 0 0% 42%;
   --font-sans: Inter, system-ui, -apple-system, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: JetBrains Mono, ui-monospace, monospace;
@@ -76,11 +76,11 @@
 }
 
 .dark {
-  --button-outline: rgba(200,180,120, .08);
-  --badge-outline: rgba(200,180,120, .04);
+  --button-outline: rgba(100,180,220, .08);
+  --badge-outline: rgba(100,180,220, .04);
   --opaque-button-border-intensity: 9;
-  --elevate-1: rgba(200,180,120, .03);
-  --elevate-2: rgba(200,180,120, .07);
+  --elevate-1: rgba(100,180,220, .03);
+  --elevate-2: rgba(100,180,220, .07);
   --background: 0 0% 3%;
   --foreground: 0 0% 90%;
   --border: 0 0% 10%;
@@ -90,31 +90,31 @@
   --sidebar: 0 0% 2%;
   --sidebar-foreground: 0 0% 85%;
   --sidebar-border: 0 0% 9%;
-  --sidebar-primary: 43 80% 55%;
-  --sidebar-primary-foreground: 0 0% 5%;
-  --sidebar-accent: 0 0% 8%;
+  --sidebar-primary: 199 89% 48%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 199 15% 8%;
   --sidebar-accent-foreground: 0 0% 85%;
-  --sidebar-ring: 43 80% 55%;
+  --sidebar-ring: 199 89% 48%;
   --popover: 0 0% 5%;
   --popover-foreground: 0 0% 90%;
   --popover-border: 0 0% 12%;
-  --primary: 43 80% 55%;
-  --primary-foreground: 0 0% 5%;
-  --secondary: 0 0% 8%;
-  --secondary-foreground: 0 0% 75%;
-  --muted: 0 0% 7%;
-  --muted-foreground: 0 0% 45%;
-  --accent: 0 0% 8%;
-  --accent-foreground: 0 0% 75%;
-  --destructive: 0 72% 45%;
-  --destructive-foreground: 0 0% 100%;
-  --input: 0 0% 12%;
-  --ring: 43 80% 55%;
-  --chart-1: 43 82% 58%;
-  --chart-2: 38 75% 50%;
-  --chart-3: 0 0% 55%;
-  --chart-4: 48 70% 60%;
-  --chart-5: 0 0% 40%;
+    --primary: 199 89% 48%;
+    --primary-foreground: 0 0% 5%;
+    --secondary: 0 0% 8%;
+    --secondary-foreground: 0 0% 75%;
+    --muted: 0 0% 7%;
+    --muted-foreground: 0 0% 45%;
+    --accent: 199 15% 8%;
+    --accent-foreground: 199 80% 85%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --input: 0 0% 12%;
+    --ring: 199 89% 48%;
+    --chart-1: 199 82% 58%;
+    --chart-2: 190 75% 50%;
+    --chart-3: 0 0% 55%;
+    --chart-4: 205 70% 60%;
+    --chart-5: 0 0% 40%;
   --shadow-2xs: 0px 2px 0px 0px hsl(0 0% 95% / 0.00);
   --shadow-xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.30);
   --shadow-sm: 0px 1px 3px 0px hsl(0 0% 0% / 0.35), 0px 1px 2px -1px hsl(0 0% 0% / 0.30);
@@ -243,25 +243,25 @@
     -webkit-backdrop-filter: blur(12px);
   }
 
-  @keyframes gold-shimmer {
+  @keyframes cyber-shimmer {
     0% { background-position: -200% 0; }
     100% { background-position: 200% 0; }
   }
 
-  .gold-shimmer-text {
+  .cyber-shimmer-text, .gold-shimmer-text {
     background: linear-gradient(
       90deg,
-      hsl(43 80% 55%) 0%,
-      hsl(43 90% 72%) 25%,
-      hsl(38 85% 60%) 50%,
-      hsl(43 90% 72%) 75%,
-      hsl(43 80% 55%) 100%
+      hsl(199 89% 48%) 0%,
+      hsl(199 95% 70%) 25%,
+      hsl(190 85% 60%) 50%,
+      hsl(199 95% 70%) 75%,
+      hsl(199 89% 48%) 100%
     );
     background-size: 200% 100%;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: gold-shimmer 4s ease-in-out infinite;
+    animation: cyber-shimmer 4s ease-in-out infinite;
   }
 
   @keyframes terminal-blink {

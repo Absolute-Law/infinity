@@ -138,8 +138,8 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
       const moveFactor = isStill ? 0 : 1;
       const breath = Math.sin(t * 1.4) * 0.02 * moveFactor;
 
-      const gold = [210, 185, 110];
-      const goldDark = [180, 155, 80];
+      const gold = [56, 189, 248];
+      const goldDark = [30, 150, 220];
       const glowR = size > 40 ? 3 : 1.5;
 
       const drawCurve = (c: Curve, colorR: number, colorG: number, colorB: number, alpha: number, lw: number, yOff: number) => {
