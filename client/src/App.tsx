@@ -71,6 +71,7 @@ function Router() {
       <Route path="/usage" component={UsagePage} />
       <Route path="/frameworks" component={FrameworksPage} />
       <Route path="/builder" component={BuilderPage} />
+      <Route path="/landing" component={LandingPage} />
       <Route path="/infinity-engine" component={InfinityEnginePage} />
       <Route component={NotFound} />
     </Switch>
