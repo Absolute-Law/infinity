@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { MiniLogo } from "@/components/mini-logo";
 import {
   ArrowRight,
   Languages,
@@ -34,33 +35,11 @@ const TEMPLATES = [
   { name: "Chat Application", category: "AI Apps", gradient: "linear-gradient(135deg, hsl(220 80% 30%), hsl(199 89% 25%))" },
 ];
 
-function FeatureCard({ icon: Icon, title, desc, testId }: { icon: typeof Terminal; title: string; desc: string; testId: string }) {
-  return (
-    <div
-      className="group p-8 rounded-md transition-all duration-300 cursor-default hover-elevate"
-      style={{
-        background: "rgba(255, 255, 255, 0.03)",
-        border: "1px solid rgba(255, 255, 255, 0.06)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
-      }}
-      data-testid={testId}
-    >
-      <div
-        className="w-14 h-14 rounded-md flex items-center justify-center mb-5"
-        style={{
-          background: "rgba(56, 189, 248, 0.08)",
-          border: "1px solid rgba(56, 189, 248, 0.15)",
-          boxShadow: "0 0 30px rgba(56, 189, 248, 0.08)",
-        }}
-      >
-        <Icon className="w-6 h-6" style={{ color: "rgba(56, 189, 248, 0.85)" }} />
-      </div>
-      <h3 className="text-lg font-bold mb-3 text-white/90">{title}</h3>
-      <p className="text-sm leading-relaxed text-white/40">{desc}</p>
-    </div>
-  );
-}
+const CODE_FLOATS = [
+  { text: "$ infinity build", top: "18%", left: "8%", delay: "0s", testId: "code-float-1" },
+  { text: "> deploying...", top: "72%", right: "6%", delay: "2s", testId: "code-float-2" },
+  { text: "✓ success", top: "35%", right: "12%", delay: "4s", testId: "code-float-3" },
+];
 
 export default function LandingPage() {
   const { t, i18n } = useTranslation();
@@ -129,6 +108,15 @@ export default function LandingPage() {
           0%, 100% { text-shadow: 0 0 40px rgba(56, 189, 248, 0.15); }
           50% { text-shadow: 0 0 80px rgba(56, 189, 248, 0.3), 0 0 120px rgba(56, 189, 248, 0.1); }
         }
+        @keyframes subtitle-fade-in {
+          0% { opacity: 0; transform: translateY(12px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes code-float-anim {
+          0%, 100% { transform: translateY(0px) translateX(0px); }
+          33% { transform: translateY(-8px) translateX(4px); }
+          66% { transform: translateY(4px) translateX(-6px); }
+        }
       `}</style>
 
       <div
@@ -156,7 +144,7 @@ export default function LandingPage() {
             width: "500px",
             height: "500px",
             borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(45, 170, 200, 0.1) 0%, transparent 70%)",
+            background: "radial-gradient(circle, rgba(45, 212, 191, 0.1) 0%, transparent 70%)",
             animation: "orb-float-2 30s ease-in-out infinite",
             filter: "blur(80px)",
           }}
@@ -188,8 +176,8 @@ export default function LandingPage() {
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-8 py-5">
           <div className="flex items-center gap-3">
-            <span className="text-3xl font-bold" style={{ color: "rgba(56, 189, 248, 0.9)" }}>&#8734;</span>
-            <span className="text-base font-bold tracking-[0.2em] uppercase cyber-shimmer-text">Infinity</span>
+            <MiniLogo size={36} />
+            <span className="text-base font-bold tracking-[0.2em] uppercase cyber-shimmer-text">INFINITY</span>
           </div>
           <div className="flex items-center flex-wrap gap-3">
             <Button
@@ -202,11 +190,10 @@ export default function LandingPage() {
               <Languages className="w-4 h-4" />
             </Button>
             <Button
-              variant="outline"
-              className="rounded-full text-white/80"
+              className="rounded-full text-white font-semibold"
               style={{
-                borderColor: "rgba(56, 189, 248, 0.25)",
-                background: "rgba(56, 189, 248, 0.06)",
+                background: "linear-gradient(135deg, rgba(56, 189, 248, 0.9), rgba(45, 212, 191, 0.8))",
+                border: "1px solid rgba(56, 189, 248, 0.3)",
               }}
               asChild
               data-testid="button-login"
@@ -226,13 +213,22 @@ export default function LandingPage() {
         data-testid="landing-hero"
       >
         <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: "radial-gradient(circle, rgba(56, 189, 248, 0.08) 1px, transparent 1px)",
+            backgroundSize: "40px 40px",
+            zIndex: 1,
+          }}
+        />
+
+        <div
           className="absolute inset-0 flex items-center justify-center pointer-events-none"
           style={{ zIndex: 0 }}
         >
           <div
             style={{
-              width: "800px",
-              height: "800px",
+              width: "900px",
+              height: "900px",
               borderRadius: "50%",
               background: "radial-gradient(circle, rgba(56, 189, 248, 0.08) 0%, rgba(56, 189, 248, 0.02) 40%, transparent 70%)",
               animation: "hero-pulse 6s ease-in-out infinite",
@@ -240,9 +236,30 @@ export default function LandingPage() {
           />
         </div>
 
-        <div className="relative z-10 text-center space-y-8 max-w-4xl">
+        {CODE_FLOATS.map((cf) => (
+          <div
+            key={cf.testId}
+            data-testid={cf.testId}
+            className="absolute pointer-events-none select-none"
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: "13px",
+              color: "rgba(56, 189, 248, 0.1)",
+              top: cf.top,
+              left: cf.left,
+              right: cf.right,
+              animation: `code-float-anim 8s ease-in-out infinite`,
+              animationDelay: cf.delay,
+              zIndex: 2,
+            }}
+          >
+            {cf.text}
+          </div>
+        ))}
+
+        <div className="relative z-10 text-center space-y-10 max-w-5xl">
           <h1
-            className="text-7xl sm:text-8xl md:text-9xl font-black tracking-tight cyber-shimmer-text"
+            className="text-8xl sm:text-9xl font-black tracking-tight cyber-shimmer-text"
             data-testid="text-hero-title"
             style={{
               lineHeight: "1.05",
@@ -255,6 +272,10 @@ export default function LandingPage() {
           <p
             className="text-sm sm:text-base md:text-lg font-medium tracking-[0.3em] uppercase text-white/35"
             data-testid="text-hero-subtitle"
+            style={{
+              animation: "subtitle-fade-in 1.2s ease-out both",
+              animationDelay: "0.3s",
+            }}
           >
             {t("app.subtitle", "Infinite . Control . Everywhere")}
           </p>
@@ -263,16 +284,16 @@ export default function LandingPage() {
             {t("landing.tagline", "Does Everything. Anything. Anytime. Anywhere.")}
           </p>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-center gap-4" data-testid="hero-actions">
+          <div className="pt-8 flex flex-col sm:flex-row items-center justify-center gap-4" data-testid="hero-actions">
             <Button
               size="lg"
               className="rounded-full font-semibold text-base"
               style={{
-                background: "linear-gradient(135deg, hsl(199 89% 45%), hsl(190 70% 38%))",
+                background: "linear-gradient(135deg, rgba(56, 189, 248, 0.95), rgba(45, 212, 191, 0.85))",
                 color: "#fff",
-                boxShadow: "0 0 40px rgba(56, 189, 248, 0.2), 0 0 80px rgba(56, 189, 248, 0.08)",
-                paddingLeft: "3rem",
-                paddingRight: "3rem",
+                boxShadow: "0 0 50px rgba(56, 189, 248, 0.25), 0 0 100px rgba(56, 189, 248, 0.1)",
+                paddingLeft: "3.5rem",
+                paddingRight: "3.5rem",
               }}
               asChild
               data-testid="button-get-started"
@@ -286,37 +307,37 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 py-24 px-8" data-testid="landing-stats">
+      <section className="relative z-10 py-28 px-8" data-testid="landing-stats">
         <div
           className="max-w-6xl mx-auto flex flex-wrap items-center justify-center"
           style={{
             background: "rgba(255, 255, 255, 0.02)",
             border: "1px solid rgba(255, 255, 255, 0.05)",
             borderRadius: "0.375rem",
-            backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
+            backdropFilter: "blur(16px)",
+            WebkitBackdropFilter: "blur(16px)",
           }}
         >
           {stats.map((s, i) => (
             <div
               key={i}
-              className="flex-1 min-w-[150px] text-center py-10 px-6"
+              className="flex-1 min-w-[150px] text-center py-12 px-6"
               style={{
                 borderRight: i < stats.length - 1 ? "1px solid rgba(255, 255, 255, 0.06)" : "none",
               }}
               data-testid={`stat-${i}`}
             >
-              <div className="text-4xl sm:text-5xl font-black cyber-shimmer-text mb-2">{s.value}</div>
+              <div className="text-4xl sm:text-5xl font-black cyber-shimmer-text mb-3">{s.value}</div>
               <div className="text-xs text-white/35 uppercase tracking-[0.25em]">{s.label}</div>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="relative z-10 py-28 px-8" data-testid="landing-features">
+      <section className="relative z-10 py-32 px-8" data-testid="landing-features">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-4">
+          <div className="text-center mb-20">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-5">
               {t("landing.featuresTitle", "Unlimited Power. Zero Cost.")}
             </h2>
             <p className="text-base sm:text-lg text-white/35 max-w-2xl mx-auto leading-relaxed">
@@ -326,36 +347,51 @@ export default function LandingPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map((f) => (
-              <FeatureCard
+              <div
                 key={f.key}
-                icon={f.icon}
-                title={t(`landing.${f.key}Title`)}
-                desc={t(`landing.${f.key}Desc`)}
-                testId={`card-feature-${f.key}`}
-              />
+                className="group p-8 rounded-md transition-all duration-300 cursor-default hover-elevate"
+                style={{
+                  background: "rgba(255, 255, 255, 0.03)",
+                  border: "1px solid rgba(255, 255, 255, 0.06)",
+                  backdropFilter: "blur(12px)",
+                  WebkitBackdropFilter: "blur(12px)",
+                }}
+                data-testid={`card-feature-${f.key}`}
+              >
+                <div
+                  className="w-14 h-14 rounded-md flex items-center justify-center mb-6"
+                  style={{
+                    background: "rgba(56, 189, 248, 0.08)",
+                    border: "1px solid rgba(56, 189, 248, 0.15)",
+                    boxShadow: "0 0 30px rgba(56, 189, 248, 0.08)",
+                  }}
+                >
+                  <f.icon className="w-6 h-6" style={{ color: "rgba(56, 189, 248, 0.85)" }} />
+                </div>
+                <h3 className="text-lg font-bold mb-3 text-white/90">{t(`landing.${f.key}Title`)}</h3>
+                <p className="text-sm leading-relaxed text-white/40">{t(`landing.${f.key}Desc`)}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="relative z-10 py-32 px-8" data-testid="landing-allinone">
+      <section className="relative z-10 py-36 px-8" data-testid="landing-allinone">
         <div className="max-w-6xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-6">
             {t("landing.allInOneTitle", "All-in-One Platform")}
           </h2>
-          <p className="text-base text-white/35 max-w-xl mx-auto mb-16 leading-relaxed">
+          <p className="text-base text-white/35 max-w-xl mx-auto mb-20 leading-relaxed">
             {t("landing.allInOneDesc", "One engine to handle everything your project needs.")}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-8">
             {CAPABILITIES.map((cap, i) => (
               <span
                 key={i}
-                className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black transition-colors duration-300 cursor-default"
+                className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black cursor-default"
                 style={{
                   color: i % 2 === 0 ? "rgba(56, 189, 248, 0.7)" : "rgba(255, 255, 255, 0.15)",
                 }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = "rgba(56, 189, 248, 0.9)"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = i % 2 === 0 ? "rgba(56, 189, 248, 0.7)" : "rgba(255, 255, 255, 0.15)"; }}
                 data-testid={`capability-${i}`}
               >
                 {cap}
@@ -365,10 +401,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 py-28 px-8" data-testid="landing-templates">
+      <section className="relative z-10 py-32 px-8" data-testid="landing-templates">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-4">
+          <div className="text-center mb-14">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-5">
               {t("landing.templatesTitle", "Start From Templates")}
             </h2>
             <p className="text-base text-white/35 max-w-xl mx-auto leading-relaxed">
@@ -376,7 +412,7 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 mb-12">
+          <div className="flex flex-wrap items-center justify-center gap-3 mb-14">
             {TEMPLATE_CATEGORIES.map((cat) => (
               <button
                 key={cat}
@@ -384,7 +420,7 @@ export default function LandingPage() {
                 className="px-5 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer"
                 style={{
                   background: activeCategory === cat
-                    ? "linear-gradient(135deg, hsl(199 89% 45%), hsl(190 70% 38%))"
+                    ? "linear-gradient(135deg, rgba(56, 189, 248, 0.9), rgba(45, 212, 191, 0.8))"
                     : "rgba(255, 255, 255, 0.04)",
                   color: activeCategory === cat ? "#fff" : "rgba(255, 255, 255, 0.5)",
                   border: activeCategory === cat
@@ -410,10 +446,11 @@ export default function LandingPage() {
                 data-testid={`template-card-${i}`}
               >
                 <div
-                  className="h-40 rounded-t-md flex items-end p-6"
+                  className="h-44 rounded-t-md flex items-end p-6"
                   style={{ background: tmpl.gradient }}
                 >
-                  <span className="text-xs font-medium text-white/60 uppercase tracking-[0.2em] px-3 py-1 rounded-full"
+                  <span
+                    className="text-xs font-medium text-white/60 uppercase tracking-[0.2em] px-3 py-1 rounded-full"
                     style={{ background: "rgba(0,0,0,0.3)", backdropFilter: "blur(8px)" }}
                   >
                     {tmpl.category}
@@ -429,12 +466,12 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 py-32 px-8" data-testid="landing-cta">
+      <section className="relative z-10 py-36 px-8" data-testid="landing-cta">
         <div className="max-w-3xl mx-auto text-center relative">
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
-              background: "radial-gradient(ellipse at center, rgba(56, 189, 248, 0.06) 0%, transparent 70%)",
+              background: "radial-gradient(ellipse at center, rgba(56, 189, 248, 0.08) 0%, transparent 70%)",
               filter: "blur(40px)",
             }}
           />
@@ -442,18 +479,18 @@ export default function LandingPage() {
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-6">
               {t("landing.ctaTitle", "Start Building Now")}
             </h2>
-            <p className="text-base sm:text-lg text-white/35 mb-10 leading-relaxed max-w-xl mx-auto">
+            <p className="text-base sm:text-lg text-white/35 mb-12 leading-relaxed max-w-xl mx-auto">
               {t("landing.ctaDesc", "Sign in to access the full power of Infinity — real AI, real tools, real results.")}
             </p>
             <Button
               size="lg"
               className="rounded-full font-semibold text-base"
               style={{
-                background: "linear-gradient(135deg, hsl(199 89% 45%), hsl(190 70% 38%))",
+                background: "linear-gradient(135deg, rgba(56, 189, 248, 0.95), rgba(45, 212, 191, 0.85))",
                 color: "#fff",
-                boxShadow: "0 0 50px rgba(56, 189, 248, 0.25), 0 0 100px rgba(56, 189, 248, 0.1)",
-                paddingLeft: "3rem",
-                paddingRight: "3rem",
+                boxShadow: "0 0 60px rgba(56, 189, 248, 0.3), 0 0 120px rgba(56, 189, 248, 0.1)",
+                paddingLeft: "3.5rem",
+                paddingRight: "3.5rem",
               }}
               asChild
               data-testid="button-cta-start"
@@ -468,7 +505,7 @@ export default function LandingPage() {
       </section>
 
       <footer
-        className="relative z-10 py-10 px-8"
+        className="relative z-10 py-12 px-8"
         style={{ borderTop: "1px solid rgba(255, 255, 255, 0.04)" }}
         data-testid="landing-footer"
       >
