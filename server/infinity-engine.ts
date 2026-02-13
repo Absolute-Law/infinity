@@ -188,11 +188,11 @@ const STANDARD_DAG_TEMPLATE: Omit<DAGStep, "id">[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────
-// IceSupremeEngine — Singleton Cognitive Core
+// InfinitySupremeEngine — Singleton Cognitive Core
 // ─────────────────────────────────────────────────────────────
 
-export class IceSupremeEngine {
-  private static instance: IceSupremeEngine | null = null;
+export class InfinitySupremeEngine {
+  private static instance: InfinitySupremeEngine | null = null;
 
   private auditChain: AuditEntry[] = [];
   private memoryStore: MemoryRecord[] = [];
@@ -204,11 +204,11 @@ export class IceSupremeEngine {
 
   private constructor() {}
 
-  static getInstance(): IceSupremeEngine {
-    if (!IceSupremeEngine.instance) {
-      IceSupremeEngine.instance = new IceSupremeEngine();
+  static getInstance(): InfinitySupremeEngine {
+    if (!InfinitySupremeEngine.instance) {
+      InfinitySupremeEngine.instance = new InfinitySupremeEngine();
     }
-    return IceSupremeEngine.instance;
+    return InfinitySupremeEngine.instance;
   }
 
   async initialize(): Promise<void> {
@@ -240,9 +240,9 @@ export class IceSupremeEngine {
       }));
 
       this.initialized = true;
-      await this.logAudit("ICE_INITIALIZED", "SUPERVISOR", "Engine startup", `Loaded ${this.memoryStore.length} memories, ${this.auditChain.length} audit entries`);
+      await this.logAudit("INFINITY_INITIALIZED", "SUPERVISOR", "Engine startup", `Loaded ${this.memoryStore.length} memories, ${this.auditChain.length} audit entries`);
     } catch (err) {
-      console.error("[ICE] Initialization error:", err);
+      console.error("[Infinity] Initialization error:", err);
       this.initialized = true;
     }
   }
@@ -588,7 +588,7 @@ export class IceSupremeEngine {
 
     try {
       await db.insert(auditLogs).values({
-        actor: "ICE",
+        actor: "Infinity",
         action,
         details: truncOutput,
         severity: engine === "SUPERVISOR" ? "warning" : "info",
@@ -713,7 +713,7 @@ export class IceSupremeEngine {
     const statsStr = Object.entries(this.engineStats).map(([k, v]) => `${k}: ${v}`).join(", ");
     const chainStatus = this.verifyAuditChain();
 
-    let addition = `\n\n## ICE ENGINE STATUS\n`;
+    let addition = `\n\n## Infinity ENGINE STATUS\n`;
     addition += `Engines: ${statsStr}\n`;
     addition += `Audit chain: ${chainStatus.totalEntries} entries, integrity: ${chainStatus.valid ? "VERIFIED" : "BROKEN at " + chainStatus.brokenAt}\n`;
     addition += `Memory: ${this.memoryStore.length} entries (${this.memoryStore.filter(m => m.pinned).length} pinned)\n`;
@@ -870,4 +870,4 @@ export class IceSupremeEngine {
 // ─────────────────────────────────────────────────────────────
 // Export singleton
 // ─────────────────────────────────────────────────────────────
-export const iceEngine = IceSupremeEngine.getInstance();
+export const infinityEngine = InfinitySupremeEngine.getInstance();

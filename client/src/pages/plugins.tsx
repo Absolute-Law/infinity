@@ -301,7 +301,7 @@ export default function PluginsPage() {
               {t("plugins.title", "Plugin System")}
             </h1>
             <p className="text-sm text-muted-foreground mt-0.5">
-              {t("plugins.subtitle", "Extend ICE with custom tools and integrations")}
+              {t("plugins.subtitle", "Extend Infinity with custom tools and integrations")}
             </p>
           </div>
           <CreatePluginDialog />
@@ -319,7 +319,7 @@ export default function PluginsPage() {
                 {t("plugins.noPlugins", "No plugins installed")}
               </h3>
               <p className="text-xs text-muted-foreground" data-testid="text-empty-message">
-                {t("plugins.noPluginsHint", "Create a plugin to extend ICE's capabilities")}
+                {t("plugins.noPluginsHint", "Create a plugin to extend Infinity's capabilities")}
               </p>
             </CardContent>
           </Card>

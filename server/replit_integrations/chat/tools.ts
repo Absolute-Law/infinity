@@ -286,7 +286,7 @@ export async function createProject(name: string, template: string = "empty", de
 
     await fs.mkdir(projectPath, { recursive: true });
 
-    const readme = `# ${name}\n\n${description || "Project created by ICE"}\n\nCreated: ${new Date().toISOString()}\nTemplate: ${template}\n`;
+    const readme = `# ${name}\n\n${description || "Project created by Infinity"}\n\nCreated: ${new Date().toISOString()}\nTemplate: ${template}\n`;
     await fs.writeFile(path.join(projectPath, "README.md"), readme);
 
     if (template === "html") {
@@ -380,7 +380,7 @@ export async function createProject(name: string, template: string = "empty", de
       await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
       await fs.writeFile(path.join(projectPath, "requirements.txt"), "numpy\npandas\nscikit-learn\nmatplotlib\nseaborn\njoblib\n");
       await fs.writeFile(path.join(projectPath, "main.py"), [
-        `"""${name} — AI/ML Project created by ICE"""`,
+        `"""${name} — AI/ML Project created by Infinity"""`,
         `import numpy as np`,
         `import pandas as pd`,
         `from sklearn.model_selection import train_test_split`,
@@ -488,7 +488,7 @@ export async function createProject(name: string, template: string = "empty", de
         ``,
         `program`,
         `  .name("${name}")`,
-        `  .description("${description || name + " — system tool built by ICE"}")`,
+        `  .description("${description || name + " — system tool built by Infinity"}")`,
         `  .version("1.0.0");`,
         ``,
         `program`,
@@ -830,7 +830,7 @@ export async function wikipediaSearch(query: string, lang: string = "en"): Promi
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     const response = await fetch(searchUrl, {
-      headers: { "User-Agent": "ICE-Agent/1.0 (Intelligent Command Executor)" },
+      headers: { "User-Agent": "Infinity-Agent/1.0" },
       signal: controller.signal,
     });
     clearTimeout(timeout);
@@ -840,7 +840,7 @@ export async function wikipediaSearch(query: string, lang: string = "en"): Promi
       const searchCtrl = new AbortController();
       const searchTimeout = setTimeout(() => searchCtrl.abort(), 15000);
       const searchResp = await fetch(searchApiUrl, {
-        headers: { "User-Agent": "ICE-Agent/1.0 (Intelligent Command Executor)" },
+        headers: { "User-Agent": "Infinity-Agent/1.0" },
         signal: searchCtrl.signal,
       });
       clearTimeout(searchTimeout);
@@ -947,7 +947,7 @@ export async function webSearch(query: string): Promise<ToolResult> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     const response = await fetch(url, {
-      headers: { "User-Agent": "ICE-Agent/1.0 (Intelligent Command Executor)" },
+      headers: { "User-Agent": "Infinity-Agent/1.0" },
       signal: controller.signal,
     });
     clearTimeout(timeout);
@@ -1394,7 +1394,7 @@ export async function selfEvolve(domain: string, userId?: string): Promise<ToolR
       tool: "self_evolve",
       success: true,
       output: [
-        `=== ICE SELF-EVOLUTION — GENERATION ${currentGen} ===`,
+        `=== INFINITY SELF-EVOLUTION — GENERATION ${currentGen} ===`,
         ...analysisLines,
         ``,
         `IMPROVEMENTS IDENTIFIED:`,
@@ -1631,7 +1631,7 @@ export async function selfHeal(
       tool: "self_heal",
       success: true,
       output: [
-        `=== ICE AUTONOMOUS HEALING ===`,
+        `=== INFINITY AUTONOMOUS HEALING ===`,
         `Error Type: ${errorType}`,
         `Strategy: ${strategy.toUpperCase()}`,
         ``,
@@ -2116,7 +2116,7 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
     type: "function",
     function: {
       name: "self_evolve",
-      description: "ICE Self-Evolution Engine. Analyzes own performance metrics, identifies weaknesses, generates improvement strategies, and tracks evolution across generations. Use when: reflecting on performance, optimizing capabilities, identifying weak points, or when asked about self-improvement. Outputs detailed analysis with success rates, tool performance, and concrete improvement recommendations.",
+      description: "Infinity Self-Evolution Engine. Analyzes own performance metrics, identifies weaknesses, generates improvement strategies, and tracks evolution across generations. Use when: reflecting on performance, optimizing capabilities, identifying weak points, or when asked about self-improvement. Outputs detailed analysis with success rates, tool performance, and concrete improvement recommendations.",
       parameters: {
         type: "object",
         properties: {
@@ -2130,7 +2130,7 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
     type: "function",
     function: {
       name: "learn_knowledge",
-      description: "ICE Knowledge Frontier — persistent knowledge graph builder. Saves new knowledge to an ever-growing graph with automatic connection discovery. Knowledge persists across sessions and grows with every interaction. Use when: learning something new, user teaches a fact, discovering information from tools, or synthesizing knowledge from multiple sources. Automatically connects new knowledge to existing nodes via tag and topic similarity.",
+      description: "Infinity Knowledge Frontier — persistent knowledge graph builder. Saves new knowledge to an ever-growing graph with automatic connection discovery. Knowledge persists across sessions and grows with every interaction. Use when: learning something new, user teaches a fact, discovering information from tools, or synthesizing knowledge from multiple sources. Automatically connects new knowledge to existing nodes via tag and topic similarity.",
       parameters: {
         type: "object",
         properties: {
@@ -2148,7 +2148,7 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
     type: "function",
     function: {
       name: "recall_knowledge",
-      description: "ICE Knowledge Frontier — recall and search the persistent knowledge graph. Retrieves previously learned knowledge by topic, content, or tags. Use when: answering questions about previously discussed topics, connecting information across sessions, checking what was learned before, or building on existing knowledge. Automatically tracks access patterns to surface frequently needed knowledge.",
+      description: "Infinity Knowledge Frontier — recall and search the persistent knowledge graph. Retrieves previously learned knowledge by topic, content, or tags. Use when: answering questions about previously discussed topics, connecting information across sessions, checking what was learned before, or building on existing knowledge. Automatically tracks access patterns to surface frequently needed knowledge.",
       parameters: {
         type: "object",
         properties: {
@@ -2162,7 +2162,7 @@ export const TOOL_DEFINITIONS: OpenAIToolDef[] = [
     type: "function",
     function: {
       name: "self_heal",
-      description: "ICE Autonomous Healing System. Diagnoses errors, applies recovery strategies, and learns prevention rules. Maintains a healing history so the same errors are fixed faster each time. Use when: encountering errors during tool execution, model failures, timeout issues, parse errors, or permission problems. The system learns from past fixes to become more resilient over time.",
+      description: "Infinity Autonomous Healing System. Diagnoses errors, applies recovery strategies, and learns prevention rules. Maintains a healing history so the same errors are fixed faster each time. Use when: encountering errors during tool execution, model failures, timeout issues, parse errors, or permission problems. The system learns from past fixes to become more resilient over time.",
       parameters: {
         type: "object",
         properties: {

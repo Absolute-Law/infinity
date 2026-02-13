@@ -526,7 +526,7 @@ export default function LandingPage() {
             }}>
               <span className="text-[10px] font-bold" style={{ color: "rgba(140, 230, 255, 0.9)" }}>IC</span>
             </div>
-            <span className="text-sm font-semibold tracking-wide text-white/50">ICE</span>
+            <span className="text-sm font-semibold tracking-wide text-white/50">Infinity</span>
           </div>
           <div className="flex items-center flex-wrap gap-2">
             <Button
@@ -660,7 +660,7 @@ export default function LandingPage() {
             {t("landing.ctaTitle", "Start Building Now")}
           </h2>
           <p className="text-sm text-white/35 mb-6">
-            {t("landing.ctaDesc", "Sign in to access the full power of ICE — real AI, real tools, real results.")}
+            {t("landing.ctaDesc", "Sign in to access the full power of Infinity — real AI, real tools, real results.")}
           </p>
           <Button
             size="lg"

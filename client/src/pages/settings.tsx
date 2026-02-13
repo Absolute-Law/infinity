@@ -18,7 +18,7 @@ interface VoiceOption {
   style?: string;
 }
 
-interface IceSettings {
+interface InfinitySettings {
   voiceEnabled: boolean;
   pushToTalk: boolean;
   readBackMandatory: boolean;
@@ -32,7 +32,7 @@ interface IceSettings {
   voiceId: string;
 }
 
-const defaultSettings: IceSettings = {
+const defaultSettings: InfinitySettings = {
   voiceEnabled: false,
   pushToTalk: true,
   readBackMandatory: true,
@@ -46,7 +46,7 @@ const defaultSettings: IceSettings = {
   voiceId: "",
 };
 
-function loadSettings(): IceSettings {
+function loadSettings(): InfinitySettings {
   try {
     const stored = localStorage.getItem("ice-settings");
     if (stored) {
@@ -59,7 +59,7 @@ function loadSettings(): IceSettings {
 export default function Settings() {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
-  const [settings, setSettings] = useState<IceSettings>(loadSettings);
+  const [settings, setSettings] = useState<InfinitySettings>(loadSettings);
   const [voices, setVoices] = useState<Record<string, VoiceOption[]>>({});
 
   const currentLocale = i18n.language || "en-US";
@@ -75,7 +75,7 @@ export default function Settings() {
     setLocale(value);
   }
 
-  function updateSetting<K extends keyof IceSettings>(key: K, value: IceSettings[K]) {
+  function updateSetting<K extends keyof InfinitySettings>(key: K, value: InfinitySettings[K]) {
     setSettings((prev) => ({ ...prev, [key]: value }));
   }
 
@@ -102,7 +102,7 @@ export default function Settings() {
     const isArabic = lang.startsWith("ar");
     const testText = isArabic
       ? "مرحباً، أنا آيس، كيانك الذكي. أنا جاهز لخدمتك."
-      : "Hello, I am ICE, your intelligent entity. I am ready to serve you.";
+      : "Hello, I am Infinity, your intelligent entity. I am ready to serve you.";
 
     const selectedVoiceDef = settings.voiceId
       ? availableVoices.find(v => v.id === settings.voiceId)

@@ -121,10 +121,10 @@ export default function FrameworksPage() {
 
           <div>
             <h2 className="text-xl font-bold mb-4" data-testid="text-templates-title">
-              {t("frameworks.templates", "ICE Templates")}
+              {t("frameworks.templates", "Infinity Templates")}
             </h2>
             <p className="text-sm text-muted-foreground mb-4">
-              {t("frameworks.templatesDesc", "14 project templates available. Ask ICE to create a project using any template.")}
+              {t("frameworks.templatesDesc", "14 project templates available. Ask Infinity to create a project using any template.")}
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
               {filteredTemplates.map((tmpl) => (

@@ -1,7 +1,7 @@
-# ICE - Intelligent Command Executor
+# Infinity AI — Autonomous Meta-Agent Orchestration Platform
 
 ## Overview
-ICE is a production-grade, bilingual (Arabic/English) command-driven execution system designed for complex projects. It provides a web-based command center with capabilities including a two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, full audit trail, and a voice command interface. The system features an omnipotent autonomous AI agent with 28+ tools for total system control, supporting all major programming languages and project building with 14 templates (including AI/ML, mobile-native, system-tool). It offers a zero-API-cost solution utilizing 21 free AI models from 12 providers including 3 NVIDIA Nemotron models (30B MoE for agents, 12B VL for vision, 9B for reasoning), 4 Google Gemma models (27B, 12B, 3n 4B, 3n 2B), Mistral Devstral Small, and Moonshot Kimi K2. Key ambitions include providing supreme authority governance, self-upgrade management, and episodic memory recall to ensure robust and secure project execution.
+Infinity is a production-grade, bilingual (Arabic/English) command-driven execution system designed for complex projects. It provides a web-based command center with capabilities including a two-phase approval workflow, cryptographic integrity verification, drift detection, incident tracking, full audit trail, and a voice command interface. The system features an omnipotent autonomous AI agent with 28+ tools for total system control, supporting all major programming languages and project building with 14 templates (including AI/ML, mobile-native, system-tool). It offers a zero-API-cost solution utilizing 21 free AI models from 12 providers including 3 NVIDIA Nemotron models (30B MoE for agents, 12B VL for vision, 9B for reasoning), 4 Google Gemma models (27B, 12B, 3n 4B, 3n 2B), Mistral Devstral Small, and Moonshot Kimi K2. Key ambitions include providing supreme authority governance, self-upgrade management, and episodic memory recall to ensure robust and secure project execution.
 
 ## User Preferences
 - **Communication style**: I prefer detailed explanations and clear communication regarding major changes or decisions.
@@ -13,9 +13,9 @@ ICE is a production-grade, bilingual (Arabic/English) command-driven execution s
 The system is built with a React + TypeScript frontend utilizing Vite, TanStack Query, Wouter routing, Shadcn UI, and Tailwind CSS. The backend is an Express.js REST API, and data is managed with PostgreSQL using Drizzle ORM. Internationalization is handled by react-i18next, supporting en-US and ar-SA locales with automatic RTL layout switching. Security features include HMAC-SHA256 signed execution tokens with nonce-based replay protection. The UI defaults to dark mode with a light mode toggle.
 
 **Key Technical Implementations & Features:**
-- **ICE Agent & Chief Engineer Orchestrator**: The Chief Engineer is the core entity of the system — an omnipotent orchestrator with full access to all 32+ tools. It manages 8 specialized worker agents: Coder (Qwen3 Coder), Architect (Nemotron 30B), UI/UX Designer (Hermes 405B), Mobile App Designer (Llama 3.3 70B), Reasoner (DeepSeek R1), Creative (Hermes 405B), Data (Qwen3 Coder), and Researcher (Gemma 27B). Complex tasks are automatically decomposed into subtasks, each assigned to the best-fit agent with dynamic model switching. SSE events stream real-time orchestration progress. The agent supports multi-turn tool-calling loops (up to 15 rounds).
+- **Infinity Agent & Chief Engineer Orchestrator**: The Chief Engineer is the core entity of the system — an omnipotent orchestrator with full access to all 32+ tools. It manages 8 specialized worker agents: Coder (Qwen3 Coder), Architect (Nemotron 30B), UI/UX Designer (Hermes 405B), Mobile App Designer (Llama 3.3 70B), Reasoner (DeepSeek R1), Creative (Hermes 405B), Data (Qwen3 Coder), and Researcher (Gemma 27B). Complex tasks are automatically decomposed into subtasks, each assigned to the best-fit agent with dynamic model switching. SSE events stream real-time orchestration progress. The agent supports multi-turn tool-calling loops (up to 15 rounds).
 - **All-Language Code Support**: The system can execute and manage code in a wide array of languages including JavaScript/TypeScript, Python, Go, Rust, C/C++, Java, C#, PHP, Ruby, Dart, Lua, Bash, and SQL.
-- **Project Building**: ICE can create projects from 14 templates (empty, html, node, react, python, game-html, api, fullstack, dashboard, ecommerce, mobile-pwa, ai-ml, mobile-native, system-tool) within `projects/{userId}/`, or build freely from scratch using the empty template + write_file. Projects can be packaged as ZIP for download, previewed live in-browser, and have deployment configs (Dockerfile, docker-compose.yml, nginx.conf, .env.example, DEPLOY.md) auto-generated via the `generate_deploy_files` tool.
+- **Project Building**: Infinity can create projects from 14 templates (empty, html, node, react, python, game-html, api, fullstack, dashboard, ecommerce, mobile-pwa, ai-ml, mobile-native, system-tool) within `projects/{userId}/`, or build freely from scratch using the empty template + write_file. Projects can be packaged as ZIP for download, previewed live in-browser, and have deployment configs (Dockerfile, docker-compose.yml, nginx.conf, .env.example, DEPLOY.md) auto-generated via the `generate_deploy_files` tool.
 - **Safety Features**: Includes a blocked commands list, path traversal protection, command timeouts, per-user project isolation, and governance rules. SQL safety includes blocking critical operations and requiring WHERE clauses for DELETE/UPDATE.
 - **Streaming**: Server-Sent Events (SSE) with typed events (token, tool_call, tool_result, done, error) enable real-time rendering of tool execution.
 - **Task Lifecycle**: Tasks progress through states: pending -> planning -> planned -> confirming -> executing -> completed/failed/stopped/rejected/halted.
@@ -26,8 +26,8 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
 - **PWA Support**: Includes a manifest, service worker for network-first caching, and an install prompt.
 - **Authentication & Admin Approval**: Uses Replit Auth (OpenID Connect). The first user is admin; subsequent users require admin approval via a generated code. Global middleware enforces authentication and approval on most API routes.
 - **Persistent Memory System**: Automatically summarizes conversations exceeding 30 messages using an LLM. Action logs record all tool executions. Summaries and action logs are injected into the AI's system prompt for enhanced context.
-- **ICE Entity (Proactive AI)**: Manages camera stream, continuous speech recognition, and Google TTS. An overlay provides a draggable floating panel with live camera, mic/speaker status, and voice bars. It activates on the first conversation with a proactive greeting.
-- **Landing Page Animation**: Features a hexagonal shape morphing into "ICE" text using bezier curves with deep blue gradient background, per-point drift animation (2.5px), and shimmering gradient effect.
+- **Infinity Entity (Proactive AI)**: Manages camera stream, continuous speech recognition, and Google TTS. An overlay provides a draggable floating panel with live camera, mic/speaker status, and voice bars. It activates on the first conversation with a proactive greeting.
+- **Landing Page Animation**: Features a hexagonal shape morphing into "Infinity" text using bezier curves with deep blue gradient background, per-point drift animation (2.5px), and shimmering gradient effect.
 - **Admin Dashboard**: Comprehensive 4-tab dashboard (Overview/Users/System/Superpowers) with 25+ stat cards, real-time metrics (15s refresh), progress bars, user management with approve/reject/code-copy actions. API endpoint queries 20+ tables concurrently.
 - **Admin Superpowers** (12 revolutionary features):
   1. **Behavioral DNA Fingerprinting**: Generates unique per-user behavioral fingerprints from command patterns, tool usage, risk affinity, timing, diversity. Visualized as color DNA strands with anomaly detection.
@@ -42,7 +42,17 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
   10. **Self-Evolution Engine**: Generation tracking, performance analysis, weakness identification, and capability improvement with before/after metrics.
   11. **Knowledge Galaxy**: SVG star map of persistent knowledge nodes with category coloring, tag-based connections, and confidence scoring.
   12. **Autonomous Healing Matrix**: Error diagnosis with retry/fallback/decompose/simplify strategies, prevention rule learning, and heal rate tracking.
-- **Comprehensive Report**: Full project documentation saved in `ICE_PROJECT_REPORT.md`.
+
+## Recent Changes
+- **Feb 13, 2026**: Complete rebrand from "ICE" to "Infinity" — all files, DB tables (infinity_jobs, infinity_agents), API routes (/api/infinity/*), UI text, translations (en-US, ar-SA), PWA manifest, index.html meta tags, and documentation updated. Old ice-* files deleted.
+
+## Key File Mappings (Post-Rebrand)
+- `server/infinity-engine.ts` — Core Infinity Supreme Engine
+- `server/infinity-worker.ts` — Background job worker
+- `server/infinity-routes.ts` — API route registration
+- `client/src/pages/infinity-engine.tsx` — Engine UI page
+- `client/src/components/infinity-entity-overlay.tsx` — Entity overlay component
+- `client/src/hooks/use-infinity-entity.ts` — Entity hook
 
 ## External Dependencies
 - **LLMs**: 21 free models from DeepSeek, OpenAI, Qwen, NVIDIA (Nemotron 30B MoE, 12B VL, 9B Reasoning), Google (Gemma 27B, 12B, 3n 4B, 3n 2B), Arcee, Meta, StepFun, TNG, Z.AI, Mistral, Moonshot (accessed via OpenRouter). Auto-select routes agentic tasks to NVIDIA Nemotron 30B, reasoning to Nemotron 9B, vision to Nemotron 12B VL, multilingual to Google Gemma 27B, coding to Qwen3 Coder.

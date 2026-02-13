@@ -47,7 +47,7 @@ export default function ShowcasePage() {
             {t("showcase.title", "Project Showcase")}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {t("showcase.subtitle", "Projects built by ICE users — explore what's possible with autonomous AI")}
+            {t("showcase.subtitle", "Projects built by Infinity users — explore what's possible with autonomous AI")}
           </p>
         </div>
 
@@ -121,7 +121,7 @@ export default function ShowcasePage() {
                   {t("showcase.empty", "No projects yet")}
                 </p>
                 <p className="text-sm text-muted-foreground/80 max-w-md">
-                  {t("showcase.emptyHint", "Be the first! Ask ICE to build something and your project will appear here for everyone to see.")}
+                  {t("showcase.emptyHint", "Be the first! Ask Infinity to build something and your project will appear here for everyone to see.")}
                 </p>
               </div>
             </CardContent>

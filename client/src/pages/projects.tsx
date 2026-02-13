@@ -265,7 +265,7 @@ function ProjectItem({ project }: { project: Project }) {
           {!project.hasZip && (
             <Badge variant="outline" className="text-[10px]" data-testid={`badge-nozip-${project.name}`}>
               <PackageOpen className="w-3 h-3" />
-              {t("projects.askICE", "Ask ICE to package")}
+              {t("projects.askICE", "Ask Infinity to package")}
             </Badge>
           )}
 
@@ -360,7 +360,7 @@ export default function ProjectsPage() {
                   {t("projects.empty", "No projects yet")}
                 </p>
                 <p className="text-sm text-muted-foreground/80 max-w-md" data-testid="text-empty-hint">
-                  {t("projects.emptyHint", 'Go to the Agent page and ask ICE to build something. For example: "Build me a snake game" or "Create a portfolio website"')}
+                  {t("projects.emptyHint", 'Go to the Agent page and ask Infinity to build something. For example: "Build me a snake game" or "Create a portfolio website"')}
                 </p>
               </div>
             </div>

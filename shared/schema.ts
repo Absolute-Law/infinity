@@ -472,10 +472,10 @@ export type UpgradeStatus = "DRAFT" | "PLANNED" | "APPROVED" | "APPLIED" | "REJE
 export type MemoryType = "episodic" | "semantic" | "procedural" | "decision";
 
 // ─────────────────────────────────────────────────────────────
-// ICE SYSTEM TABLES — Pipeline, Worker, Quality, Risk
+// INFINITY SYSTEM TABLES — Pipeline, Worker, Quality, Risk
 // ─────────────────────────────────────────────────────────────
 
-export const iceJobs = pgTable("ice_jobs", {
+export const infinityJobs = pgTable("infinity_jobs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   projectId: varchar("project_id").notNull(),
   instruction: text("instruction").notNull(),
@@ -536,7 +536,7 @@ export const agentConfigs = pgTable("agent_configs", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const iceAgents = pgTable("ice_agents", {
+export const infinityAgents = pgTable("infinity_agents", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   type: text("type").notNull(),
@@ -608,27 +608,27 @@ export const systemSettings = pgTable("system_settings", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const insertIceJobSchema = createInsertSchema(iceJobs).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertInfinityJobSchema = createInsertSchema(infinityJobs).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertExecutionStepSchema = createInsertSchema(executionSteps).omit({ id: true, createdAt: true });
 export const insertExecutionReplaySchema = createInsertSchema(executionReplays).omit({ id: true, createdAt: true });
 export const insertAgentConfigSchema = createInsertSchema(agentConfigs).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertIceAgentSchema = createInsertSchema(iceAgents).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertInfinityAgentSchema = createInsertSchema(infinityAgents).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertAgentLogSchema = createInsertSchema(agentLogs).omit({ id: true, createdAt: true });
 export const insertQualityGateSchema = createInsertSchema(qualityGates).omit({ id: true, createdAt: true });
 export const insertRiskReportSchema = createInsertSchema(riskReports).omit({ id: true, createdAt: true });
 export const insertEthicalViolationSchema = createInsertSchema(ethicalViolations).omit({ id: true, createdAt: true });
 export const insertSystemSettingSchema = createInsertSchema(systemSettings).omit({ id: true, updatedAt: true });
 
-export type IceJob = typeof iceJobs.$inferSelect;
-export type InsertIceJob = z.infer<typeof insertIceJobSchema>;
+export type InfinityJob = typeof infinityJobs.$inferSelect;
+export type InsertInfinityJob = z.infer<typeof insertInfinityJobSchema>;
 export type ExecutionStep = typeof executionSteps.$inferSelect;
 export type InsertExecutionStep = z.infer<typeof insertExecutionStepSchema>;
 export type ExecutionReplay = typeof executionReplays.$inferSelect;
 export type InsertExecutionReplay = z.infer<typeof insertExecutionReplaySchema>;
 export type AgentConfig = typeof agentConfigs.$inferSelect;
 export type InsertAgentConfig = z.infer<typeof insertAgentConfigSchema>;
-export type IceAgent = typeof iceAgents.$inferSelect;
-export type InsertIceAgent = z.infer<typeof insertIceAgentSchema>;
+export type InfinityAgent = typeof infinityAgents.$inferSelect;
+export type InsertInfinityAgent = z.infer<typeof insertInfinityAgentSchema>;
 export type AgentLog = typeof agentLogs.$inferSelect;
 export type InsertAgentLog = z.infer<typeof insertAgentLogSchema>;
 export type QualityGate = typeof qualityGates.$inferSelect;
@@ -640,9 +640,9 @@ export type InsertEthicalViolation = z.infer<typeof insertEthicalViolationSchema
 export type SystemSetting = typeof systemSettings.$inferSelect;
 export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
 
-export type IceJobStatus = "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED";
-export type IceStepStatus = "PENDING" | "RUNNING" | "COMPLETED" | "FAILED" | "SKIPPED";
-export type IceAgentType = "planner" | "coder" | "reviewer" | "security" | "meta";
+export type InfinityJobStatus = "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED";
+export type InfinityStepStatus = "PENDING" | "RUNNING" | "COMPLETED" | "FAILED" | "SKIPPED";
+export type InfinityAgentType = "planner" | "coder" | "reviewer" | "security" | "meta";
 export type GateType = "CODE_QUALITY" | "SECURITY_SCAN" | "TEST_COVERAGE" | "PERFORMANCE";
 export type GateStatus = "PENDING" | "PASS" | "FAIL" | "WARN" | "SKIP";
 

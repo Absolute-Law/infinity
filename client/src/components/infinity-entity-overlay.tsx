@@ -55,7 +55,7 @@ function getMiniLogo(cx: number, cy: number, sc: number): Curve[] {
   return curves;
 }
 
-function getMiniICE(cx: number, cy: number, sc: number): Curve[] {
+function getMiniInfinity(cx: number, cy: number, sc: number): Curve[] {
   const u = sc * 0.32, H = sc * 0.55, y = cy;
   const st = (a: Pt, b: Pt): Curve => ({
     s: a, e: b,
@@ -117,7 +117,7 @@ export function MiniAnimatedLogo({ size = 64, className = "" }: { size?: number;
     const cx = size / 2, cy = size / 2;
     const sc = size * 0.35;
     const logo = getMiniLogo(cx, cy, sc);
-    const ice = getMiniICE(cx, cy, sc);
+    const ice = getMiniInfinity(cx, cy, sc);
     let t = 0;
     const PHASE = 16;
 
@@ -360,7 +360,7 @@ function EntityTextInput({ onSend, isProcessing }: { onSend?: (text: string) => 
   );
 }
 
-interface IceEntityOverlayProps {
+interface InfinityEntityOverlayProps {
   isCameraOn: boolean;
   isMicOn: boolean;
   isSpeaking: boolean;
@@ -383,7 +383,7 @@ interface IceEntityOverlayProps {
   onSelectVoice?: (id: string) => void;
 }
 
-export function IceEntityOverlay({
+export function InfinityEntityOverlay({
   isCameraOn,
   isMicOn,
   isTtsEnabled,
@@ -404,7 +404,7 @@ export function IceEntityOverlay({
   availableVoices = [],
   selectedVoiceId = "",
   onSelectVoice,
-}: IceEntityOverlayProps) {
+}: InfinityEntityOverlayProps) {
   const { t } = useTranslation();
   const [isMinimized, setIsMinimized] = useState(false);
   const [showVoiceSelector, setShowVoiceSelector] = useState(false);
@@ -544,7 +544,7 @@ export function IceEntityOverlay({
       >
         <div className="flex items-center gap-2">
           <GripHorizontal className="w-3.5 h-3.5 text-muted-foreground" />
-          <span className="text-xs font-semibold tracking-wide" data-testid="text-entity-title">ICE</span>
+          <span className="text-xs font-semibold tracking-wide" data-testid="text-entity-title">Infinity</span>
           <Badge variant="outline" className="text-[9px] px-1.5 py-0">{t("entity.active", "ACTIVE")}</Badge>
         </div>
         <div className="flex items-center gap-0.5">

@@ -57,7 +57,7 @@ const primaryNavItems = [
 
 const opsNavItems = [
   { titleKey: "nav.agent", url: "/agent", icon: Bot },
-  { titleKey: "nav.iceEngine", url: "/ice-engine", icon: Brain },
+  { titleKey: "nav.infinityEngine", url: "/infinity-engine", icon: Brain },
   { titleKey: "nav.commandCenter", url: "/dashboard", icon: LayoutDashboard },
   { titleKey: "nav.auditLogs", url: "/audit", icon: ScrollText },
   { titleKey: "nav.policies", url: "/policies", icon: ShieldCheck },
@@ -71,7 +71,7 @@ export function AppSidebar() {
   const { t, i18n } = useTranslation();
   const { isAdmin } = useAuth();
   const isRTL = i18n.language === "ar-SA" || document.documentElement.dir === "rtl";
-  const isOpsRoute = ["/agent", "/ice-engine", "/dashboard", "/audit", "/policies", "/incidents", "/settings", "/admin"].some(
+  const isOpsRoute = ["/agent", "/infinity-engine", "/dashboard", "/audit", "/policies", "/incidents", "/settings", "/admin"].some(
     path => location === path || (path !== "/" && location.startsWith(path))
   );
   const [opsExpanded, setOpsExpanded] = useState(isOpsRoute);
@@ -233,7 +233,7 @@ export function AppSidebar() {
 
         <div className="pt-1 border-t border-sidebar-border">
           <p className="text-[10px] text-sidebar-foreground/30 text-center py-1">
-            ICE v2.0 · {t("app.subtitle")}
+            Infinity v2.0 · {t("app.subtitle")}
           </p>
         </div>
       </SidebarFooter>

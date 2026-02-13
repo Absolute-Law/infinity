@@ -157,10 +157,10 @@ export default function HomePage() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
                   <Badge variant="default" className="text-[10px] px-1.5 py-0">{t("home.new", "New")}</Badge>
-                  <span className="text-sm font-semibold text-foreground">{t("home.bannerTitle", "Build full-stack apps with ICE Builder")}</span>
+                  <span className="text-sm font-semibold text-foreground">{t("home.bannerTitle", "Build full-stack apps with Infinity Builder")}</span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {t("home.bannerDesc", "Describe your project, let ICE Agent build it, and preview directly — all from ICE.")}
+                  {t("home.bannerDesc", "Describe your project, let Infinity Agent build it, and preview directly — all from Infinity.")}
                 </p>
               </div>
               <Button variant="outline" size="sm" className="flex-shrink-0" onClick={() => navigate("/builder")} data-testid="button-try-builder">

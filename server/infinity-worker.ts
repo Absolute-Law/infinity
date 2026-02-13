@@ -1,7 +1,7 @@
 import { db } from "./db";
-import { iceJobs, executionSteps, executionReplays, agentLogs, qualityGates, riskReports, iceAgents } from "@shared/schema";
+import { infinityJobs, executionSteps, executionReplays, agentLogs, qualityGates, riskReports, infinityAgents } from "@shared/schema";
 import { eq, and, sql, asc } from "drizzle-orm";
-import { iceEngine } from "./ice-engine";
+import { infinityEngine } from "./infinity-engine";
 import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -178,40 +178,40 @@ export function appendReplayLog(projectId: string, replayId: string, agent: stri
 }
 
 // ─────────────────────────────────────────────────────────────
-// ICE Worker — Dual Poll Architecture
+// Infinity Worker — Dual Poll Architecture
 // ─────────────────────────────────────────────────────────────
 
 let workerRunning = false;
 let workerInterval: NodeJS.Timeout | null = null;
 const WORKER_ID = `worker-${Date.now().toString(36)}`;
 
-export async function claimNextJob(): Promise<typeof iceJobs.$inferSelect | null> {
+export async function claimNextJob(): Promise<typeof infinityJobs.$inferSelect | null> {
   const [job] = await db
     .select()
-    .from(iceJobs)
-    .where(eq(iceJobs.status, "QUEUED"))
-    .orderBy(asc(iceJobs.createdAt))
+    .from(infinityJobs)
+    .where(eq(infinityJobs.status, "QUEUED"))
+    .orderBy(asc(infinityJobs.createdAt))
     .limit(1);
 
   if (!job) return null;
 
   const [claimed] = await db
-    .update(iceJobs)
+    .update(infinityJobs)
     .set({
       status: "PROCESSING",
       lockedBy: WORKER_ID,
       startedAt: new Date(),
-      attempts: sql`${iceJobs.attempts} + 1`,
+      attempts: sql`${infinityJobs.attempts} + 1`,
       updatedAt: new Date(),
     })
-    .where(and(eq(iceJobs.id, job.id), eq(iceJobs.status, "QUEUED")))
+    .where(and(eq(infinityJobs.id, job.id), eq(infinityJobs.status, "QUEUED")))
     .returning();
 
   return claimed || null;
 }
 
 export async function executeJob(
-  job: typeof iceJobs.$inferSelect,
+  job: typeof infinityJobs.$inferSelect,
   invokeAgent: (agentKey: string, model: string, systemPrompt: string, userPrompt: string) => Promise<string>
 ): Promise<void> {
   const projectId = job.projectId;
@@ -222,7 +222,7 @@ export async function executeJob(
   appendReplayLog(projectId, replayId, "executor", `Executor started — job #${job.id}, project: ${projectId}`);
 
   try {
-    const result = await iceEngine.executePipeline(projectId, job.instruction, async (agentKey, model, systemPrompt, userPrompt) => {
+    const result = await infinityEngine.executePipeline(projectId, job.instruction, async (agentKey, model, systemPrompt, userPrompt) => {
       appendReplayLog(projectId, replayId, agentKey, `Agent ${agentKey} started`);
 
       const stepStart = Date.now();
@@ -329,12 +329,12 @@ export async function executeJob(
 
     appendReplayLog(projectId, replayId, "executor", `Finished — ${result.decision.toUpperCase()}, workspace: ${listFiles(projectId).length} files`);
 
-    await db.update(iceJobs).set({
+    await db.update(infinityJobs).set({
       status: result.decision === "done" ? "COMPLETED" : "FAILED",
       result: result as any,
       completedAt: new Date(),
       updatedAt: new Date(),
-    }).where(eq(iceJobs.id, job.id));
+    }).where(eq(infinityJobs.id, job.id));
 
     await db.update(executionReplays).set({
       status: result.decision === "done" ? "COMPLETED" : "FAILED",
@@ -348,19 +348,19 @@ export async function executeJob(
     appendReplayLog(projectId, replayId, "executor", `FATAL ERROR: ${errorMsg}`);
 
     if (job.attempts < job.maxAttempts) {
-      await db.update(iceJobs).set({
+      await db.update(infinityJobs).set({
         status: "QUEUED",
         lockedBy: null,
         error: errorMsg,
         updatedAt: new Date(),
-      }).where(eq(iceJobs.id, job.id));
+      }).where(eq(infinityJobs.id, job.id));
     } else {
-      await db.update(iceJobs).set({
+      await db.update(infinityJobs).set({
         status: "FAILED",
         error: `Max retries exceeded: ${errorMsg}`,
         completedAt: new Date(),
         updatedAt: new Date(),
-      }).where(eq(iceJobs.id, job.id));
+      }).where(eq(infinityJobs.id, job.id));
     }
 
     await db.update(executionReplays).set({
@@ -376,17 +376,17 @@ export function startWorker(
   if (workerRunning) return;
   workerRunning = true;
 
-  console.log(`[ICE Worker] Started (${WORKER_ID}), polling every 2s`);
+  console.log(`[Infinity Worker] Started (${WORKER_ID}), polling every 2s`);
 
   workerInterval = setInterval(async () => {
     try {
       const job = await claimNextJob();
       if (job) {
-        console.log(`[ICE Worker] Claimed job ${job.id}: ${job.instruction.substring(0, 80)}...`);
+        console.log(`[Infinity Worker] Claimed job ${job.id}: ${job.instruction.substring(0, 80)}...`);
         await executeJob(job, invokeAgent);
       }
     } catch (err) {
-      console.error("[ICE Worker] Poll error:", (err as Error).message);
+      console.error("[Infinity Worker] Poll error:", (err as Error).message);
     }
   }, 2000);
 }
@@ -397,7 +397,7 @@ export function stopWorker(): void {
     workerInterval = null;
   }
   workerRunning = false;
-  console.log("[ICE Worker] Stopped");
+  console.log("[Infinity Worker] Stopped");
 }
 
 export function isWorkerRunning(): boolean {

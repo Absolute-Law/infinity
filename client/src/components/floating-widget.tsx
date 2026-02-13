@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import DOMPurify from "dompurify";
 import type { Conversation } from "@shared/schema";
-import { MiniAnimatedLogo } from "@/components/ice-entity-overlay";
+import { MiniAnimatedLogo } from "@/components/infinity-entity-overlay";
 
 interface AgentModel {
   id: string;
@@ -246,7 +246,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
     const res = await fetch("/api/conversations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: t("widget.title", "ICE Quick Chat") }),
+      body: JSON.stringify({ title: t("widget.title", "Infinity Quick Chat") }),
     });
     const conv: Conversation = await res.json();
     setConversationId(conv.id);
@@ -374,7 +374,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
         data-testid="widget-minimized"
       >
         <MiniAnimatedLogo size={22} />
-        <span className="text-xs font-semibold">ICE</span>
+        <span className="text-xs font-semibold">Infinity</span>
         {isStreaming && <Loader2 className="w-3 h-3 animate-spin text-primary" />}
         {lastModel && (
           <Badge variant="outline" className="text-[9px] font-mono" data-testid="widget-badge-model">
@@ -405,7 +405,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
         <GripHorizontal className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
         <MiniAnimatedLogo size={28} />
         <div className="flex-1 min-w-0">
-          <div className="text-xs font-semibold truncate" data-testid="widget-title">{t("widget.title", "ICE")}</div>
+          <div className="text-xs font-semibold truncate" data-testid="widget-title">{t("widget.title", "Infinity")}</div>
           <div className="text-[9px] text-muted-foreground flex items-center gap-1 flex-wrap">
             <Cpu className="w-2.5 h-2.5" />
             {lastModel ? (
@@ -430,7 +430,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
               <MiniAnimatedLogo size={40} />
             </div>
             <p className="text-[11px] text-muted-foreground" data-testid="widget-empty-text">
-              {t("widget.emptyMessage", "Ask ICE anything. Auto model selection is enabled.")}
+              {t("widget.emptyMessage", "Ask Infinity anything. Auto model selection is enabled.")}
             </p>
             <div className="flex flex-wrap justify-center gap-1 mt-3">
               {[Terminal, FileCode, Search, BarChart3].map((Icon, i) => (
@@ -509,7 +509,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
                 sendMessage();
               }
             }}
-            placeholder={t("widget.placeholder", "Ask ICE...")}
+            placeholder={t("widget.placeholder", "Ask Infinity...")}
             className="resize-none min-h-[36px] max-h-[80px] text-[11px] rounded-lg"
             rows={1}
             disabled={isStreaming}

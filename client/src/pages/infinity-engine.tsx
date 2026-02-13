@@ -38,7 +38,7 @@ interface AuditEntry {
   verified: boolean;
 }
 
-interface IceStatus {
+interface InfinityStatus {
   initialized: boolean;
   workerRunning: boolean;
   engineStats: EngineStats;
@@ -133,7 +133,7 @@ function T({ ar, en, isArabic }: { ar: string; en: string; isArabic: boolean }) 
   return <>{isArabic ? ar : en}</>;
 }
 
-export default function IceEnginePage() {
+export default function InfinityEnginePage() {
   const { t, i18n } = useTranslation();
   const isArabic = i18n.language === "ar-SA";
   const { toast } = useToast();
@@ -142,72 +142,72 @@ export default function IceEnginePage() {
 
   const L = (ar: string, en: string) => isArabic ? ar : en;
 
-  const { data: status, isLoading } = useQuery<IceStatus>({
-    queryKey: ["/api/ice/status"],
+  const { data: status, isLoading } = useQuery<InfinityStatus>({
+    queryKey: ["/api/infinity/status"],
     refetchInterval: 5000,
   });
 
   const { data: auditData } = useQuery<{ entries: AuditEntry[]; integrity: { valid: boolean; totalEntries: number } }>({
-    queryKey: ["/api/ice/audit"],
+    queryKey: ["/api/infinity/audit"],
   });
 
   const { data: memoryData } = useQuery<{ entries: any[]; total: number }>({
-    queryKey: ["/api/ice/memory"],
+    queryKey: ["/api/infinity/memory"],
   });
 
   const { data: jobsData } = useQuery<any[]>({
-    queryKey: ["/api/ice/jobs"],
+    queryKey: ["/api/infinity/jobs"],
   });
 
   const routeMutation = useMutation({
     mutationFn: async (input: string) => {
-      const res = await apiRequest("POST", "/api/ice/route", { input });
+      const res = await apiRequest("POST", "/api/infinity/route", { input });
       return res.json();
     },
   });
 
   const safetyMutation = useMutation({
     mutationFn: async (input: string) => {
-      const res = await apiRequest("POST", "/api/ice/safety-check", { input });
+      const res = await apiRequest("POST", "/api/infinity/safety-check", { input });
       return res.json();
     },
   });
 
   const reasonMutation = useMutation({
     mutationFn: async (input: string) => {
-      const res = await apiRequest("POST", "/api/ice/reason", { input });
+      const res = await apiRequest("POST", "/api/infinity/reason", { input });
       return res.json();
     },
   });
 
   const planMutation = useMutation({
     mutationFn: async (goal: string) => {
-      const res = await apiRequest("POST", "/api/ice/plan", { goal });
+      const res = await apiRequest("POST", "/api/infinity/plan", { goal });
       return res.json();
     },
   });
 
   const verifyMutation = useMutation({
     mutationFn: async (output: string) => {
-      const res = await apiRequest("POST", "/api/ice/verify", { output });
+      const res = await apiRequest("POST", "/api/infinity/verify", { output });
       return res.json();
     },
   });
 
   const simulateMutation = useMutation({
     mutationFn: async (goal: string) => {
-      const res = await apiRequest("POST", "/api/ice/simulate", { goal });
+      const res = await apiRequest("POST", "/api/infinity/simulate", { goal });
       return res.json();
     },
   });
 
   const submitJobMutation = useMutation({
     mutationFn: async (instruction: string) => {
-      const res = await apiRequest("POST", "/api/ice/jobs", { instruction });
+      const res = await apiRequest("POST", "/api/infinity/jobs", { instruction });
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/ice/jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/infinity/jobs"] });
       toast({ title: L("تم إرسال المهمة", "Job submitted"), description: L("المهمة في قائمة الانتظار", "Job is queued for execution") });
     },
   });
@@ -240,8 +240,8 @@ export default function IceEnginePage() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <Brain className="w-6 h-6 text-primary" />
-          <h1 className="text-xl font-bold" data-testid="text-ice-engine-title">
-            {L("محرك ICE الأعلى", "ICE Supreme Engine")}
+          <h1 className="text-xl font-bold" data-testid="text-infinity-engine-title">
+            {L("محرك إنفينيتي الأعلى", "Infinity Supreme Engine")}
           </h1>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -263,7 +263,7 @@ export default function IceEnginePage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="flex-wrap" data-testid="tabs-ice-engine">
+        <TabsList className="flex-wrap" data-testid="tabs-infinity-engine">
           <TabsTrigger value="overview" data-testid="tab-overview">{L("نظرة عامة", "Overview")}</TabsTrigger>
           <TabsTrigger value="engines" data-testid="tab-engines">{L("المحركات", "Engines")}</TabsTrigger>
           <TabsTrigger value="test" data-testid="tab-test">{L("وحدة الاختبار", "Test Console")}</TabsTrigger>

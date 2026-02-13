@@ -83,7 +83,7 @@ import {
 import { Input } from "@/components/ui/input";
 import type { Conversation, Message } from "@shared/schema";
 import { useNotifications } from "@/hooks/use-notifications";
-import { useIceEntity } from "@/hooks/use-ice-entity";
+import { useInfinityEntity } from "@/hooks/use-infinity-entity";
 
 interface AgentModel {
   id: string;
@@ -428,7 +428,7 @@ export default function AgentPage() {
     }, 100);
   }, [isStreaming]);
 
-  const entity = useIceEntity({
+  const entity = useInfinityEntity({
     onVoiceInput: handleVoiceInput,
   });
 
@@ -677,7 +677,7 @@ export default function AgentPage() {
                       agentsUsed: orch.agentsUsed || [],
                     } : null);
                   }
-                  notify(t("agent.taskComplete", "ICE completed your task"), {
+                  notify(t("agent.taskComplete", "Infinity completed your task"), {
                     body: accumulated.slice(0, 120) + (accumulated.length > 120 ? "..." : ""),
                     tag: "ice-done",
                   });
@@ -1406,7 +1406,7 @@ export default function AgentPage() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder={t("agent.placeholder", "Message ICE Agent...")}
+                    placeholder={t("agent.placeholder", "Message Infinity Agent...")}
                     className="resize-none min-h-[44px] max-h-[200px] text-sm rounded-xl"
                     rows={1}
                     disabled={isStreaming}
@@ -1423,7 +1423,7 @@ export default function AgentPage() {
                 </div>
                 <div className="flex items-center justify-center gap-2 flex-wrap text-[10px] text-muted-foreground" data-testid="text-tools-note">
                   <Zap className="w-3 h-3 text-primary/50" />
-                  {t("agent.toolsNote", "ICE — 24 tools: shell, files, web, SQL, code execution, projects, and more. All languages. Zero limits.")}
+                  {t("agent.toolsNote", "Infinity — 24 tools: shell, files, web, SQL, code execution, projects, and more. All languages. Zero limits.")}
                 </div>
               </div>
             </div>

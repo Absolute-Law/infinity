@@ -1,9 +1,9 @@
 import type { Express, Request, Response } from "express";
 import OpenAI from "openai";
-import { iceEngine } from "./ice-engine";
-import { startWorker, stopWorker, isWorkerRunning, listFiles, readAllFiles, getWorkspaceSize } from "./ice-worker";
+import { infinityEngine } from "./infinity-engine";
+import { startWorker, stopWorker, isWorkerRunning, listFiles, readAllFiles, getWorkspaceSize } from "./infinity-worker";
 import { db } from "./db";
-import { iceJobs, executionSteps, executionReplays, agentConfigs, iceAgents, agentLogs, qualityGates, riskReports, ethicalViolations, systemSettings } from "@shared/schema";
+import { infinityJobs, executionSteps, executionReplays, agentConfigs, infinityAgents, agentLogs, qualityGates, riskReports, ethicalViolations, systemSettings } from "@shared/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
 
 const openrouter = new OpenAI({
@@ -24,35 +24,35 @@ async function invokeLLM(agentKey: string, model: string, systemPrompt: string, 
     });
     return response.choices?.[0]?.message?.content || "";
   } catch (err) {
-    console.error(`[ICE LLM] Error invoking ${model} for ${agentKey}:`, (err as Error).message);
+    console.error(`[Infinity LLM] Error invoking ${model} for ${agentKey}:`, (err as Error).message);
     return "";
   }
 }
 
-export function registerIceRoutes(app: Express): void {
-  iceEngine.initialize().then(() => {
-    console.log("[ICE] Engine initialized");
+export function registerInfinityRoutes(app: Express): void {
+  infinityEngine.initialize().then(() => {
+    console.log("[Infinity] Engine initialized");
     startWorker(invokeLLM);
   }).catch(err => {
-    console.error("[ICE] Engine init error:", err);
+    console.error("[Infinity] Engine init error:", err);
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Engine Status
+  // Infinity Engine Status
   // ─────────────────────────────────────────────────────────
 
-  app.get("/api/ice/status", async (_req: Request, res: Response) => {
-    const stats = iceEngine.getEngineStats();
-    const chain = iceEngine.verifyAuditChain();
-    const memory = iceEngine.getMemoryStore();
+  app.get("/api/infinity/status", async (_req: Request, res: Response) => {
+    const stats = infinityEngine.getEngineStats();
+    const chain = infinityEngine.verifyAuditChain();
+    const memory = infinityEngine.getMemoryStore();
 
     res.json({
-      initialized: iceEngine.isInitialized(),
+      initialized: infinityEngine.isInitialized(),
       workerRunning: isWorkerRunning(),
       engineStats: stats,
       auditChain: {
         ...chain,
-        lastEntry: iceEngine.getAuditChain().slice(-1)[0] || null,
+        lastEntry: infinityEngine.getAuditChain().slice(-1)[0] || null,
       },
       memory: {
         total: memory.length,
@@ -64,78 +64,78 @@ export function registerIceRoutes(app: Express): void {
           SOLUTION_REUSE: memory.filter(m => m.type === "SOLUTION_REUSE").length,
         },
       },
-      models: iceEngine.getModelRegistry().length,
+      models: infinityEngine.getModelRegistry().length,
     });
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Routing Engine (test routing)
+  // Infinity Routing Engine (test routing)
   // ─────────────────────────────────────────────────────────
 
-  app.post("/api/ice/route", async (req: Request, res: Response) => {
+  app.post("/api/infinity/route", async (req: Request, res: Response) => {
     const { input } = req.body;
     if (!input) return res.status(400).json({ error: "Input is required" });
-    const result = iceEngine.routeToEngine(input);
+    const result = infinityEngine.routeToEngine(input);
     res.json(result);
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Reasoning Engine
+  // Infinity Reasoning Engine
   // ─────────────────────────────────────────────────────────
 
-  app.post("/api/ice/reason", async (req: Request, res: Response) => {
+  app.post("/api/infinity/reason", async (req: Request, res: Response) => {
     const { input } = req.body;
     if (!input) return res.status(400).json({ error: "Input is required" });
-    const result = await iceEngine.reason(input);
+    const result = await infinityEngine.reason(input);
     res.json(result);
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Planning Engine — Build DAG
+  // Infinity Planning Engine — Build DAG
   // ─────────────────────────────────────────────────────────
 
-  app.post("/api/ice/plan", async (req: Request, res: Response) => {
+  app.post("/api/infinity/plan", async (req: Request, res: Response) => {
     const { goal, requirements } = req.body;
     if (!goal) return res.status(400).json({ error: "Goal is required" });
-    const result = iceEngine.buildDAG(goal, requirements || []);
+    const result = infinityEngine.buildDAG(goal, requirements || []);
     res.json(result);
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Verification Engine
+  // Infinity Verification Engine
   // ─────────────────────────────────────────────────────────
 
-  app.post("/api/ice/verify", async (req: Request, res: Response) => {
+  app.post("/api/infinity/verify", async (req: Request, res: Response) => {
     const { output, criteria } = req.body;
     if (!output) return res.status(400).json({ error: "Output is required" });
-    const result = iceEngine.verify(output, criteria);
+    const result = infinityEngine.verify(output, criteria);
     res.json(result);
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Safety Check
+  // Infinity Safety Check
   // ─────────────────────────────────────────────────────────
 
-  app.post("/api/ice/safety-check", async (req: Request, res: Response) => {
+  app.post("/api/infinity/safety-check", async (req: Request, res: Response) => {
     const { input } = req.body;
     if (!input) return res.status(400).json({ error: "Input is required" });
-    const result = iceEngine.checkSafety(input);
+    const result = infinityEngine.checkSafety(input);
     res.json(result);
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Knowledge / Memory
+  // Infinity Knowledge / Memory
   // ─────────────────────────────────────────────────────────
 
-  app.get("/api/ice/memory", async (_req: Request, res: Response) => {
-    const memory = iceEngine.getMemoryStore();
+  app.get("/api/infinity/memory", async (_req: Request, res: Response) => {
+    const memory = infinityEngine.getMemoryStore();
     res.json({ entries: memory, total: memory.length });
   });
 
-  app.post("/api/ice/memory", async (req: Request, res: Response) => {
+  app.post("/api/infinity/memory", async (req: Request, res: Response) => {
     const { type, content, tags, importance, pinned } = req.body;
     if (!content) return res.status(400).json({ error: "Content is required" });
-    const entry = await iceEngine.addMemory(
+    const entry = await infinityEngine.addMemory(
       type || "PINNED",
       content,
       tags || [],
@@ -145,44 +145,44 @@ export function registerIceRoutes(app: Express): void {
     res.json(entry);
   });
 
-  app.post("/api/ice/memory/recall", async (req: Request, res: Response) => {
+  app.post("/api/infinity/memory/recall", async (req: Request, res: Response) => {
     const { query, limit } = req.body;
     if (!query) return res.status(400).json({ error: "Query is required" });
-    const result = await iceEngine.queryKnowledge(query);
+    const result = await infinityEngine.queryKnowledge(query);
     res.json(result);
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Simulation Engine
+  // Infinity Simulation Engine
   // ─────────────────────────────────────────────────────────
 
-  app.post("/api/ice/simulate", async (req: Request, res: Response) => {
+  app.post("/api/infinity/simulate", async (req: Request, res: Response) => {
     const { goal } = req.body;
     if (!goal) return res.status(400).json({ error: "Goal is required" });
-    const dag = iceEngine.buildDAG(goal);
-    const result = iceEngine.simulate(dag.steps);
+    const dag = infinityEngine.buildDAG(goal);
+    const result = infinityEngine.simulate(dag.steps);
     res.json({ dag, simulation: result });
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Audit Chain
+  // Infinity Audit Chain
   // ─────────────────────────────────────────────────────────
 
-  app.get("/api/ice/audit", async (_req: Request, res: Response) => {
-    const chain = iceEngine.getAuditChain();
-    const integrity = iceEngine.verifyAuditChain();
+  app.get("/api/infinity/audit", async (_req: Request, res: Response) => {
+    const chain = infinityEngine.getAuditChain();
+    const integrity = infinityEngine.verifyAuditChain();
     res.json({ entries: chain.slice(-50), integrity });
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Jobs — Submit, List, Get
+  // Infinity Jobs — Submit, List, Get
   // ─────────────────────────────────────────────────────────
 
-  app.post("/api/ice/jobs", async (req: Request, res: Response) => {
+  app.post("/api/infinity/jobs", async (req: Request, res: Response) => {
     const { projectId, instruction, priority } = req.body;
     if (!instruction) return res.status(400).json({ error: "Instruction is required" });
 
-    const safety = iceEngine.checkSafety(instruction);
+    const safety = infinityEngine.checkSafety(instruction);
     if (!safety.safe) {
       try {
         await db.insert(ethicalViolations).values({
@@ -203,7 +203,7 @@ export function registerIceRoutes(app: Express): void {
       });
     }
 
-    const [job] = await db.insert(iceJobs).values({
+    const [job] = await db.insert(infinityJobs).values({
       projectId: projectId || `project-${Date.now().toString(36)}`,
       instruction,
       priority: priority || "MEDIUM",
@@ -213,13 +213,13 @@ export function registerIceRoutes(app: Express): void {
     res.status(201).json(job);
   });
 
-  app.get("/api/ice/jobs", async (_req: Request, res: Response) => {
-    const jobs = await db.select().from(iceJobs).orderBy(desc(iceJobs.createdAt)).limit(50);
+  app.get("/api/infinity/jobs", async (_req: Request, res: Response) => {
+    const jobs = await db.select().from(infinityJobs).orderBy(desc(infinityJobs.createdAt)).limit(50);
     res.json(jobs);
   });
 
-  app.get("/api/ice/jobs/:id", async (req: Request, res: Response) => {
-    const [job] = await db.select().from(iceJobs).where(sql`${iceJobs.id} = ${req.params.id}`);
+  app.get("/api/infinity/jobs/:id", async (req: Request, res: Response) => {
+    const [job] = await db.select().from(infinityJobs).where(sql`${infinityJobs.id} = ${req.params.id}`);
     if (!job) return res.status(404).json({ error: "Job not found" });
 
     const replays = await db.select().from(executionReplays).where(sql`${executionReplays.jobId} = ${job.id}`);
@@ -243,17 +243,17 @@ export function registerIceRoutes(app: Express): void {
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Workspace Files
+  // Infinity Workspace Files
   // ─────────────────────────────────────────────────────────
 
-  app.get("/api/ice/workspace/:projectId/files", async (req: Request, res: Response) => {
+  app.get("/api/infinity/workspace/:projectId/files", async (req: Request, res: Response) => {
     const pid = req.params.projectId as string;
     const files = listFiles(pid);
     const size = getWorkspaceSize(pid);
     res.json({ files, ...size });
   });
 
-  app.get("/api/ice/workspace/:projectId/file", async (req: Request, res: Response) => {
+  app.get("/api/infinity/workspace/:projectId/file", async (req: Request, res: Response) => {
     const pid = req.params.projectId as string;
     const filePath = req.query.path as string;
     if (!filePath) return res.status(400).json({ error: "Path query param required" });
@@ -264,36 +264,36 @@ export function registerIceRoutes(app: Express): void {
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Model Registry
+  // Infinity Model Registry
   // ─────────────────────────────────────────────────────────
 
-  app.get("/api/ice/models", async (_req: Request, res: Response) => {
-    res.json(iceEngine.getModelRegistry());
+  app.get("/api/infinity/models", async (_req: Request, res: Response) => {
+    res.json(infinityEngine.getModelRegistry());
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Worker Control (Admin Only)
+  // Infinity Worker Control (Admin Only)
   // ─────────────────────────────────────────────────────────
 
-  app.post("/api/ice/worker/start", async (_req: Request, res: Response) => {
+  app.post("/api/infinity/worker/start", async (_req: Request, res: Response) => {
     startWorker(invokeLLM);
     res.json({ running: true, message: "Worker started" });
   });
 
-  app.post("/api/ice/worker/stop", async (_req: Request, res: Response) => {
+  app.post("/api/infinity/worker/stop", async (_req: Request, res: Response) => {
     stopWorker();
     res.json({ running: false, message: "Worker stopped" });
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Execute Pipeline (Direct, without job queue)
+  // Infinity Execute Pipeline (Direct, without job queue)
   // ─────────────────────────────────────────────────────────
 
-  app.post("/api/ice/execute", async (req: Request, res: Response) => {
+  app.post("/api/infinity/execute", async (req: Request, res: Response) => {
     const { instruction, projectId } = req.body;
     if (!instruction) return res.status(400).json({ error: "Instruction is required" });
 
-    const safety = iceEngine.checkSafety(instruction);
+    const safety = infinityEngine.checkSafety(instruction);
     if (!safety.safe) {
       return res.status(403).json({
         error: "SAFETY_VIOLATION",
@@ -303,7 +303,7 @@ export function registerIceRoutes(app: Express): void {
     }
 
     try {
-      const result = await iceEngine.executePipeline(
+      const result = await infinityEngine.executePipeline(
         projectId || `direct-${Date.now().toString(36)}`,
         instruction,
         invokeLLM,
@@ -315,26 +315,26 @@ export function registerIceRoutes(app: Express): void {
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Quality Gates & Risk Reports
+  // Infinity Quality Gates & Risk Reports
   // ─────────────────────────────────────────────────────────
 
-  app.get("/api/ice/quality-gates/:projectId", async (req: Request, res: Response) => {
+  app.get("/api/infinity/quality-gates/:projectId", async (req: Request, res: Response) => {
     const pid = req.params.projectId as string;
     const gates = await db.select().from(qualityGates).where(sql`${qualityGates.projectId} = ${pid}`);
     res.json(gates);
   });
 
-  app.get("/api/ice/risk-reports/:projectId", async (req: Request, res: Response) => {
+  app.get("/api/infinity/risk-reports/:projectId", async (req: Request, res: Response) => {
     const pid = req.params.projectId as string;
     const reports = await db.select().from(riskReports).where(sql`${riskReports.projectId} = ${pid}`);
     res.json(reports);
   });
 
   // ─────────────────────────────────────────────────────────
-  // ICE Ethical Violations Log
+  // Infinity Ethical Violations Log
   // ─────────────────────────────────────────────────────────
 
-  app.get("/api/ice/violations", async (_req: Request, res: Response) => {
+  app.get("/api/infinity/violations", async (_req: Request, res: Response) => {
     const violations = await db.select().from(ethicalViolations).orderBy(desc(ethicalViolations.createdAt)).limit(50);
     res.json(violations);
   });

@@ -126,7 +126,7 @@ function CreateTaskDialog() {
             <Textarea
               value={form.prompt}
               onChange={(e) => setForm({ ...form, prompt: e.target.value })}
-              placeholder={t("scheduledTasks.promptPlaceholder", "The message to send to ICE...")}
+              placeholder={t("scheduledTasks.promptPlaceholder", "The message to send to Infinity...")}
               className="resize-none"
               rows={4}
               data-testid="textarea-scheduled-task-prompt"

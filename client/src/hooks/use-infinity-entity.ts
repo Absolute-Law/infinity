@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 
-interface UseIceEntityOptions {
+interface UseInfinityEntityOptions {
   onVoiceInput?: (transcript: string) => void;
   autoStart?: boolean;
   language?: string;
@@ -13,7 +13,7 @@ export interface VoiceInfo {
   id: string;
 }
 
-interface UseIceEntityReturn {
+interface UseInfinityEntityReturn {
   cameraStream: MediaStream | null;
   isCameraOn: boolean;
   isMicOn: boolean;
@@ -115,7 +115,7 @@ function isAnotherTabSpeaking(): boolean {
   return false;
 }
 
-export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityReturn {
+export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseInfinityEntityReturn {
   const { onVoiceInput, language, voiceGender } = options;
 
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
@@ -215,7 +215,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       if (voices.length > 0) {
         const arVoices = voices.filter((v) => v.lang.startsWith("ar"));
         const enVoices = voices.filter((v) => v.lang.startsWith("en"));
-        console.log(`[ICE TTS] ${voices.length} browser voices. Arabic: ${arVoices.length}, English: ${enVoices.length}`);
+        console.log(`[Infinity TTS] ${voices.length} browser voices. Arabic: ${arVoices.length}, English: ${enVoices.length}`);
       }
     };
     loadVoices();
@@ -233,7 +233,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
   const startCamera = useCallback(async () => {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        console.warn("[ICE] Camera not supported on this device");
+        console.warn("[Infinity] Camera not supported on this device");
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -243,7 +243,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       setCameraStream(stream);
       setIsCameraOn(true);
     } catch (err) {
-      console.warn("[ICE] Camera access denied:", err);
+      console.warn("[Infinity] Camera access denied:", err);
     }
   }, []);
 
@@ -274,7 +274,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      console.warn("[ICE] Speech recognition not available on this device");
+      console.warn("[Infinity] Speech recognition not available on this device");
       return;
     }
 
@@ -409,7 +409,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     if (!cleaned) return;
 
     if (isAnotherTabSpeaking()) {
-      console.log("[ICE TTS] Another tab is speaking, skipping");
+      console.log("[Infinity TTS] Another tab is speaking, skipping");
       return;
     }
 
@@ -437,24 +437,24 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
     audioRef.current = audio;
 
     audio.onplay = () => {
-      console.log("[ICE TTS] Server audio playing");
+      console.log("[Infinity TTS] Server audio playing");
       setIsSpeaking(true);
     };
     audio.onended = () => {
-      console.log("[ICE TTS] Server audio ended");
+      console.log("[Infinity TTS] Server audio ended");
       speakingRef.current = false;
       setIsSpeaking(false);
       audioRef.current = null;
       notifyTtsStop();
     };
     audio.onerror = (e) => {
-      console.warn("[ICE TTS] Server audio error, trying browser fallback", e);
+      console.warn("[Infinity TTS] Server audio error, trying browser fallback", e);
       audioRef.current = null;
       speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
     };
 
     audio.play().catch((err) => {
-      console.warn("[ICE TTS] Server audio play failed, trying browser fallback", err);
+      console.warn("[Infinity TTS] Server audio play failed, trying browser fallback", err);
       audioRef.current = null;
       speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
     });
@@ -484,7 +484,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
       const exact = voices.find((v) => v.name === vName && v.lang === vLang);
       if (exact) {
         utterance.voice = exact;
-        console.log(`[ICE TTS] Browser voice: "${exact.name}" (${exact.lang})`);
+        console.log(`[Infinity TTS] Browser voice: "${exact.name}" (${exact.lang})`);
       }
     }
 
@@ -547,7 +547,7 @@ export function useIceEntity(options: UseIceEntityOptions = {}): UseIceEntityRet
   const requestPermissions = useCallback(async () => {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        console.warn("[ICE] MediaDevices API not available");
+        console.warn("[Infinity] MediaDevices API not available");
         setPermissionsGranted(false);
         return false;
       }

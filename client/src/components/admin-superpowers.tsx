@@ -1251,7 +1251,7 @@ export default function AdminSuperpowers() {
               <h3 className="text-sm font-semibold">{t("sp3.evoTitle", "Self-Evolution Engine")}</h3>
             </div>
             <p className="text-xs text-muted-foreground">
-              {t("sp3.evoDesc", "ICE continuously analyzes its own performance, identifies weaknesses, generates improvement strategies, and tracks its evolution across generations. Each generation represents a measurable capability gain.")}
+              {t("sp3.evoDesc", "Infinity continuously analyzes its own performance, identifies weaknesses, generates improvement strategies, and tracks its evolution across generations. Each generation represents a measurable capability gain.")}
             </p>
           </Card>
 
@@ -1345,7 +1345,7 @@ export default function AdminSuperpowers() {
               <h3 className="text-sm font-semibold">{t("sp3.knowledgeTitle", "Knowledge Galaxy")}</h3>
             </div>
             <p className="text-xs text-muted-foreground">
-              {t("sp3.knowledgeDesc", "ICE builds a persistent, ever-growing knowledge graph. Every fact learned, pattern discovered, and insight gained is stored as an interconnected node. The galaxy grows with each interaction, creating an infinite knowledge frontier.")}
+              {t("sp3.knowledgeDesc", "Infinity builds a persistent, ever-growing knowledge graph. Every fact learned, pattern discovered, and insight gained is stored as an interconnected node. The galaxy grows with each interaction, creating an infinite knowledge frontier.")}
             </p>
           </Card>
 
@@ -1494,7 +1494,7 @@ export default function AdminSuperpowers() {
                 <Card className="p-8 text-center">
                   <Globe2 className="w-8 h-8 mx-auto text-muted-foreground/30 mb-2" />
                   <p className="text-xs text-muted-foreground">
-                    {t("sp3.galaxyEmpty", "The Knowledge Galaxy is empty. As ICE learns from conversations and discoveries, nodes will appear here forming an interconnected web of knowledge.")}
+                    {t("sp3.galaxyEmpty", "The Knowledge Galaxy is empty. As Infinity learns from conversations and discoveries, nodes will appear here forming an interconnected web of knowledge.")}
                   </p>
                 </Card>
               )}
@@ -1510,7 +1510,7 @@ export default function AdminSuperpowers() {
               <h3 className="text-sm font-semibold">{t("sp3.healingTitle", "Autonomous Healing Matrix")}</h3>
             </div>
             <p className="text-xs text-muted-foreground">
-              {t("sp3.healingDesc", "ICE autonomously diagnoses errors, applies recovery strategies, and learns prevention rules. The system becomes more resilient with each healing cycle — errors that were difficult the first time are resolved instantly on recurrence.")}
+              {t("sp3.healingDesc", "Infinity autonomously diagnoses errors, applies recovery strategies, and learns prevention rules. The system becomes more resilient with each healing cycle — errors that were difficult the first time are resolved instantly on recurrence.")}
             </p>
           </Card>
 
@@ -1661,7 +1661,7 @@ export default function AdminSuperpowers() {
                 <Card className="p-8 text-center">
                   <HeartPulse className="w-8 h-8 mx-auto text-muted-foreground/30 mb-2" />
                   <p className="text-xs text-muted-foreground">
-                    {t("sp3.healEmpty", "No healing records yet. When ICE encounters and autonomously recovers from errors, healing data will appear here.")}
+                    {t("sp3.healEmpty", "No healing records yet. When Infinity encounters and autonomously recovers from errors, healing data will appear here.")}
                   </p>
                 </Card>
               )}

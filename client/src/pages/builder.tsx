@@ -734,7 +734,7 @@ export default function BuilderPage() {
                 {t("builder.planTitle", "Project Plan")}
               </h2>
               <p className="text-sm text-muted-foreground">
-                {t("builder.planDescriptionAI", "ICE AI is analyzing your project and creating a build plan")}
+                {t("builder.planDescriptionAI", "Infinity AI is analyzing your project and creating a build plan")}
               </p>
             </div>
 
@@ -815,7 +815,7 @@ export default function BuilderPage() {
                 </div>
               </div>
               <h2 className="text-xl font-bold" data-testid="text-generating-title">
-                {t("builder.buildingProject", "ICE is Building Your Project...")}
+                {t("builder.buildingProject", "Infinity is Building Your Project...")}
               </h2>
               <p className="text-sm text-muted-foreground">
                 {t("builder.buildingDesc", "AI Agent is using its tools to create files, write code, and configure your project")}
@@ -882,7 +882,7 @@ export default function BuilderPage() {
                   : t("builder.projectReady", "Project Generated!")}
               </h2>
               <p className="text-sm text-muted-foreground">
-                {t("builder.projectReadyDescAI", "ICE AI Agent built your project with real code. Preview it or download.")}
+                {t("builder.projectReadyDescAI", "Infinity AI Agent built your project with real code. Preview it or download.")}
               </p>
             </div>
 
@@ -992,7 +992,7 @@ export default function BuilderPage() {
                   </h3>
                   <div className="space-y-2">
                     {[
-                      { key: "builder.nextStep1", text: "Open the Agent and ask ICE to customize your project further", icon: Sparkles },
+                      { key: "builder.nextStep1", text: "Open the Agent and ask Infinity to customize your project further", icon: Sparkles },
                       { key: "builder.nextStep2", text: "Browse your project files in the Projects page", icon: FolderOpen },
                       { key: "builder.nextStep3", text: "Generate deployment files for Docker/cloud hosting", icon: Rocket },
                       { key: "builder.nextStep4", text: "Download the ZIP and run locally", icon: Download },

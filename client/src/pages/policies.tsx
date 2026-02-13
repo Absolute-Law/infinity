@@ -258,7 +258,7 @@ export default function Policies() {
             <ShieldAlert className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
             <h3 className="text-sm font-medium mb-1">{t("policies.noPolicies", "No policies configured")}</h3>
             <p className="text-xs text-muted-foreground">
-              {t("policies.noPoliciesHint", "Create policies to control what actions ICE is allowed to perform.")}
+              {t("policies.noPoliciesHint", "Create policies to control what actions Infinity is allowed to perform.")}
             </p>
           </div>
         ) : (

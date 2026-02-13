@@ -9,9 +9,9 @@ import { randomUUID, createHash, createHmac } from "crypto";
 import { sql, count, countDistinct, eq, gte, and, desc } from "drizzle-orm";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { setupAuth, registerAuthRoutes, isAuthenticated, isApproved } from "./replit_integrations/auth";
-import { registerIceRoutes } from "./ice-routes";
+import { registerInfinityRoutes } from "./infinity-routes";
 
-const HMAC_SECRET = process.env.SESSION_SECRET || "ice-default-secret-change-me";
+const HMAC_SECRET = process.env.SESSION_SECRET || "infinity-default-secret-change-me";
 const TOKEN_TTL_SECONDS = 300;
 
 let LOCKDOWN_ACTIVE = true;
@@ -21,7 +21,7 @@ const ATTEMPT_WINDOW = 15 * 60 * 1000;
 
 const LOCKDOWN_BYPASS_ROUTES = [
   "/api/lockdown/toggle",
-  "/api/ice/status",
+  "/api/infinity/status",
 ];
 
 const OPEN_ROUTES = [
@@ -32,7 +32,7 @@ const OPEN_ROUTES = [
   "/api/auth/analytics",
   "/api/auth/verify-code",
   "/api/showcase",
-  "/api/ice/status",
+  "/api/infinity/status",
 ];
 
 export async function registerRoutes(
@@ -90,8 +90,8 @@ export async function registerRoutes(
     if (url.startsWith("/api/")) {
       return res.status(503).json({
         error: "SYSTEM_LOCKED",
-        message: "ICE is in lockdown mode. All access is restricted.",
-        messageAr: "نظام ICE مقفل. جميع الوصول مقيّد."
+        message: "Infinity is in lockdown mode. All access is restricted.",
+        messageAr: "نظام Infinity مقفل. جميع الوصول مقيّد."
       });
     }
     const html = `<!DOCTYPE html>
@@ -99,7 +99,7 @@ export async function registerRoutes(
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ICE - Locked</title>
+<title>Infinity - Locked</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0e1a;color:#e0e8ff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden}
@@ -128,7 +128,7 @@ h1{font-size:3rem;font-weight:800;background:linear-gradient(135deg,#38bdf8,#3b8
 <line x1="12" y1="17.5" x2="12" y2="19" stroke="#38bdf8" stroke-width="2"/>
 </svg>
 </div>
-<h1>ICE</h1>
+<h1>Infinity</h1>
 <p class="subtitle">System is in lockdown mode</p>
 <p class="subtitle-ar">\u0627\u0644\u0646\u0638\u0627\u0645 \u0641\u064A \u0648\u0636\u0639 \u0627\u0644\u0625\u063A\u0644\u0627\u0642 \u0627\u0644\u0643\u0627\u0645\u0644</p>
 </div>
@@ -161,7 +161,7 @@ for(let i=0;i<15;i++){const s=document.createElement('div');s.className='snowfla
   });
 
   registerChatRoutes(app);
-  registerIceRoutes(app);
+  registerInfinityRoutes(app);
 
   // === TASKS ===
 
@@ -888,7 +888,7 @@ for(let i=0;i<15;i++){const s=document.createElement('div');s.className='snowfla
     const logs = await storage.getAuditLogs();
     res.json({
       exportedAt: new Date().toISOString(),
-      system: "ICE - Intelligent Command Executor",
+      system: "Infinity - Intelligent Command Executor",
       totalEntries: logs.length,
       entries: logs,
     });
@@ -904,10 +904,10 @@ for(let i=0;i<15;i++){const s=document.createElement('div');s.className='snowfla
       return res.status(404).json({ message: "Inventions folder not found" });
     }
     res.setHeader("Content-Type", "application/zip");
-    res.setHeader("Content-Disposition", "attachment; filename=ICE_Inventions.zip");
+    res.setHeader("Content-Disposition", "attachment; filename=Infinity_Inventions.zip");
     const archive = archiver("zip", { zlib: { level: 9 } });
     archive.pipe(res);
-    archive.directory(inventionsDir, "ICE_Inventions");
+    archive.directory(inventionsDir, "Infinity_Inventions");
     archive.finalize();
   });
 
@@ -927,7 +927,7 @@ for(let i=0;i<15;i++){const s=document.createElement('div');s.className='snowfla
 
     const evidence = {
       exportedAt: new Date().toISOString(),
-      system: "ICE - Intelligent Command Executor",
+      system: "Infinity - Intelligent Command Executor",
       task,
       executionPlan: plan,
       approvals: taskApprovals,
@@ -3077,7 +3077,7 @@ function verifyAuditChain(logs: any[]): boolean {
 
 function generateEvidenceMarkdown(evidence: any): string {
   const { task, executionPlan, approvals: apprvls, commandRuns: runs, auditTrail, incidents: incs } = evidence;
-  let md = `# ICE Evidence Pack\n\n`;
+  let md = `# Infinity Evidence Pack\n\n`;
   md += `**Exported:** ${evidence.exportedAt}\n\n`;
   md += `## Task: ${task.title}\n\n`;
   md += `- **ID:** ${task.id}\n`;

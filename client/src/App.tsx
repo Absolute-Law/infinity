@@ -42,7 +42,7 @@ import UsagePage from "@/pages/usage";
 import FrameworksPage from "@/pages/frameworks";
 import BuilderPage from "@/pages/builder";
 import HomePage from "@/pages/home";
-import IceEnginePage from "@/pages/ice-engine";
+import InfinityEnginePage from "@/pages/infinity-engine";
 
 function Router() {
   return (
@@ -71,7 +71,7 @@ function Router() {
       <Route path="/usage" component={UsagePage} />
       <Route path="/frameworks" component={FrameworksPage} />
       <Route path="/builder" component={BuilderPage} />
-      <Route path="/ice-engine" component={IceEnginePage} />
+      <Route path="/infinity-engine" component={InfinityEnginePage} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -163,7 +163,7 @@ function AuthenticatedApp() {
             <div className="flex items-center gap-1.5">
               <SidebarTrigger data-testid="button-sidebar-toggle" />
               <MiniLogo size={28} />
-              <span className="text-sm font-bold tracking-wider bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent" data-testid="text-header-logo">ICE</span>
+              <span className="text-sm font-bold tracking-wider bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent" data-testid="text-header-logo">Infinity</span>
             </div>
             <div className="flex items-center gap-1">
               <InstallButton />

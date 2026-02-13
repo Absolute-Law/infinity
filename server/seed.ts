@@ -240,7 +240,7 @@ export async function seedDatabase() {
   await storage.createAuditLog({
     actor: "system",
     action: "system.startup",
-    details: "ICE system initialized in MANUAL_ONLY mode",
+    details: "Infinity system initialized in MANUAL_ONLY mode",
     severity: "info",
   });
 
@@ -398,7 +398,7 @@ export async function seedDatabase() {
   await storage.createMemoryEntry({
     type: "episodic",
     source: "system",
-    content: "Initial ICE deployment completed with 6 seed tasks, 3 policies, and full two-phase approval workflow active.",
+    content: "Initial Infinity deployment completed with 6 seed tasks, 3 policies, and full two-phase approval workflow active.",
     tags: ["deployment", "initialization"],
     locale: "en-US",
   });

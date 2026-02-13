@@ -92,7 +92,7 @@ export default function IntegrationsPage() {
         <div className="space-y-8">
           <div>
             <h2 className="text-xl font-bold mb-2" data-testid="text-managed-title">
-              {t("integrations.managedTitle", "ICE managed")}
+              {t("integrations.managedTitle", "Infinity managed")}
             </h2>
             <p className="text-sm text-muted-foreground mb-4">
               {t("integrations.managedDesc", "These are built-in integrations that work automatically. Start using them right away.")}
@@ -129,7 +129,7 @@ export default function IntegrationsPage() {
               {t("integrations.connectorsTitle", "Tools & Connectors")}
             </h2>
             <p className="text-sm text-muted-foreground mb-4">
-              {t("integrations.connectorsDesc", "These are the 28 tools available to ICE Agent. All tools are active and ready to use.")}
+              {t("integrations.connectorsDesc", "These are the 28 tools available to Infinity Agent. All tools are active and ready to use.")}
             </p>
             <div className="border border-border rounded-lg overflow-hidden">
               <div className="grid grid-cols-3 gap-4 px-4 py-2.5 bg-muted/50 text-xs font-medium text-muted-foreground uppercase tracking-wider">

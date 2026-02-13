@@ -31,7 +31,7 @@ export default function PendingApproval({ status, needsCode, userName }: Pending
         body: JSON.stringify({ code: code.trim() }),
       });
       if (res.ok) {
-        toast({ title: t("approval.codeAccepted", "Code accepted! Welcome to ICE.") });
+        toast({ title: t("approval.codeAccepted", "Code accepted! Welcome to Infinity.") });
         queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       } else {
         toast({ title: t("approval.invalidCode", "Invalid code. Please try again."), variant: "destructive" });
