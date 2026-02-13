@@ -7,33 +7,48 @@ const N = 18;
 function p(x: number, y: number): Pt { return { x, y }; }
 
 function getInfinity(cx: number, cy: number, sc: number): Curve[] {
-  const r = sc * 1.8;
-  const h = r * 0.55;
-  const w = r * 1.1;
-  const straight = (a: Pt, b: Pt): Curve => ({
-    s: a, e: b,
-    c1: p(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
-    c2: p(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
+  const a = sc * 1.6;
+  const b = a * 0.42;
+  const straight = (p1: Pt, p2: Pt): Curve => ({
+    s: p1, e: p2,
+    c1: p(p1.x + (p2.x - p1.x) * 0.333, p1.y + (p2.y - p1.y) * 0.333),
+    c2: p(p1.x + (p2.x - p1.x) * 0.667, p1.y + (p2.y - p1.y) * 0.667),
   });
   const curves: Curve[] = [];
-  const segs = 8;
-  for (let i = 0; i < segs; i++) {
-    const t0 = (i / segs) * Math.PI * 2;
-    const t1 = ((i + 1) / segs) * Math.PI * 2;
-    const infX = (t: number) => cx + w * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t));
-    const infY = (t: number) => cy + h * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t));
-    const tA = t0, tB = t0 + (t1 - t0) / 3, tC = t0 + 2 * (t1 - t0) / 3, tD = t1;
-    curves.push({ s: p(infX(tA), infY(tA)), c1: p(infX(tB), infY(tB)), c2: p(infX(tC), infY(tC)), e: p(infX(tD), infY(tD)) });
+
+  const infX = (t: number) => cx + a * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t));
+  const infY = (t: number) => cy + b * Math.sin(2 * t) / 2 / (1 + Math.sin(t) * Math.sin(t));
+
+  const outerSegs = 12;
+  for (let i = 0; i < outerSegs; i++) {
+    const t0 = (i / outerSegs) * Math.PI * 2;
+    const t1 = ((i + 1) / outerSegs) * Math.PI * 2;
+    const dt = (t1 - t0);
+    curves.push({
+      s: p(infX(t0), infY(t0)),
+      c1: p(infX(t0 + dt * 0.33), infY(t0 + dt * 0.33)),
+      c2: p(infX(t0 + dt * 0.66), infY(t0 + dt * 0.66)),
+      e: p(infX(t1), infY(t1)),
+    });
   }
-  const innerR = r * 0.35;
-  const innerSegs = 4;
+
+  const innerA = a * 0.55;
+  const innerB = b * 0.55;
+  const infXi = (t: number) => cx + innerA * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t));
+  const infYi = (t: number) => cy + innerB * Math.sin(2 * t) / 2 / (1 + Math.sin(t) * Math.sin(t));
+  const innerSegs = 6;
   for (let i = 0; i < innerSegs; i++) {
     const t0 = (i / innerSegs) * Math.PI * 2;
     const t1 = ((i + 1) / innerSegs) * Math.PI * 2;
-    const infX = (t: number) => cx + innerR * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t)) * 1.8;
-    const infY = (t: number) => cy + innerR * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t)) * 1.8;
-    curves.push({ s: p(infX(t0), infY(t0)), c1: p(infX(t0 + (t1 - t0) / 3), infY(t0 + (t1 - t0) / 3)), c2: p(infX(t0 + 2 * (t1 - t0) / 3), infY(t0 + 2 * (t1 - t0) / 3)), e: p(infX(t1), infY(t1)) });
+    const dt = t1 - t0;
+    curves.push({
+      s: p(infXi(t0), infYi(t0)),
+      c1: p(infXi(t0 + dt * 0.33), infYi(t0 + dt * 0.33)),
+      c2: p(infXi(t0 + dt * 0.66), infYi(t0 + dt * 0.66)),
+      e: p(infXi(t1), infYi(t1)),
+    });
   }
+
   while (curves.length > N) curves.pop();
   while (curves.length < N) curves.push(straight(p(cx, cy), p(cx + 0.01, cy + 0.01)));
   return curves;
@@ -43,8 +58,8 @@ function getLogo(cx: number, cy: number, sc: number): Curve[] {
   const r1 = sc * 0.95;
   const r2 = r1 * 0.5;
   const hexPt = (r: number, i: number, n: number, offset: number = 0): Pt => {
-    const a = (Math.PI * 2 * i) / n - Math.PI / 2 + offset;
-    return p(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    const ang = (Math.PI * 2 * i) / n - Math.PI / 2 + offset;
+    return p(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
   };
   const c = p(cx, cy);
   const outer: Pt[] = [];
@@ -125,16 +140,15 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
 
       const gold = [210, 185, 110];
       const goldDark = [180, 155, 80];
+      const glowR = size > 40 ? 3 : 1.5;
 
-      for (let i = 0; i < N; i++) {
-        const c = lCv(logo[i], inf[i], morphT);
+      const drawCurve = (c: Curve, colorR: number, colorG: number, colorB: number, alpha: number, lw: number, yOff: number) => {
         const scale = 1 + breath;
-        const cx = w / 2;
-        const cy = h / 2;
-
+        const ccx = w / 2;
+        const ccy = h / 2;
         const transform = (pt: Pt): Pt => ({
-          x: cx + (pt.x - cx) * scale,
-          y: cy + (pt.y - cy) * scale,
+          x: ccx + (pt.x - ccx) * scale,
+          y: ccy + (pt.y - ccy) * scale + yOff,
         });
 
         const s = transform(c.s);
@@ -142,25 +156,44 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
         const c2 = transform(c.c2);
         const e = transform(c.e);
 
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y);
+        ctx.strokeStyle = `rgba(${colorR}, ${colorG}, ${colorB}, ${alpha})`;
+        ctx.lineWidth = lw;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, glowR);
+        glow.addColorStop(0, `rgba(${colorR}, ${colorG}, ${colorB}, ${alpha * 0.9})`);
+        glow.addColorStop(1, `rgba(${colorR}, ${colorG}, ${colorB}, 0)`);
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const glow2 = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, glowR);
+        glow2.addColorStop(0, `rgba(${colorR}, ${colorG}, ${colorB}, ${alpha * 0.9})`);
+        glow2.addColorStop(1, `rgba(${colorR}, ${colorG}, ${colorB}, 0)`);
+        ctx.fillStyle = glow2;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, glowR, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      for (let i = 0; i < N; i++) {
+        const c = lCv(logo[i], inf[i], morphT);
         const mix = i / N;
         const r = Math.round(lerp(gold[0], goldDark[0], mix));
         const g = Math.round(lerp(gold[1], goldDark[1], mix));
         const b = Math.round(lerp(gold[2], goldDark[2], mix));
-        const alpha = 0.5 + (i / N) * 0.5;
 
-        ctx.beginPath();
-        ctx.moveTo(s.x, s.y);
-        ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y);
-        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
-        ctx.lineWidth = 1.2;
-        ctx.lineCap = "round";
-        ctx.stroke();
+        const shadowOff = size > 40 ? 2 : 0.8;
+        drawCurve(c, Math.round(r * 0.4), Math.round(g * 0.4), Math.round(b * 0.4), 0.2 + (i / N) * 0.15, 1.0, shadowOff);
 
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, 0.8, 0, Math.PI * 2);
-        ctx.arc(e.x, e.y, 0.8, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha * 0.5})`;
-        ctx.fill();
+        drawCurve(c, r, g, b, 0.5 + (i / N) * 0.5, 1.2, 0);
+
+        drawCurve(c, Math.min(255, r + 40), Math.min(255, g + 35), Math.min(255, b + 30), 0.15 + (i / N) * 0.2, 0.6, -(size > 40 ? 1.5 : 0.6));
       }
 
       frameRef.current = requestAnimationFrame(render);
