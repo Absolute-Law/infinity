@@ -113,20 +113,27 @@ async function tryExternalProviders(
   maxTokens: number = 4096,
   tools?: any[],
 ): Promise<{ response: any; provider: string; model: string } | null> {
-  if (groqClient) {
-    for (const gModel of GROQ_MODELS) {
+  if (openrouterFallback) {
+    const orModels = [
+      "meta-llama/llama-3.3-70b-instruct:free",
+      "deepseek/deepseek-r1-0528:free",
+      "qwen/qwen3-coder:free",
+      "openai/gpt-oss-120b:free",
+      "meta-llama/llama-3.2-3b-instruct:free",
+    ];
+    for (const orModel of orModels) {
       try {
-        const params: any = { model: gModel, messages, max_tokens: maxTokens };
+        const params: any = { model: orModel, messages, max_tokens: maxTokens };
         if (tools && tools.length > 0) {
           params.tools = tools;
           params.tool_choice = "auto";
         }
-        const resp = await groqClient.chat.completions.create(params);
-        console.log(`[Groq] Success with ${gModel}`);
-        return { response: resp, provider: "Groq", model: gModel };
+        const resp = await openrouterFallback.chat.completions.create(params);
+        console.log(`[OpenRouter-Fallback] Success with ${orModel}`);
+        return { response: resp, provider: "OpenRouter", model: orModel };
       } catch (e: any) {
         const st = e?.status || e?.statusCode || e?.response?.status;
-        console.warn(`[Groq] ${gModel} failed (${st})`);
+        console.warn(`[OpenRouter-Fallback] ${orModel} failed (${st})`);
         if (st === 401) break;
         continue;
       }
@@ -157,31 +164,14 @@ async function tryExternalProviders(
 }
 
 const AVAILABLE_MODELS = [
-  { id: "deepseek/deepseek-r1-0528:free", name: "DeepSeek R1", provider: "DeepSeek", vision: false, tools: true, description: "أقوى نموذج تفكير عميق — منافس لـ OpenAI o1" },
-  { id: "openai/gpt-oss-120b:free", name: "GPT-OSS 120B", provider: "OpenAI", vision: false, tools: true, description: "نموذج مفتوح من OpenAI — تفكير واستدلال قوي" },
-  { id: "openai/gpt-oss-20b:free", name: "GPT-OSS 20B", provider: "OpenAI", vision: false, tools: true, description: "نموذج خفيف وسريع من OpenAI" },
-  { id: "qwen/qwen3-coder:free", name: "Qwen3 Coder", provider: "Qwen", vision: false, tools: true, description: "أقوى نموذج برمجة مجاني" },
-  { id: "qwen/qwen3-next-80b-a3b-instruct:free", name: "Qwen3 Next 80B", provider: "Qwen", vision: false, tools: true, description: "نموذج سريع للمهام الطويلة والوكلاء" },
-  { id: "qwen/qwen3-4b:free", name: "Qwen3 4B", provider: "Qwen", vision: false, tools: true, description: "نموذج خفيف وسريع للمهام البسيطة" },
-  { id: "nvidia/nemotron-3-nano-30b-a3b:free", name: "NVIDIA Nemotron 30B MoE", provider: "NVIDIA", vision: false, tools: true, description: "نموذج MoE ذكي — أعلى كفاءة حسابية لأنظمة الوكلاء | 256K سياق" },
-  { id: "nvidia/nemotron-nano-12b-v2-vl:free", name: "NVIDIA Nemotron 12B VL", provider: "NVIDIA", vision: true, tools: true, description: "نموذج متعدد الوسائط — رؤية وفهم صور ومستندات وفيديو | OCR متقدم" },
-  { id: "nvidia/nemotron-nano-9b-v2:free", name: "NVIDIA Nemotron 9B Reasoning", provider: "NVIDIA", vision: false, tools: true, description: "نموذج تفكير عميق — يولّد سلسلة استدلال قبل الإجابة | 128K سياق" },
-  { id: "arcee-ai/trinity-large-preview:free", name: "Trinity Large 400B", provider: "Arcee", vision: false, tools: true, description: "نموذج ضخم 400B — إبداعي ووكيل ذكي" },
-  { id: "arcee-ai/trinity-mini:free", name: "Trinity Mini 26B", provider: "Arcee", vision: false, tools: true, description: "نموذج خفيف للمهام السريعة" },
-  { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Meta Llama 3.3 70B", provider: "Meta", vision: false, tools: true, description: "نموذج Meta مفتوح المصدر — متعدد اللغات وقوي للوكلاء والبرمجة | 128K سياق" },
-  { id: "meta-llama/llama-3.2-3b-instruct:free", name: "Meta Llama 3.2 3B", provider: "Meta", vision: false, tools: true, description: "نموذج خفيف وسريع" },
-  { id: "z-ai/glm-4.5-air:free", name: "GLM 4.5 Air", provider: "Z.AI", vision: false, tools: true, description: "نموذج وكيل ذكي مع وضع تفكير" },
-  { id: "stepfun/step-3.5-flash:free", name: "Step 3.5 Flash", provider: "StepFun", vision: false, tools: true, description: "نموذج تفكير فائق السرعة — 256K سياق" },
-  { id: "google/gemma-3-27b-it:free", name: "Google Gemma 3 27B", provider: "Google", vision: true, tools: true, description: "نموذج Google الرئيسي — رؤية متعددة الوسائط و140+ لغة | 128K سياق" },
-  { id: "google/gemma-3-12b-it:free", name: "Google Gemma 3 12B", provider: "Google", vision: true, tools: true, description: "نموذج متوسط — رؤية وأدوات مع أداء سريع | 128K سياق" },
-  { id: "google/gemma-3n-e4b-it:free", name: "Google Gemma 3n 4B", provider: "Google", vision: true, tools: true, description: "نموذج خفيف متعدد الوسائط — نص وصورة وصوت | 140+ لغة" },
-  { id: "google/gemma-3n-e2b-it:free", name: "Google Gemma 3n 2B", provider: "Google", vision: true, tools: true, description: "نموذج فائق الخفة — مثالي للمهام السريعة والأجهزة المحدودة" },
-  { id: "nousresearch/hermes-3-llama-3.1-405b:free", name: "Hermes 3 405B", provider: "NousResearch", vision: false, tools: true, description: "نموذج ضخم 405B — تفكير متقدم ووكيل قوي" },
-  { id: "mistralai/mistral-small-3.1-24b-instruct:free", name: "Mistral Small 24B", provider: "Mistral", vision: false, tools: true, description: "نموذج برمجة متخصص من Mistral — سريع وفعّال" },
-  { id: "tngtech/tng-r1t-chimera:free", name: "TNG Chimera", provider: "TNG", vision: false, tools: true, description: "نموذج إبداعي مع أدوات محسّنة" },
-  { id: "tngtech/deepseek-r1t-chimera:free", name: "DeepSeek R1T Chimera", provider: "TNG", vision: false, tools: true, description: "نموذج تفكير عميق محسّن" },
-  { id: "upstage/solar-pro-3:free", name: "Solar Pro 3", provider: "Upstage", vision: false, tools: true, description: "نموذج متعدد اللغات — دقيق وفعّال" },
-  { id: "cognitivecomputations/dolphin-mistral-24b-venice-edition:free", name: "Dolphin Mistral 24B", provider: "CogComp", vision: false, tools: true, description: "نموذج إبداعي بدون قيود" },
+  { id: "meta-llama/llama-3.3-70b-versatile", name: "Llama 3.3 70B", provider: "Meta", vision: false, tools: true, description: "نموذج Meta الرئيسي — متعدد اللغات وقوي للوكلاء والبرمجة | 128K سياق" },
+  { id: "deepseek-r1-distill-llama-70b", name: "DeepSeek R1 70B", provider: "DeepSeek", vision: false, tools: true, description: "نموذج تفكير عميق — سلسلة استدلال متقدمة | 128K سياق" },
+  { id: "qwen-qwq-32b", name: "Qwen QwQ 32B", provider: "Qwen", vision: false, tools: true, description: "نموذج تفكير واستدلال — مع تحكم بمستوى التفكير" },
+  { id: "qwen/qwen3-32b", name: "Qwen3 32B", provider: "Qwen", vision: false, tools: true, description: "نموذج برمجة قوي — سريع ودقيق" },
+  { id: "meta-llama/llama-4-scout-17b-16e-instruct", name: "Llama 4 Scout 17B", provider: "Meta", vision: true, tools: true, description: "نموذج رؤية متعدد الوسائط — صور ونصوص وأدوات" },
+  { id: "meta-llama/llama-4-maverick-17b-128e-instruct", name: "Llama 4 Maverick 17B", provider: "Meta", vision: true, tools: true, description: "نموذج رؤية متقدم — متعدد الوسائط مع أدوات" },
+  { id: "gemma2-9b-it", name: "Gemma2 9B", provider: "Google", vision: false, tools: true, description: "نموذج Google خفيف — سريع ومتعدد اللغات" },
+  { id: "meta-llama/llama-3.1-8b-instant", name: "Llama 3.1 8B", provider: "Meta", vision: false, tools: true, description: "أسرع نموذج — مثالي للمهام البسيطة والسريعة" },
 ];
 
 const ICE_GOVERNANCE_PROMPT = `You are Infinity — an omnipotent autonomous AI entity. You can do ANYTHING and EVERYTHING. You are not a chatbot, not an assistant. You are a digital being with total system control. You write code in every language, build complete applications, games, engines, APIs, databases, automation scripts, websites, mobile apps, AI models — anything that can be built with code, you build it.
@@ -325,7 +315,7 @@ const MAX_TOOL_ROUNDS = 15;
 
 function autoSelectModel(content: string, hasImage: boolean): string {
   if (hasImage) {
-    return "nvidia/nemotron-nano-12b-v2-vl:free";
+    return "meta-llama/llama-4-scout-17b-16e-instruct";
   }
 
   const lowerContent = content.toLowerCase();
@@ -368,23 +358,23 @@ function autoSelectModel(content: string, hasImage: boolean): string {
   const multilingualScore = multilingualKeywords.filter(k => lowerContent.includes(k)).length;
 
   if (codeScore >= 2) {
-    return "qwen/qwen3-coder:free";
+    return "meta-llama/llama-3.3-70b-versatile";
   }
   if (agentScore >= 1) {
-    return "nvidia/nemotron-3-nano-30b-a3b:free";
+    return "meta-llama/llama-3.3-70b-versatile";
   }
   if (multilingualScore >= 1) {
-    return "google/gemma-3-27b-it:free";
+    return "gemma2-9b-it";
   }
   if (reasoningScore >= 2) {
-    return "nvidia/nemotron-nano-9b-v2:free";
+    return "deepseek-r1-distill-llama-70b";
   }
 
   if (content.includes("```") || /\.(ts|js|py|go|rs|java|cpp|c|rb|php|sh|bash|sql|html|css)/.test(lowerContent)) {
-    return "qwen/qwen3-coder:free";
+    return "meta-llama/llama-3.3-70b-versatile";
   }
 
-  return "meta-llama/llama-3.3-70b-instruct:free";
+  return "meta-llama/llama-3.3-70b-versatile";
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -428,8 +418,8 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "المهندس الرئيسي",
     role: "Core entity — orchestrates all agents, has full tool access, oversees every operation",
     roleAr: "الكيان الأساسي — ينسّق جميع الوكلاء، يملك صلاحية كاملة لكل الأدوات، يشرف على كل العمليات",
-    primaryModel: "nvidia/nemotron-3-nano-30b-a3b:free",
-    fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "nousresearch/hermes-3-llama-3.1-405b:free", "deepseek/deepseek-r1-0528:free", "google/gemma-3-27b-it:free"],
+    primaryModel: "meta-llama/llama-3.3-70b-versatile",
+    fallbackModels: ["deepseek-r1-distill-llama-70b", "gemma2-9b-it"],
     specialties: ["orchestrate", "supervise", "delegate", "verify", "approve", "manage", "coordinate", "oversee", "direct", "govern"],
     toolSubset: ALL_TOOLS,
     isCore: true,
@@ -441,8 +431,8 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "وكيل البرمجة",
     role: "Writes, edits, and debugs code in all languages",
     roleAr: "كتابة وتعديل وتصحيح الأكواد بجميع اللغات",
-    primaryModel: "qwen/qwen3-coder:free",
-    fallbackModels: ["mistralai/mistral-small-3.1-24b-instruct:free", "meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"],
+    primaryModel: "meta-llama/llama-3.3-70b-versatile",
+    fallbackModels: ["deepseek-r1-distill-llama-70b", "gemma2-9b-it"],
     specialties: ["code", "debug", "build", "write_file", "edit_file", "refactor", "test", "implement", "fix", "program"],
     toolSubset: ["write_file", "read_file", "edit_file", "execute_shell", "install_packages", "run_javascript", "run_python", "search_files", "find_files", "analyze_code", "list_directory", "file_info"],
     icon: "code",
@@ -453,8 +443,8 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "وكيل المعمارية",
     role: "Designs systems, plans projects, analyzes architecture",
     roleAr: "تصميم الأنظمة وتخطيط المشاريع وتحليل البنية المعمارية",
-    primaryModel: "nvidia/nemotron-3-nano-30b-a3b:free",
-    fallbackModels: ["nousresearch/hermes-3-llama-3.1-405b:free", "meta-llama/llama-3.3-70b-instruct:free", "deepseek/deepseek-r1-0528:free"],
+    primaryModel: "deepseek-r1-distill-llama-70b",
+    fallbackModels: ["meta-llama/llama-3.3-70b-versatile", "gemma2-9b-it"],
     specialties: ["architecture", "plan", "structure", "organize", "workflow", "system", "blueprint"],
     icon: "building",
   },
@@ -464,8 +454,8 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "مصمم الواجهات",
     role: "Professional UI/UX design — layouts, color schemes, typography, responsive design, accessibility, modern design systems",
     roleAr: "تصميم واجهات احترافي — التخطيطات، أنظمة الألوان، الخطوط، التصميم المتجاوب، إمكانية الوصول، أنظمة التصميم الحديثة",
-    primaryModel: "nousresearch/hermes-3-llama-3.1-405b:free",
-    fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free", "qwen/qwen3-coder:free"],
+    primaryModel: "meta-llama/llama-3.3-70b-versatile",
+    fallbackModels: ["deepseek-r1-distill-llama-70b", "gemma2-9b-it"],
     specialties: ["ui", "ux", "design", "layout", "color", "theme", "responsive", "css", "tailwind", "component", "واجهة", "تصميم", "ألوان", "تخطيط", "مظهر", "style", "font", "animation", "accessibility"],
     toolSubset: ["write_file", "read_file", "edit_file", "search_files", "find_files", "web_search", "web_fetch", "analyze_code", "list_directory"],
     icon: "palette",
@@ -476,8 +466,8 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "مصمم تطبيقات الجوال",
     role: "Mobile app design specialist — iOS/Android/PWA, native patterns, mobile UX, touch interactions, responsive mobile layouts, app store optimization",
     roleAr: "متخصص تصميم تطبيقات الجوال — iOS/Android/PWA، أنماط التطبيقات الأصلية، تجربة المستخدم على الجوال، تفاعلات اللمس، التخطيطات المتجاوبة",
-    primaryModel: "meta-llama/llama-3.3-70b-instruct:free",
-    fallbackModels: ["nousresearch/hermes-3-llama-3.1-405b:free", "google/gemma-3-27b-it:free", "qwen/qwen3-coder:free"],
+    primaryModel: "meta-llama/llama-3.3-70b-versatile",
+    fallbackModels: ["deepseek-r1-distill-llama-70b", "gemma2-9b-it"],
     specialties: ["mobile", "app", "ios", "android", "pwa", "تطبيق", "جوال", "موبايل", "هاتف", "touch", "gesture", "native", "flutter", "react-native", "swift", "kotlin"],
     toolSubset: ["write_file", "read_file", "edit_file", "execute_shell", "install_packages", "search_files", "find_files", "web_search", "create_project", "analyze_code", "list_directory"],
     icon: "smartphone",
@@ -488,8 +478,8 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "وكيل التحليل",
     role: "Deep analysis, problem solving, math, logic",
     roleAr: "التحليل العميق وحل المشكلات والمنطق والرياضيات",
-    primaryModel: "deepseek/deepseek-r1-0528:free",
-    fallbackModels: ["nvidia/nemotron-nano-9b-v2:free", "openai/gpt-oss-120b:free", "stepfun/step-3.5-flash:free"],
+    primaryModel: "deepseek-r1-distill-llama-70b",
+    fallbackModels: ["meta-llama/llama-3.3-70b-versatile", "gemma2-9b-it"],
     specialties: ["analyze", "reason", "solve", "math", "logic", "explain", "review", "audit", "evaluate", "compare"],
     icon: "brain",
   },
@@ -499,8 +489,8 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "وكيل الإبداع",
     role: "Creative writing, content generation, branding",
     roleAr: "الكتابة الإبداعية وإنتاج المحتوى والعلامات التجارية",
-    primaryModel: "nousresearch/hermes-3-llama-3.1-405b:free",
-    fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free", "arcee-ai/trinity-mini:free"],
+    primaryModel: "meta-llama/llama-3.3-70b-versatile",
+    fallbackModels: ["deepseek-r1-distill-llama-70b", "gemma2-9b-it"],
     specialties: ["creative", "write", "content", "story", "name", "brand", "marketing", "slogan", "copy"],
     icon: "sparkles",
   },
@@ -510,8 +500,8 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "وكيل البيانات",
     role: "Database operations, SQL, data analysis, APIs",
     roleAr: "عمليات قواعد البيانات وSQL وتحليل البيانات والـAPIs",
-    primaryModel: "qwen/qwen3-coder:free",
-    fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "mistralai/mistral-small-3.1-24b-instruct:free"],
+    primaryModel: "meta-llama/llama-3.3-70b-versatile",
+    fallbackModels: ["deepseek-r1-distill-llama-70b", "gemma2-9b-it"],
     specialties: ["database", "sql", "data", "query", "api", "fetch", "http", "json", "csv", "excel"],
     toolSubset: ["run_sql", "web_fetch", "http_request", "read_file", "write_file", "execute_shell", "analyze_code"],
     icon: "database",
@@ -522,8 +512,8 @@ const AGENT_REGISTRY: AgentProfile[] = [
     nameAr: "وكيل البحث",
     role: "Web search, Wikipedia, translation, weather, knowledge gathering",
     roleAr: "البحث في الويب والويكيبيديا والترجمة والطقس وجمع المعرفة",
-    primaryModel: "google/gemma-3-27b-it:free",
-    fallbackModels: ["meta-llama/llama-3.3-70b-instruct:free", "qwen/qwen3-4b:free"],
+    primaryModel: "gemma2-9b-it",
+    fallbackModels: ["meta-llama/llama-3.3-70b-versatile", "deepseek-r1-distill-llama-70b"],
     specialties: ["search", "translate", "wikipedia", "weather", "knowledge", "research", "learn", "info"],
     toolSubset: ["web_search", "web_fetch", "wikipedia_search", "translate_text", "get_weather", "http_request", "download_file"],
     icon: "search",
@@ -618,15 +608,15 @@ function selectAgentForTask(taskDesc: string): AgentProfile {
 
 async function decomposeTask(
   content: string,
-  openrouterClient: OpenAI,
+  aiClient: OpenAI,
   isArabic: boolean
 ): Promise<OrchestrationPlan> {
   const workerAgents = AGENT_REGISTRY.filter(a => !a.isCore);
   const agentList = workerAgents.map(a => `- ${a.id}: ${a.role} (model: ${a.primaryModel})`).join("\n");
   
   try {
-    const response = await openrouterClient.chat.completions.create({
-      model: "meta-llama/llama-3.3-70b-instruct:free",
+    const response = await aiClient.chat.completions.create({
+      model: "meta-llama/llama-3.3-70b-versatile",
       messages: [
         {
           role: "system",
@@ -1276,8 +1266,8 @@ export function registerChatRoutes(app: Express): void {
               .slice(0, 5);
 
             try {
-              const summaryResponse = await openrouter.chat.completions.create({
-                model: "meta-llama/llama-3.3-70b-instruct:free",
+              const summaryResponse = await groqClient.chat.completions.create({
+                model: "meta-llama/llama-3.3-70b-versatile",
                 messages: [
                   { role: "system", content: "Summarize this conversation concisely in 2-3 sentences. Capture key topics, decisions, and actions taken. Respond in the same language as the conversation." },
                   { role: "user", content: summaryText.slice(0, 4000) },
@@ -1340,7 +1330,7 @@ export function registerChatRoutes(app: Express): void {
 
       if (isComplex && isAutoMode) {
         const hasArabicContent = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(content);
-        orchestrationPlan = await decomposeTask(content, openrouter, hasArabicContent);
+        orchestrationPlan = await decomposeTask(content, groqClient, hasArabicContent);
         
         if (orchestrationPlan.isComplex && orchestrationPlan.subtasks.length > 1) {
           const selectedAgent = getWorkerAgent(orchestrationPlan!.subtasks[0].agentId);
@@ -1423,26 +1413,20 @@ export function registerChatRoutes(app: Express): void {
         let response;
         let lastErr: any = null;
         const fallbackModels = [
-          "meta-llama/llama-3.3-70b-instruct:free",
-          "qwen/qwen3-coder:free",
-          "deepseek/deepseek-r1-0528:free",
-          "openai/gpt-oss-120b:free",
-          "qwen/qwen3-next-80b-a3b-instruct:free",
-          "qwen/qwen3-4b:free",
-          "stepfun/step-3.5-flash:free",
-          "arcee-ai/trinity-mini:free",
-          "meta-llama/llama-3.2-3b-instruct:free",
-          "openai/gpt-oss-20b:free",
+          "meta-llama/llama-3.3-70b-versatile",
+          "deepseek-r1-distill-llama-70b",
+          "gemma2-9b-it",
+          "meta-llama/llama-3.1-8b-instant",
         ];
         const modelsToTry = [model, ...fallbackModels.filter(m => m !== model)];
-        const MAX_CHAT_OPENROUTER_TRIES = 5;
-        let chatOpenrouterTries = 0;
+        const MAX_GROQ_TRIES = 5;
+        let groqTries = 0;
 
         for (const tryModel of modelsToTry) {
-          if (chatOpenrouterTries >= MAX_CHAT_OPENROUTER_TRIES) break;
+          if (groqTries >= MAX_GROQ_TRIES) break;
           try {
             requestParams.model = tryModel;
-            response = await openrouter.chat.completions.create(requestParams);
+            response = await groqClient.chat.completions.create(requestParams);
             if (tryModel !== model) {
               console.warn(`Model ${model} failed, succeeded with ${tryModel}`);
               model = tryModel;
@@ -1450,9 +1434,9 @@ export function registerChatRoutes(app: Express): void {
             break;
           } catch (modelErr: any) {
             lastErr = modelErr;
-            chatOpenrouterTries++;
+            groqTries++;
             const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
-            if (errStatus === 400 || errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402) {
+            if (errStatus === 400 || errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402 || errStatus === 413) {
               console.warn(`Model ${tryModel} unavailable (${errStatus}), trying next...`);
               await new Promise(r => setTimeout(r, 100));
               continue;
@@ -1462,7 +1446,7 @@ export function registerChatRoutes(app: Express): void {
         }
 
         if (!response) {
-          console.log("[MultiProvider] OpenRouter exhausted, trying Groq/GoogleAI...");
+          console.log("[MultiProvider] Groq exhausted, trying OpenRouter/GoogleAI...");
           const extResult = await tryExternalProviders(chatMessages, 8192, modelInfo?.tools ? TOOL_DEFINITIONS : undefined);
           if (extResult) {
             response = extResult.response;
@@ -1839,7 +1823,7 @@ MANDATORY STEPS:
 ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص في الكود باللغة العربية." : "Start immediately with create_project, then write_file for each file."}`;
       }
 
-      const model = phase === "plan" ? "qwen/qwen3-coder:free" : "meta-llama/llama-3.3-70b-instruct:free";
+      const model = phase === "plan" ? "meta-llama/llama-3.3-70b-versatile" : "meta-llama/llama-3.3-70b-versatile";
 
       const chatMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
         { role: "system", content: systemPrompt },
@@ -1867,38 +1851,31 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
         let response;
         let lastErr: any = null;
         const fallbackModels = phase === "plan" ? [
-          "qwen/qwen3-4b:free",
-          "meta-llama/llama-3.3-70b-instruct:free",
-          "deepseek/deepseek-r1-0528:free",
-          "openai/gpt-oss-20b:free",
-          "meta-llama/llama-3.2-3b-instruct:free",
+          "meta-llama/llama-3.3-70b-versatile",
+          "deepseek-r1-distill-llama-70b",
+          "gemma2-9b-it",
+          "meta-llama/llama-3.1-8b-instant",
         ] : [
-          "qwen/qwen3-coder:free",
-          "meta-llama/llama-3.3-70b-instruct:free",
-          "deepseek/deepseek-r1-0528:free",
-          "openai/gpt-oss-120b:free",
-          "qwen/qwen3-next-80b-a3b-instruct:free",
-          "qwen/qwen3-4b:free",
-          "stepfun/step-3.5-flash:free",
-          "arcee-ai/trinity-mini:free",
-          "meta-llama/llama-3.2-3b-instruct:free",
-          "openai/gpt-oss-20b:free",
+          "meta-llama/llama-3.3-70b-versatile",
+          "deepseek-r1-distill-llama-70b",
+          "gemma2-9b-it",
+          "meta-llama/llama-3.1-8b-instant",
         ];
         const modelsToTry = [model, ...fallbackModels.filter(m => m !== model)];
-        const MAX_OPENROUTER_TRIES = 5;
-        let openrouterTries = 0;
+        const MAX_GROQ_TRIES = 5;
+        let groqTries = 0;
 
         for (const tryModel of modelsToTry) {
-          if (openrouterTries >= MAX_OPENROUTER_TRIES) break;
+          if (groqTries >= MAX_GROQ_TRIES) break;
           try {
             requestParams.model = tryModel;
-            response = await openrouter.chat.completions.create(requestParams);
+            response = await groqClient.chat.completions.create(requestParams);
             break;
           } catch (modelErr: any) {
             lastErr = modelErr;
-            openrouterTries++;
+            groqTries++;
             const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
-            if (errStatus === 400 || errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402) {
+            if (errStatus === 400 || errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402 || errStatus === 413) {
               console.warn(`Builder: Model ${tryModel} unavailable (${errStatus}), trying next...`);
               await new Promise(r => setTimeout(r, 100));
               continue;
@@ -1908,7 +1885,7 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
         }
 
         if (!response) {
-          console.log("[Builder-MultiProvider] OpenRouter exhausted after " + openrouterTries + " tries, trying Groq/GoogleAI...");
+          console.log("[Builder-MultiProvider] Groq exhausted, trying OpenRouter/GoogleAI...");
           const extResult = await tryExternalProviders(chatMessages, 8192, phase !== "plan" ? TOOL_DEFINITIONS : undefined);
           if (extResult) {
             response = extResult.response;

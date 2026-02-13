@@ -62,7 +62,7 @@ export default function HomePage() {
     { type: "gold", text: "Infinity AI Platform v2.0" },
     { type: "info", text: t("home.terminalAgents", "Initializing 8 agents... OK") },
     { type: "info", text: t("home.terminalModels", "Loading 32 tools... OK") },
-    { type: "info", text: "Connecting providers: OpenRouter, Groq, Google AI... OK" },
+    { type: "info", text: "Connecting providers: Groq (primary), OpenRouter, Google AI... OK" },
     { type: "accent", text: "─────────────────────────────────────" },
     { type: "success", text: t("home.terminalWelcome", { name: firstName }) },
     { type: "dim", text: t("home.terminalAwaiting", "Ready. Awaiting command...") },
@@ -220,13 +220,13 @@ export default function HomePage() {
               </div>
               <div className="space-y-2">
                 {[
-                  { label: "OpenRouter", status: "active", models: "21" },
-                  { label: "Groq", status: "active", models: "3" },
-                  { label: "Google AI", status: "active", models: "1" },
+                  { label: "Groq", status: "active", models: "8" },
+                  { label: "OpenRouter", status: "standby", models: "5" },
+                  { label: "Google AI", status: "standby", models: "2" },
                 ].map((provider) => (
                   <div key={provider.label} className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      <div className={`w-1.5 h-1.5 rounded-full ${provider.status === "active" ? "bg-emerald-500" : "bg-[hsl(0,0%,30%)]"}`} />
                       <span className="text-[10px] text-[hsl(0,0%,50%)] font-mono">{provider.label}</span>
                     </div>
                     <span className="text-[9px] text-[hsl(0,0%,30%)] font-mono">{provider.models} models</span>
