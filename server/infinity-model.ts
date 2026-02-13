@@ -66,8 +66,11 @@ interface ModelDef {
 const MODEL_REGISTRY: ModelDef[] = [
   { id: "meta-llama/llama-3.3-70b-versatile", role: "general", provider: "Groq", contextWindow: 128000, speed: "medium" },
   { id: "moonshotai/kimi-k2-instruct", role: "reasoning", provider: "Groq", contextWindow: 131072, speed: "medium" },
-  { id: "llama-3.1-8b-instant", role: "fast", provider: "Groq", contextWindow: 131072, speed: "fast" },
   { id: "meta-llama/llama-4-scout-17b-16e-instruct", role: "vision", provider: "Groq", contextWindow: 131072, speed: "medium" },
+  { id: "meta-llama/llama-4-maverick-17b-128e-instruct", role: "vision", provider: "Groq", contextWindow: 131072, speed: "medium" },
+  { id: "openai/gpt-oss-120b", role: "general", provider: "Groq", contextWindow: 131072, speed: "slow" },
+  { id: "llama-3.1-8b-instant", role: "fast", provider: "Groq", contextWindow: 131072, speed: "fast" },
+  { id: "allam-2-7b", role: "arabic", provider: "Groq", contextWindow: 8192, speed: "fast" },
 ];
 
 const DOMAIN_PROMPTS: Record<DomainType, Record<LanguageType, string>> = {
@@ -370,37 +373,70 @@ class InfinityPipeline {
     maxTokens: number,
     temperature: number,
   ): Promise<{ content: string; model: string; provider: string; tokensUsed: number }> {
-    const fallbackModels = [
+    const BACKOFF_DELAYS = [3000, 6000, 12000, 25000, 50000, 80000];
+    const SKIP_STATUSES = new Set([400, 404, 413, 402]);
+    const RETRY_STATUSES = new Set([429, 502, 503, 500, 408]);
+
+    const groqModels = [
       preferredModel,
       "meta-llama/llama-3.3-70b-versatile",
+      "moonshotai/kimi-k2-instruct",
+      "meta-llama/llama-4-scout-17b-16e-instruct",
+      "openai/gpt-oss-120b",
       "llama-3.1-8b-instant",
-      "meta-llama/llama-3.1-8b-instant",
     ].filter((m, i, arr) => arr.indexOf(m) === i);
 
-    for (const model of fallbackModels) {
-      try {
-        const resp = await this.groq.chat.completions.create({
-          model,
-          messages: messages as any,
-          max_tokens: maxTokens,
-          temperature,
-        });
-        const content = resp.choices?.[0]?.message?.content || "";
-        const tokensUsed = resp.usage?.total_tokens || 0;
-        return { content, model, provider: "Groq", tokensUsed };
-      } catch (err: any) {
-        const status = err?.status || err?.statusCode || err?.response?.status;
-        console.warn(`[InfinityModel] Model ${model} failed (status: ${status})`);
-        if (FATAL_STATUS_CODES.includes(status) && model === preferredModel) continue;
-        if (RETRIABLE_STATUS_CODES.includes(status)) continue;
-        if (!status) continue;
+    let attempt = 0;
+    const maxAttempts = 6;
+
+    for (let round = 0; round < 2; round++) {
+      for (const model of groqModels) {
+        if (attempt >= maxAttempts) break;
+        try {
+          const resp = await this.groq.chat.completions.create({
+            model,
+            messages: messages as any,
+            max_tokens: maxTokens,
+            temperature,
+          });
+          const content = resp.choices?.[0]?.message?.content || "";
+          const tokensUsed = resp.usage?.total_tokens || 0;
+          if (attempt > 0) console.log(`[InfinityModel] Success after ${attempt} retries: ${model}`);
+          return { content, model, provider: "Groq", tokensUsed };
+        } catch (err: any) {
+          attempt++;
+          const status = err?.status || err?.statusCode || err?.response?.status;
+
+          if (SKIP_STATUSES.has(status)) {
+            console.warn(`[InfinityModel] ${model} unavailable (${status}), skipping`);
+            continue;
+          }
+
+          if (RETRY_STATUSES.has(status) && attempt < maxAttempts) {
+            const waitMs = BACKOFF_DELAYS[Math.min(attempt - 1, BACKOFF_DELAYS.length - 1)];
+            console.log(`[InfinityModel] ${model} rate-limited (${status}), backoff ${waitMs}ms (${attempt}/${maxAttempts})`);
+            await new Promise(r => setTimeout(r, waitMs));
+            continue;
+          }
+
+          console.warn(`[InfinityModel] ${model} failed (${status})`);
+        }
+      }
+
+      // After first complete round, if we had failures, go to external providers
+      if (round === 0 && attempt >= 3) {
+        console.log("[InfinityModel] Multiple failures in round 1, skipping to external providers...");
+        break; // breaks out of round loop, falls to OpenRouter/Google blocks below
       }
     }
 
+    console.log("[InfinityModel] Groq exhausted, trying OpenRouter...");
     if (this.openrouter) {
       const orModels = [
         "meta-llama/llama-3.3-70b-instruct:free",
         "deepseek/deepseek-r1-0528:free",
+        "qwen/qwen3-coder:free",
+        "openai/gpt-oss-120b:free",
         "meta-llama/llama-3.2-3b-instruct:free",
       ];
       for (const model of orModels) {
@@ -423,6 +459,7 @@ class InfinityPipeline {
       }
     }
 
+    console.log("[InfinityModel] OpenRouter exhausted, trying Google AI...");
     if (this.google) {
       const googleModels = ["gemini-2.0-flash", "gemini-1.5-flash"];
       for (const model of googleModels) {

@@ -1,0 +1,8 @@
+{
+  "name": "smart-ai-research",
+  "version": "1.0.0",
+  "description": "Smart AI research assistant for software engineers with task management progress tracking and AI chat",
+  "main": "main.py",
+  "scripts": {},
+  "dependencies": {}
+}

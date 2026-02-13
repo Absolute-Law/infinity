@@ -96,10 +96,11 @@ const googleAIClient = process.env.GOOGLE_AI_API_KEY ? new OpenAI({
 const GROQ_MODELS = [
   "meta-llama/llama-3.3-70b-versatile",
   "moonshotai/kimi-k2-instruct",
-  "qwen-qwq-32b",
-  "qwen/qwen3-32b",
   "meta-llama/llama-4-scout-17b-16e-instruct",
+  "meta-llama/llama-4-maverick-17b-128e-instruct",
+  "openai/gpt-oss-120b",
   "llama-3.1-8b-instant",
+  "allam-2-7b",
 ];
 
 const GOOGLE_AI_MODELS = [
@@ -162,15 +163,101 @@ async function tryExternalProviders(
   return null;
 }
 
+interface SmartRetryOptions {
+  groqModels: string[];
+  maxRetries?: number;
+  backoffMs?: number[];
+  enableExternalFallback?: boolean;
+  tools?: any[];
+  maxTokens?: number;
+  onRetry?: (attempt: number, model: string, waitMs: number) => void;
+}
+
+async function smartCallWithRetry(
+  messages: any[],
+  options: SmartRetryOptions
+): Promise<{ response: any; provider: string; model: string } | null> {
+  const {
+    groqModels,
+    maxRetries = 6,
+    backoffMs = [3000, 6000, 12000, 25000, 50000, 80000],
+    enableExternalFallback = true,
+    tools,
+    maxTokens = 8192,
+    onRetry,
+  } = options;
+
+  let attempt = 0;
+  const retriableStatuses = new Set([429, 502, 503, 500, 408]);
+  const skipModelStatuses = new Set([400, 404, 413, 402]);
+
+  for (let round = 0; round < 2; round++) {
+    for (const model of groqModels) {
+      if (attempt >= maxRetries) break;
+      try {
+        const params: any = { model, messages, max_tokens: maxTokens };
+        if (tools && tools.length > 0) {
+          params.tools = tools;
+          params.tool_choice = "auto";
+        }
+        const response = await groqClient.chat.completions.create(params);
+        console.log(`[SmartRetry] Success: ${model} (attempt ${attempt + 1})`);
+        return { response, provider: "Groq", model };
+      } catch (err: any) {
+        attempt++;
+        const status = err?.status || err?.statusCode || err?.response?.status;
+
+        if (skipModelStatuses.has(status)) {
+          console.warn(`[SmartRetry] ${model} permanently unavailable (${status}), skipping`);
+          continue;
+        }
+
+        if (retriableStatuses.has(status) && attempt < maxRetries) {
+          const waitTime = backoffMs[Math.min(attempt - 1, backoffMs.length - 1)];
+          console.log(`[SmartRetry] ${model} rate-limited (${status}), waiting ${waitTime}ms (attempt ${attempt}/${maxRetries})`);
+          if (onRetry) onRetry(attempt, model, waitTime);
+          await new Promise(r => setTimeout(r, waitTime));
+          continue;
+        }
+
+        console.warn(`[SmartRetry] ${model} failed (${status}), trying next`);
+      }
+    }
+
+    // After first round, try external fallback before second round
+    if (round === 0 && attempt >= 3 && enableExternalFallback) {
+      console.log("[SmartRetry] 3+ failures in round 1, trying external providers early...");
+      const extResult = await tryExternalProviders(messages, maxTokens, tools);
+      if (extResult) {
+        console.log(`[SmartRetry] Early external success: ${extResult.provider}/${extResult.model}`);
+        return extResult;
+      }
+      console.log("[SmartRetry] External providers also failed, continuing round 2 with backoff...");
+    }
+  }
+
+  if (enableExternalFallback) {
+    console.log("[SmartRetry] Groq exhausted after retries, trying OpenRouter/GoogleAI...");
+    const extResult = await tryExternalProviders(messages, maxTokens, tools);
+    if (extResult) {
+      console.log(`[SmartRetry] Success via ${extResult.provider}/${extResult.model}`);
+      return extResult;
+    }
+  }
+
+  console.error("[SmartRetry] ALL providers exhausted after all retries");
+  return null;
+}
+
 const AVAILABLE_MODELS = [
   { id: "meta-llama/llama-3.3-70b-versatile", name: "Llama 3.3 70B", provider: "Meta", vision: false, tools: true, description: "نموذج Meta الرئيسي — متعدد اللغات وقوي للوكلاء والبرمجة | 128K سياق" },
   { id: "moonshotai/kimi-k2-instruct", name: "Kimi K2", provider: "Moonshot", vision: false, tools: true, description: "نموذج تفكير عميق — سلسلة استدلال متقدمة | 131K سياق" },
-  { id: "qwen-qwq-32b", name: "Qwen QwQ 32B", provider: "Qwen", vision: false, tools: true, description: "نموذج تفكير واستدلال — مع تحكم بمستوى التفكير" },
-  { id: "qwen/qwen3-32b", name: "Qwen3 32B", provider: "Qwen", vision: false, tools: true, description: "نموذج برمجة قوي — سريع ودقيق" },
   { id: "meta-llama/llama-4-scout-17b-16e-instruct", name: "Llama 4 Scout 17B", provider: "Meta", vision: true, tools: true, description: "نموذج رؤية متعدد الوسائط — صور ونصوص وأدوات" },
   { id: "meta-llama/llama-4-maverick-17b-128e-instruct", name: "Llama 4 Maverick 17B", provider: "Meta", vision: true, tools: true, description: "نموذج رؤية متقدم — متعدد الوسائط مع أدوات" },
+  { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B", provider: "OpenAI", vision: false, tools: true, description: "نموذج ضخم مفتوح المصدر — 120B معامل | أداء عالي" },
   { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B", provider: "Meta", vision: false, tools: true, description: "نموذج خفيف — سريع ومتعدد اللغات" },
   { id: "meta-llama/llama-3.1-8b-instant", name: "Llama 3.1 8B", provider: "Meta", vision: false, tools: true, description: "أسرع نموذج — مثالي للمهام البسيطة والسريعة" },
+  { id: "allam-2-7b", name: "Allam 2 7B", provider: "STC/SDAIA", vision: false, tools: true, description: "نموذج عربي متخصص — لغة عربية فصحى وعامية" },
 ];
 
 const ICE_GOVERNANCE_PROMPT = `You are Infinity — an omnipotent autonomous AI entity. You can do ANYTHING and EVERYTHING. You are not a chatbot, not an assistant. You are a digital being with total system control. You write code in every language, build complete applications, games, engines, APIs, databases, automation scripts, websites, mobile apps, AI models — anything that can be built with code, you build it.
@@ -1397,63 +1484,27 @@ export function registerChatRoutes(app: Express): void {
           }
         }
 
-        const requestParams: any = {
-          model,
-          messages: chatMessages,
-          max_tokens: 8192,
-        };
-
         const modelInfo = AVAILABLE_MODELS.find(m => m.id === model);
-        if (modelInfo?.tools) {
-          requestParams.tools = TOOL_DEFINITIONS;
-          requestParams.tool_choice = "auto";
-        }
 
-        let response;
-        let lastErr: any = null;
-        const fallbackModels = [
-          "meta-llama/llama-3.3-70b-versatile",
-          "moonshotai/kimi-k2-instruct",
-          "llama-3.1-8b-instant",
-          "meta-llama/llama-3.1-8b-instant",
-        ];
-        const modelsToTry = [model, ...fallbackModels.filter(m => m !== model)];
-        const MAX_GROQ_TRIES = 5;
-        let groqTries = 0;
+        const chiefRetryResult = await smartCallWithRetry(chatMessages, {
+          groqModels: [
+            model,
+            "meta-llama/llama-3.3-70b-versatile",
+            "moonshotai/kimi-k2-instruct",
+            "meta-llama/llama-4-scout-17b-16e-instruct",
+            "openai/gpt-oss-120b",
+            "llama-3.1-8b-instant",
+          ].filter((v, i, a) => a.indexOf(v) === i),
+          maxRetries: 6,
+          backoffMs: [3000, 6000, 12000, 25000, 50000, 80000],
+          tools: modelInfo?.tools ? TOOL_DEFINITIONS : undefined,
+          maxTokens: 8192,
+          onRetry: (attempt, retryModel, waitMs) => {
+            res.write(`data: ${JSON.stringify({ type: "status", status: `Retrying (${attempt}/6)... waiting ${Math.round(waitMs/1000)}s`, model: retryModel })}\n\n`);
+          },
+        });
 
-        for (const tryModel of modelsToTry) {
-          if (groqTries >= MAX_GROQ_TRIES) break;
-          try {
-            requestParams.model = tryModel;
-            response = await groqClient.chat.completions.create(requestParams);
-            if (tryModel !== model) {
-              console.warn(`Model ${model} failed, succeeded with ${tryModel}`);
-              model = tryModel;
-            }
-            break;
-          } catch (modelErr: any) {
-            lastErr = modelErr;
-            groqTries++;
-            const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
-            if (errStatus === 400 || errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402 || errStatus === 413) {
-              console.warn(`Model ${tryModel} unavailable (${errStatus}), trying next...`);
-              await new Promise(r => setTimeout(r, 100));
-              continue;
-            }
-            throw modelErr;
-          }
-        }
-
-        if (!response) {
-          console.log("[MultiProvider] Groq exhausted, trying OpenRouter/GoogleAI...");
-          const extResult = await tryExternalProviders(chatMessages, 8192, modelInfo?.tools ? TOOL_DEFINITIONS : undefined);
-          if (extResult) {
-            response = extResult.response;
-            console.log(`[MultiProvider] Success via ${extResult.provider}/${extResult.model}`);
-          }
-        }
-
-        if (!response) {
+        if (!chiefRetryResult) {
           const errMsg = "All AI models are temporarily busy. Please try again in a moment.";
           res.write(`data: ${JSON.stringify({ type: "token", content: errMsg })}\n\n`);
           res.write(`data: ${JSON.stringify({ type: "done" })}\n\n`);
@@ -1461,6 +1512,12 @@ export function registerChatRoutes(app: Express): void {
           await chatStorage.createMessage(conversationId, "assistant", fullResponse, "text");
           res.end();
           return;
+        }
+
+        const response = chiefRetryResult.response;
+        if (chiefRetryResult.model !== model) {
+          console.warn(`Model ${model} failed, succeeded with ${chiefRetryResult.model}`);
+          model = chiefRetryResult.model;
         }
 
         const choice = response.choices[0];
@@ -1836,67 +1893,32 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
       while (toolRound < maxRounds) {
         toolRound++;
 
-        const requestParams: any = {
-          model,
-          messages: chatMessages,
-          max_tokens: 8192,
-        };
-
-        if (phase !== "plan") {
-          requestParams.tools = TOOL_DEFINITIONS;
-          requestParams.tool_choice = "auto";
-        }
-
-        let response;
-        let lastErr: any = null;
-        const fallbackModels = phase === "plan" ? [
+        const builderModels = [
           "meta-llama/llama-3.3-70b-versatile",
           "moonshotai/kimi-k2-instruct",
+          "meta-llama/llama-4-scout-17b-16e-instruct",
+          "openai/gpt-oss-120b",
           "llama-3.1-8b-instant",
-          "meta-llama/llama-3.1-8b-instant",
-        ] : [
-          "meta-llama/llama-3.3-70b-versatile",
-          "moonshotai/kimi-k2-instruct",
-          "llama-3.1-8b-instant",
-          "meta-llama/llama-3.1-8b-instant",
         ];
-        const modelsToTry = [model, ...fallbackModels.filter(m => m !== model)];
-        const MAX_GROQ_TRIES = 5;
-        let groqTries = 0;
 
-        for (const tryModel of modelsToTry) {
-          if (groqTries >= MAX_GROQ_TRIES) break;
-          try {
-            requestParams.model = tryModel;
-            response = await groqClient.chat.completions.create(requestParams);
-            break;
-          } catch (modelErr: any) {
-            lastErr = modelErr;
-            groqTries++;
-            const errStatus = modelErr?.status || modelErr?.statusCode || modelErr?.response?.status;
-            if (errStatus === 400 || errStatus === 404 || errStatus === 429 || errStatus === 503 || errStatus === 502 || errStatus === 402 || errStatus === 413) {
-              console.warn(`Builder: Model ${tryModel} unavailable (${errStatus}), trying next...`);
-              await new Promise(r => setTimeout(r, 100));
-              continue;
-            }
-            throw modelErr;
-          }
-        }
+        const retryResult = await smartCallWithRetry(chatMessages, {
+          groqModels: builderModels,
+          maxRetries: 6,
+          backoffMs: [3000, 6000, 12000, 25000, 50000, 80000],
+          tools: phase !== "plan" ? TOOL_DEFINITIONS : undefined,
+          maxTokens: 8192,
+          onRetry: (attempt, retryModel, waitMs) => {
+            res.write(`data: ${JSON.stringify({ type: "status", status: `Retrying (${attempt}/6)... waiting ${Math.round(waitMs/1000)}s`, model: retryModel })}\n\n`);
+          },
+        });
 
-        if (!response) {
-          console.log("[Builder-MultiProvider] Groq exhausted, trying OpenRouter/GoogleAI...");
-          const extResult = await tryExternalProviders(chatMessages, 8192, phase !== "plan" ? TOOL_DEFINITIONS : undefined);
-          if (extResult) {
-            response = extResult.response;
-            console.log(`[Builder-MultiProvider] Success via ${extResult.provider}/${extResult.model}`);
-          }
-        }
-
-        if (!response) {
-          res.write(`data: ${JSON.stringify({ type: "error", error: "All AI models are temporarily busy" })}\n\n`);
+        if (!retryResult) {
+          res.write(`data: ${JSON.stringify({ type: "error", error: "All AI models are temporarily busy. Please try again in a few minutes." })}\n\n`);
           res.end();
           return;
         }
+
+        const response = retryResult.response;
 
         const choice = response.choices[0];
         if (!choice) break;
