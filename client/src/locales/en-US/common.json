@@ -40,7 +40,11 @@
     "documentation": "Documentation",
     "emergencyStop": "Emergency Stop",
     "builder": "Builder",
-    "infinityEngine": "Infinity Engine"
+    "infinityEngine": "Infinity Engine",
+    "mainGroup": "Main",
+    "toolsGroup": "Tools & Services",
+    "aiGroup": "AI & Agents",
+    "learnGroup": "Resources"
   },
   "projects": {
     "title": "Projects",

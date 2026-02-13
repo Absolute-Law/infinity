@@ -40,7 +40,11 @@
     "documentation": "التوثيق",
     "emergencyStop": "إيقاف طارئ",
     "builder": "منشئ المشاريع",
-    "infinityEngine": "محرك إنفينيتي"
+    "infinityEngine": "محرك إنفينيتي",
+    "mainGroup": "الرئيسية",
+    "toolsGroup": "الأدوات والخدمات",
+    "aiGroup": "الذكاء الاصطناعي",
+    "learnGroup": "المصادر"
   },
   "projects": {
     "title": "المشاريع",

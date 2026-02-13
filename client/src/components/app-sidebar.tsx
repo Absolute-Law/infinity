@@ -9,7 +9,6 @@ import {
   Code2,
   Lightbulb,
   BookOpen,
-  Gift,
   Search,
   Plus,
   Import,
@@ -22,9 +21,10 @@ import {
   Settings,
   UserCog,
   ChevronDown,
-  ChevronRight,
   Bot,
   Brain,
+  Wrench,
+  GraduationCap,
 } from "lucide-react";
 import {
   Sidebar,
@@ -44,25 +44,155 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Incident } from "@shared/schema";
 import { useState } from "react";
+import { MiniLogo } from "@/components/mini-logo";
 
-const primaryNavItems = [
-  { titleKey: "nav.home", url: "/", icon: Home },
-  { titleKey: "nav.apps", url: "/projects", icon: FolderOpen },
-  { titleKey: "nav.published", url: "/published", icon: Globe },
-  { titleKey: "nav.integrations", url: "/integrations", icon: Zap },
-  { titleKey: "nav.usage", url: "/usage", icon: BarChart3 },
-  { titleKey: "nav.frameworks", url: "/frameworks", icon: Code2 },
+interface NavGroup {
+  id: string;
+  labelKey: string;
+  icon: typeof Home;
+  items: { titleKey: string; url: string; icon: typeof Home }[];
+}
+
+const navGroups: NavGroup[] = [
+  {
+    id: "main",
+    labelKey: "nav.mainGroup",
+    icon: Home,
+    items: [
+      { titleKey: "nav.home", url: "/", icon: Home },
+      { titleKey: "nav.apps", url: "/projects", icon: FolderOpen },
+      { titleKey: "nav.published", url: "/published", icon: Globe },
+    ],
+  },
+  {
+    id: "tools",
+    labelKey: "nav.toolsGroup",
+    icon: Wrench,
+    items: [
+      { titleKey: "nav.integrations", url: "/integrations", icon: Zap },
+      { titleKey: "nav.usage", url: "/usage", icon: BarChart3 },
+      { titleKey: "nav.frameworks", url: "/frameworks", icon: Code2 },
+    ],
+  },
+  {
+    id: "ai",
+    labelKey: "nav.aiGroup",
+    icon: Brain,
+    items: [
+      { titleKey: "nav.agent", url: "/agent", icon: Bot },
+      { titleKey: "nav.infinityEngine", url: "/infinity-engine", icon: Brain },
+    ],
+  },
+  {
+    id: "ops",
+    labelKey: "nav.operations",
+    icon: LayoutDashboard,
+    items: [
+      { titleKey: "nav.commandCenter", url: "/dashboard", icon: LayoutDashboard },
+      { titleKey: "nav.auditLogs", url: "/audit", icon: ScrollText },
+      { titleKey: "nav.policies", url: "/policies", icon: ShieldCheck },
+      { titleKey: "nav.incidents", url: "/incidents", icon: AlertTriangle },
+      { titleKey: "nav.settings", url: "/settings", icon: Settings },
+    ],
+  },
+  {
+    id: "learn",
+    labelKey: "nav.learnGroup",
+    icon: GraduationCap,
+    items: [
+      { titleKey: "nav.learn", url: "#", icon: Lightbulb },
+      { titleKey: "nav.documentation", url: "#", icon: BookOpen },
+    ],
+  },
 ];
 
-const opsNavItems = [
-  { titleKey: "nav.agent", url: "/agent", icon: Bot },
-  { titleKey: "nav.infinityEngine", url: "/infinity-engine", icon: Brain },
-  { titleKey: "nav.commandCenter", url: "/dashboard", icon: LayoutDashboard },
-  { titleKey: "nav.auditLogs", url: "/audit", icon: ScrollText },
-  { titleKey: "nav.policies", url: "/policies", icon: ShieldCheck },
-  { titleKey: "nav.incidents", url: "/incidents", icon: AlertTriangle },
-  { titleKey: "nav.settings", url: "/settings", icon: Settings },
-];
+function CollapsibleGroup({
+  group,
+  expanded,
+  onToggle,
+  location,
+  t,
+  incidentCount,
+  isAdmin,
+}: {
+  group: NavGroup;
+  expanded: boolean;
+  onToggle: () => void;
+  location: string;
+  t: (key: string, fallback?: string) => string;
+  incidentCount: number;
+  isAdmin: boolean;
+}) {
+  const GroupIcon = group.icon;
+  const hasActiveChild = group.items.some(
+    (item) => location === item.url || (item.url !== "/" && item.url !== "#" && location.startsWith(item.url))
+  );
+  const showAdminItem = group.id === "ops" && isAdmin;
+
+  return (
+    <div data-testid={`nav-group-${group.id}`}>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          onClick={onToggle}
+          isActive={hasActiveChild && !expanded}
+          data-testid={`button-toggle-${group.id}`}
+        >
+          <GroupIcon className="w-4 h-4" />
+          <span className="font-medium">{t(group.labelKey, group.id)}</span>
+          {group.id === "ops" && incidentCount > 0 && (
+            <Badge variant="destructive" className="ms-auto text-[10px]">
+              {incidentCount}
+            </Badge>
+          )}
+          <ChevronDown
+            className={`w-3.5 h-3.5 ms-auto transition-transform duration-200 ${expanded ? "" : "-rotate-90"}`}
+          />
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+      <div
+        className="grid transition-all duration-200"
+        style={{
+          gridTemplateRows: expanded ? "1fr" : "0fr",
+          opacity: expanded ? 1 : 0,
+        }}
+      >
+      <div className="overflow-hidden">
+        <div className="ps-3">
+          {group.items.map((item) => {
+            const isActive = location === item.url || (item.url !== "/" && item.url !== "#" && location.startsWith(item.url));
+            const urlSlug = item.url.replace("/", "") || "home";
+            return (
+              <SidebarMenuItem key={item.titleKey}>
+                <SidebarMenuButton asChild isActive={isActive}>
+                  <Link href={item.url} data-testid={`link-nav-${urlSlug}`}>
+                    <item.icon className="w-3.5 h-3.5" />
+                    <span className="text-[13px]">{t(item.titleKey)}</span>
+                    {item.titleKey === "nav.incidents" && incidentCount > 0 && (
+                      <Badge variant="destructive" className="ms-auto text-[10px]">
+                        {incidentCount}
+                      </Badge>
+                    )}
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            );
+          })}
+          {showAdminItem && (
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={location === "/admin" || location.startsWith("/admin")}>
+                <Link href="/admin" data-testid="link-nav-admin">
+                  <UserCog className="w-3.5 h-3.5" />
+                  <span className="text-[13px]">{t("nav.admin")}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
+        </div>
+      </div>
+      </div>
+    </div>
+  );
+}
 
 export function AppSidebar() {
   const [location] = useLocation();
@@ -70,10 +200,27 @@ export function AppSidebar() {
   const { t, i18n } = useTranslation();
   const { isAdmin } = useAuth();
   const isRTL = i18n.language === "ar-SA" || document.documentElement.dir === "rtl";
-  const isOpsRoute = ["/agent", "/infinity-engine", "/dashboard", "/audit", "/policies", "/incidents", "/settings", "/admin"].some(
-    path => location === path || (path !== "/" && location.startsWith(path))
-  );
-  const [opsExpanded, setOpsExpanded] = useState(isOpsRoute);
+
+  const getInitialExpanded = () => {
+    const map: Record<string, boolean> = {};
+    navGroups.forEach((g) => {
+      const hasActive = g.items.some(
+        (item) => location === item.url || (item.url !== "/" && item.url !== "#" && location.startsWith(item.url))
+      );
+      if (g.id === "main") {
+        map[g.id] = true;
+      } else {
+        map[g.id] = hasActive;
+      }
+    });
+    return map;
+  };
+
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(getInitialExpanded);
+
+  const toggleGroup = (id: string) => {
+    setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const { data: allIncidents } = useQuery<Incident[]>({
     queryKey: ["/api/incidents"],
@@ -95,43 +242,17 @@ export function AppSidebar() {
     },
   });
 
-  const renderNavItem = (item: { titleKey: string; url: string; icon: any }) => {
-    const isActive = location === item.url || (item.url !== "/" && location.startsWith(item.url));
-    const title = t(item.titleKey);
-    const urlSlug = item.url.replace("/", "") || "home";
-    return (
-      <SidebarMenuItem key={item.titleKey}>
-        <SidebarMenuButton asChild isActive={isActive}>
-          <Link href={item.url} data-testid={`link-nav-${urlSlug}`}>
-            <item.icon className="w-4 h-4" />
-            <span>{title}</span>
-            {item.titleKey === "nav.incidents" && incidentCount > 0 && (
-              <Badge variant="destructive" className="ml-auto text-[10px]">
-                {incidentCount}
-              </Badge>
-            )}
-          </Link>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    );
-  };
-
   return (
     <Sidebar side={isRTL ? "right" : "left"}>
       <SidebarHeader className="p-3 space-y-2">
         <div className="flex items-center justify-between">
           <Link href="/">
             <div className="flex items-center gap-2 cursor-pointer" data-testid="link-home">
-              <div className="relative flex items-center justify-center w-7 h-7 rounded-md" style={{
-                background: "linear-gradient(135deg, hsl(199 89% 45%), hsl(190 75% 38%))",
-                boxShadow: "0 2px 6px rgba(0, 0, 0, 0.5), 0 0 8px rgba(56, 189, 248, 0.15)",
-              }}>
-                <Zap className="w-3.5 h-3.5 text-white relative z-10 drop-shadow-sm" />
-              </div>
-              <span className="text-sm font-semibold text-sidebar-foreground">{t("app.title")}</span>
+              <MiniLogo size={28} />
+              <span className="text-sm font-bold tracking-wider cyber-shimmer-text">{t("app.title")}</span>
             </div>
           </Link>
-          <Button size="icon" variant="ghost" className="w-7 h-7 text-sidebar-foreground/60" data-testid="button-sidebar-search">
+          <Button size="icon" variant="ghost" className="text-sidebar-foreground/60" data-testid="button-sidebar-search">
             <Search className="w-4 h-4" />
           </Button>
         </div>
@@ -161,61 +282,24 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {primaryNavItems.map(renderNavItem)}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  onClick={() => setOpsExpanded(!opsExpanded)}
-                  isActive={isOpsRoute && !opsExpanded}
-                  data-testid="button-ops-toggle"
-                >
-                  <LayoutDashboard className="w-4 h-4" />
-                  <span>{t("nav.operations", "Operations")}</span>
-                  {incidentCount > 0 && (
-                    <Badge variant="destructive" className="ml-auto text-[10px]">
-                      {incidentCount}
-                    </Badge>
-                  )}
-                  {opsExpanded ? <ChevronDown className="w-3.5 h-3.5 ml-auto" /> : <ChevronRight className="w-3.5 h-3.5 ml-auto" />}
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              {opsExpanded && (
-                <>
-                  {opsNavItems.map(renderNavItem)}
-                  {isAdmin && renderNavItem({ titleKey: "nav.admin", url: "/admin", icon: UserCog })}
-                </>
-              )}
+              {navGroups.map((group) => (
+                <CollapsibleGroup
+                  key={group.id}
+                  group={group}
+                  expanded={!!expanded[group.id]}
+                  onToggle={() => toggleGroup(group.id)}
+                  location={location}
+                  t={t}
+                  incidentCount={incidentCount}
+                  isAdmin={isAdmin}
+                />
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter className="p-3 space-y-1">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <a href="#" className="text-sidebar-foreground/70" data-testid="link-learn">
-                <Lightbulb className="w-4 h-4" />
-                <span>{t("nav.learn", "Learn")}</span>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <a href="#" className="text-sidebar-foreground/70" data-testid="link-docs">
-                <BookOpen className="w-4 h-4" />
-                <span>{t("nav.documentation", "Documentation")}</span>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-
         <Button
           variant="ghost"
           className="w-full gap-2 justify-start text-sidebar-foreground/60 text-xs"
