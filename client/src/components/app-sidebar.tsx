@@ -25,6 +25,7 @@ import {
   ChevronDown,
   ChevronRight,
   Bot,
+  Brain,
 } from "lucide-react";
 import {
   Sidebar,
@@ -56,6 +57,7 @@ const primaryNavItems = [
 
 const opsNavItems = [
   { titleKey: "nav.agent", url: "/agent", icon: Bot },
+  { titleKey: "nav.iceEngine", url: "/ice-engine", icon: Brain },
   { titleKey: "nav.commandCenter", url: "/dashboard", icon: LayoutDashboard },
   { titleKey: "nav.auditLogs", url: "/audit", icon: ScrollText },
   { titleKey: "nav.policies", url: "/policies", icon: ShieldCheck },
@@ -69,7 +71,7 @@ export function AppSidebar() {
   const { t, i18n } = useTranslation();
   const { isAdmin } = useAuth();
   const isRTL = i18n.language === "ar-SA" || document.documentElement.dir === "rtl";
-  const isOpsRoute = ["/agent", "/dashboard", "/audit", "/policies", "/incidents", "/settings", "/admin"].some(
+  const isOpsRoute = ["/agent", "/ice-engine", "/dashboard", "/audit", "/policies", "/incidents", "/settings", "/admin"].some(
     path => location === path || (path !== "/" && location.startsWith(path))
   );
   const [opsExpanded, setOpsExpanded] = useState(isOpsRoute);

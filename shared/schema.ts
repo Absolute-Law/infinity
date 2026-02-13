@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, jsonb, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, jsonb, boolean, serial, real } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -470,6 +470,181 @@ export type IncidentType = "DRIFT" | "POLICY_BLOCK" | "TAMPER" | "PERMISSION" | 
 export type VoiceSessionStatus = "idle" | "listening" | "processing" | "parsed" | "confirming" | "confirmed" | "cancelled" | "failed";
 export type UpgradeStatus = "DRAFT" | "PLANNED" | "APPROVED" | "APPLIED" | "REJECTED" | "ROLLED_BACK";
 export type MemoryType = "episodic" | "semantic" | "procedural" | "decision";
+
+// ─────────────────────────────────────────────────────────────
+// ICE SYSTEM TABLES — Pipeline, Worker, Quality, Risk
+// ─────────────────────────────────────────────────────────────
+
+export const iceJobs = pgTable("ice_jobs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull(),
+  instruction: text("instruction").notNull(),
+  status: text("status").notNull().default("QUEUED"),
+  priority: text("priority").notNull().default("MEDIUM"),
+  attempts: integer("attempts").notNull().default(0),
+  maxAttempts: integer("max_attempts").notNull().default(3),
+  lockedBy: text("locked_by"),
+  result: jsonb("result"),
+  error: text("error"),
+  startedAt: timestamp("started_at"),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const executionSteps = pgTable("execution_steps", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  jobId: varchar("job_id").notNull(),
+  stepNumber: integer("step_number").notNull(),
+  name: text("name").notNull(),
+  agentKey: text("agent_key").notNull(),
+  status: text("status").notNull().default("PENDING"),
+  input: text("input"),
+  output: text("output"),
+  error: text("error"),
+  retries: integer("retries").notNull().default(0),
+  maxRetries: integer("max_retries").notNull().default(3),
+  dependsOn: text("depends_on").array().default(sql`'{}'::text[]`),
+  successCriteria: text("success_criteria"),
+  duration: integer("duration"),
+  startedAt: timestamp("started_at"),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const executionReplays = pgTable("execution_replays", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  jobId: varchar("job_id").notNull(),
+  projectId: varchar("project_id").notNull(),
+  totalSteps: integer("total_steps").notNull().default(0),
+  completedSteps: integer("completed_steps").notNull().default(0),
+  status: text("status").notNull().default("RUNNING"),
+  totalDuration: integer("total_duration"),
+  replayLog: text("replay_log"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const agentConfigs = pgTable("agent_configs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id").notNull(),
+  agentKey: text("agent_key").notNull(),
+  modelKey: text("model_key").notNull(),
+  maxTokens: integer("max_tokens").default(32768),
+  temperature: real("temperature").default(0.7),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const iceAgents = pgTable("ice_agents", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  type: text("type").notNull(),
+  status: text("status").notNull().default("ACTIVE"),
+  modelId: text("model_id"),
+  tasksCompleted: integer("tasks_completed").notNull().default(0),
+  tasksFailed: integer("tasks_failed").notNull().default(0),
+  successRate: real("success_rate").notNull().default(0),
+  avgDuration: integer("avg_duration").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const agentLogs = pgTable("agent_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  agentId: varchar("agent_id").notNull(),
+  jobId: varchar("job_id"),
+  action: text("action").notNull(),
+  input: text("input"),
+  output: text("output"),
+  duration: integer("duration"),
+  success: boolean("success").notNull().default(true),
+  error: text("error"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const qualityGates = pgTable("quality_gates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull(),
+  jobId: varchar("job_id"),
+  gateName: text("gate_name").notNull(),
+  gateType: text("gate_type").notNull(),
+  status: text("status").notNull().default("PENDING"),
+  score: integer("score"),
+  maxScore: integer("max_score").default(100),
+  details: jsonb("details"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const riskReports = pgTable("risk_reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull(),
+  jobId: varchar("job_id"),
+  totalRisks: integer("total_risks").notNull().default(0),
+  highRisks: integer("high_risks").notNull().default(0),
+  mediumRisks: integer("medium_risks").notNull().default(0),
+  lowRisks: integer("low_risks").notNull().default(0),
+  overallScore: integer("overall_score").notNull().default(0),
+  recommendations: jsonb("recommendations"),
+  vulnerabilities: jsonb("vulnerabilities"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const ethicalViolations = pgTable("ethical_violations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id"),
+  violationType: text("violation_type").notNull(),
+  severity: text("severity").notNull().default("LOW"),
+  input: text("input"),
+  details: text("details"),
+  action: text("action").notNull().default("BLOCKED"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const systemSettings = pgTable("system_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  key: text("key").notNull().unique(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertIceJobSchema = createInsertSchema(iceJobs).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertExecutionStepSchema = createInsertSchema(executionSteps).omit({ id: true, createdAt: true });
+export const insertExecutionReplaySchema = createInsertSchema(executionReplays).omit({ id: true, createdAt: true });
+export const insertAgentConfigSchema = createInsertSchema(agentConfigs).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertIceAgentSchema = createInsertSchema(iceAgents).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertAgentLogSchema = createInsertSchema(agentLogs).omit({ id: true, createdAt: true });
+export const insertQualityGateSchema = createInsertSchema(qualityGates).omit({ id: true, createdAt: true });
+export const insertRiskReportSchema = createInsertSchema(riskReports).omit({ id: true, createdAt: true });
+export const insertEthicalViolationSchema = createInsertSchema(ethicalViolations).omit({ id: true, createdAt: true });
+export const insertSystemSettingSchema = createInsertSchema(systemSettings).omit({ id: true, updatedAt: true });
+
+export type IceJob = typeof iceJobs.$inferSelect;
+export type InsertIceJob = z.infer<typeof insertIceJobSchema>;
+export type ExecutionStep = typeof executionSteps.$inferSelect;
+export type InsertExecutionStep = z.infer<typeof insertExecutionStepSchema>;
+export type ExecutionReplay = typeof executionReplays.$inferSelect;
+export type InsertExecutionReplay = z.infer<typeof insertExecutionReplaySchema>;
+export type AgentConfig = typeof agentConfigs.$inferSelect;
+export type InsertAgentConfig = z.infer<typeof insertAgentConfigSchema>;
+export type IceAgent = typeof iceAgents.$inferSelect;
+export type InsertIceAgent = z.infer<typeof insertIceAgentSchema>;
+export type AgentLog = typeof agentLogs.$inferSelect;
+export type InsertAgentLog = z.infer<typeof insertAgentLogSchema>;
+export type QualityGate = typeof qualityGates.$inferSelect;
+export type InsertQualityGate = z.infer<typeof insertQualityGateSchema>;
+export type RiskReport = typeof riskReports.$inferSelect;
+export type InsertRiskReport = z.infer<typeof insertRiskReportSchema>;
+export type EthicalViolation = typeof ethicalViolations.$inferSelect;
+export type InsertEthicalViolation = z.infer<typeof insertEthicalViolationSchema>;
+export type SystemSetting = typeof systemSettings.$inferSelect;
+export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
+
+export type IceJobStatus = "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED";
+export type IceStepStatus = "PENDING" | "RUNNING" | "COMPLETED" | "FAILED" | "SKIPPED";
+export type IceAgentType = "planner" | "coder" | "reviewer" | "security" | "meta";
+export type GateType = "CODE_QUALITY" | "SECURITY_SCAN" | "TEST_COVERAGE" | "PERFORMANCE";
+export type GateStatus = "PENDING" | "PASS" | "FAIL" | "WARN" | "SKIP";
 
 export * from "./models/chat";
 export * from "./models/auth";

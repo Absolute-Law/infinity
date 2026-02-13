@@ -39,7 +39,8 @@
     "learn": "Learn",
     "documentation": "Documentation",
     "emergencyStop": "Emergency Stop",
-    "builder": "Builder"
+    "builder": "Builder",
+    "iceEngine": "ICE Engine"
   },
   "projects": {
     "title": "Projects",

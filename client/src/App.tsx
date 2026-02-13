@@ -42,6 +42,7 @@ import UsagePage from "@/pages/usage";
 import FrameworksPage from "@/pages/frameworks";
 import BuilderPage from "@/pages/builder";
 import HomePage from "@/pages/home";
+import IceEnginePage from "@/pages/ice-engine";
 
 function Router() {
   return (
@@ -70,6 +71,7 @@ function Router() {
       <Route path="/usage" component={UsagePage} />
       <Route path="/frameworks" component={FrameworksPage} />
       <Route path="/builder" component={BuilderPage} />
+      <Route path="/ice-engine" component={IceEnginePage} />
       <Route component={NotFound} />
     </Switch>
   );

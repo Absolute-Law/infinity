@@ -9,6 +9,7 @@ import { randomUUID, createHash, createHmac } from "crypto";
 import { sql, count, countDistinct, eq, gte, and, desc } from "drizzle-orm";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { setupAuth, registerAuthRoutes, isAuthenticated, isApproved } from "./replit_integrations/auth";
+import { registerIceRoutes } from "./ice-routes";
 
 const HMAC_SECRET = process.env.SESSION_SECRET || "ice-default-secret-change-me";
 const TOKEN_TTL_SECONDS = 300;
@@ -20,6 +21,7 @@ const ATTEMPT_WINDOW = 15 * 60 * 1000;
 
 const LOCKDOWN_BYPASS_ROUTES = [
   "/api/lockdown/toggle",
+  "/api/ice/status",
 ];
 
 const OPEN_ROUTES = [
@@ -30,6 +32,7 @@ const OPEN_ROUTES = [
   "/api/auth/analytics",
   "/api/auth/verify-code",
   "/api/showcase",
+  "/api/ice/status",
 ];
 
 export async function registerRoutes(
@@ -158,6 +161,7 @@ for(let i=0;i<15;i++){const s=document.createElement('div');s.className='snowfla
   });
 
   registerChatRoutes(app);
+  registerIceRoutes(app);
 
   // === TASKS ===
 

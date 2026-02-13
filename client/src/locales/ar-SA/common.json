@@ -39,7 +39,8 @@
     "learn": "تعلّم",
     "documentation": "التوثيق",
     "emergencyStop": "إيقاف طارئ",
-    "builder": "منشئ المشاريع"
+    "builder": "منشئ المشاريع",
+    "iceEngine": "محرك ICE"
   },
   "projects": {
     "title": "المشاريع",
