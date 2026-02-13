@@ -1,0 +1,17 @@
+{
+  "name": "-",
+  "version": "1.0.0",
+  "description": "نطبيق جوال",
+  "scripts": {
+    "dev": "npx vite",
+    "build": "npx vite build"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "vite": "^6",
+    "@vitejs/plugin-react": "^4"
+  }
+}

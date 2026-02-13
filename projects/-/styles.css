@@ -1,0 +1,231 @@
+body {
+    font-family: 'Tajawal', sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #f4f4f4;
+}
+
+.app-header {
+    background-color: #2196F3;
+    color: white;
+    padding: 16px;
+    text-align: center;
+}
+
+.app-header h1 {
+    font-size: 24px;
+    margin: 0;
+}
+
+.menu-btn {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.menu-btn span {
+    display: block;
+    width: 24px;
+    height: 2px;
+    background-color: white;
+    margin-bottom: 6px;
+}
+
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: -250px;
+    width: 250px;
+    height: 100vh;
+    background-color: #333;
+    color: white;
+    transition: left 0.5s;
+}
+
+.sidebar.show {
+    left: 0;
+}
+
+.sidebar-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(0,0,0,0.5);
+    display: none;
+}
+
+.sidebar-overlay.show {
+    display: block;
+}
+
+.nav-menu {
+    list-style: none;
+    padding: 0;
+}
+
+.nav-menu li {
+    padding: 16px;
+    border-bottom: 1px solid #444;
+}
+
+.nav-menu a {
+    color: white;
+    text-decoration: none;
+}
+
+.nav-menu a.active {
+    color: #2196F3;
+}
+
+.main-content {
+    padding: 16px;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+.hero-section {
+    background-image: linear-gradient(to bottom, #2196F3, #1976D2);
+    color: white;
+    padding: 64px 16px;
+    text-align: center;
+}
+
+.hero-title {
+    font-size: 32px;
+}
+
+.hero-subtitle {
+    font-size: 16px;
+}
+
+.cta-button {
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    padding: 16px 32px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 16px;
+}
+
+.feature-card {
+    background-color: white;
+    padding: 16px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.feature-icon {
+    font-size: 24px;
+    margin-bottom: 8px;
+}
+
+.action-section {
+    text-align: center;
+    margin-top: 32px;
+}
+
+.action-btn {
+    background-color: #2196F3;
+    color: white;
+    border: none;
+    padding: 16px 32px;
+    font-size: 16px;
+    cursor: pointer;
+    margin: 8px;
+}
+
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background-color: #333;
+    padding: 8px;
+}
+
+.nav-item {
+    background-color: #444;
+    color: white;
+    border: none;
+    padding: 16px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.nav-item.active {
+    background-color: #2196F3;
+}
+
+.scroll-top {
+    position: fixed;
+    bottom: 80px;
+    right: 16px;
+    background-color: #2196F3;
+    color: white;
+    border: none;
+    padding: 16px;
+    font-size: 24px;
+    cursor: pointer;
+    display: none;
+}
+
+.splash-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: #2196F3;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+}
+
+.splash-content {
+    text-align: center;
+}
+
+.app-logo {
+    font-size: 64px;
+    margin-bottom: 16px;
+}
+
+.app-title {
+    font-size: 32px;
+}
+
+.loading-spinner {
+    border: 8px solid rgba(255,255,255,0.5);
+    border-top: 8px solid #2196F3;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin: 16px auto;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}

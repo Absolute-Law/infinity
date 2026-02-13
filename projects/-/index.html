@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نطبيقي الجوال</title>
+    <meta name="description" content="نطبيق جوال متجاوب وحديث">
+    <meta name="theme-color" content="#2196F3">
+    
+    <!-- أيقونات التطبيق -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180x180.png">
+    
+    <!-- أنماط التطبيق -->
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- خطوط Google -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- شاشة التحميل -->
+    <div id="splash-screen" class="splash-screen">
+        <div class="splash-content">
+            <div class="app-logo">
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" fill="#2196F3"/>
+                    <path d="M12 7v10M7 12h10" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <h1 class="app-title">نطبيقي</h1>
+            <div class="loading-spinner"></div>
+        </div>
+    </div>
+
+    <!-- رأس التطبيق -->
+    <header class="app-header">
+        <div class="header-content">
+            <h1 class="header-title">نطبيقي الجوال</h1>
+            <button id="menu-btn" class="menu-btn" aria-label="قائمة التنقل">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <!-- قائمة التنقل الجانبية -->
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <div class="user-info">
+                <div class="user-avatar">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="10" fill="#e0e0e0"/>
+                        <path d="M12 6c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3zm0 10c-2.33 0-7 1.17-7 3.5V20h14v-1.5c0-2.33-4.67-3.5-7-3.5z" fill="#666"/>
+                    </svg>
+                </div>
+                <div class="user-details">
+                    <h3>زائر</h3>
+                    <p>مرحباً بك</p>
+                </div>
+            </div>
+        </div>
+        
+        <ul class="nav-menu">
+            <li><a href="#home" class="nav-link active" data-page="home">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-text">الرئيسية</span>
+            </a></li>
+            <li><a href="#features" class="nav-link" data-page="features">
+                <span class="nav-icon">⭐</span>
+                <span class="nav-text">المميزات</span>
+            </a></li>
+            <li><a href="#settings" class="nav-link" data-page="settings">
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-text">الإعدادات</span>
+            </a></li>
+            <li><a href="#about" class="nav-link" data-page="about">
+                <span class="nav-icon">ℹ️</span>
+                <span class="nav-text">حول</span>
+            </a></li>
+        </ul>
+    </nav>
+
+    <!-- القناع الخلفي للقائمة -->
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <!-- المحتوى الرئيسي -->
+    <main id="main-content" class="main-content">
+        <!-- صفحة الرئيسية -->
+        <section id="home-page" class="page active">
+            <div class="hero-section">
+                <div class="hero-content">
+                    <h2 class="hero-title">مرحباً بك في نطبيقي الجوال</h2>
+                    <p class="hero-subtitle">نطبيق حديث وسهل الاستخدام مصمم خصيصاً لأجهزة الجوال</p>
+                    <button class="cta-button" id="start-btn">ابدأ الآن</button>
+                </div>
+            </div>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">📱</div>
+                    <h3>تصميم متجاوب</h3>
+                    <p>يعمل بكفاءة على جميع أحجام الشاشات</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <h3>سريع الأداء</h3>
+                    <p>يتميز بسرعة عالية في الأداء والاستجابة</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎨</div>
+                    <h3>واجهة جميلة</h3>
+                    <p>تصميم عصري وجذاب يسهل الاستخدام</p>
+                </div>
+            </div>
+
+            <div class="action-section">
+                <h3>ماذا تريد أن تفعل؟</h3>
+                <div class="action-buttons">
+                    <button class="action-btn" data-action="camera">
+                        <span class="btn-icon">📷</span>
+                        <span>فتح الكاميرا</span>
+                    </button>
+                    <button class="action-btn" data-action="gallery">
+                        <span class="btn-icon">🖼️</span>
+                        <span>اختيار صورة</span>
+                    </button>
+                    <button class="action-btn" data-action="share">
+                        <span class="btn-icon">📤</span>
+                        <span>مشاركة</span>
+                    </button>
+                    <button class="action-btn" data-action="notification">
+                        <span class="btn-icon">🔔</span>
+                        <span>إشعار تجريبي</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- صفحة المميزات -->
+        <section id="features-page" class="page">
+            <div class="page-header">
+                <h2>مميزات التطبيق</h2>
+                <p>اكتشف ما يجعل تطبيقنا مميزاً</p>
+            </div>
+
+            <div class="features-list">
+                <div class="feature-item">
+                    <div class="feature-badge">🚀</div>
+                    <div class="feature-details">
+                        <h4>تقنية PWA المتقدمة</h4>
+                        <p>يعمل بدون اتصال بالإنترنت ويحتفظ بالأداء العالي</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-badge">🔒</div>
+                    <div class="feature-details">
+                        <h4>آمن وموثوق</h4>
+                        <p>يحمي بياناتك ويضمن خصوصيتك التامة</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-badge">🌍</div>
+                    <div class="feature-details">
+                        <h4>متعدد اللغات</h4>
+                        <p>يدعم اللغة العربية والإنجليزية بشكل كامل</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-badge">📊</div>
+                    <div class="feature-details">
+                        <h4>إحصائيات ذكية</h4>
+                        <p>يتتبع استخدامك ويقدم تقارير مفصلة</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-badge">🎨</div>
+                    <div class="feature-details">
+                        <h4>قابل للتخصيص</h4>
+                        <p>يمكنك تغيير الثيمات والألوان حسب رغبتك</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-badge">⚡</div>
+                    <div class="feature-details">
+                        <h4>سريع وسهل</h4>
+                        <p>يتميز بواجهة سريعة وسهلة الاستخدام</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- صفحة الإعدادات -->
+        <section id="settings-page" class="page">
+            <div class="page-header">
+                <h2>الإعدادات</h2>
+                <p>خصص التطبيق حسب رغبتك</p>
+            </div>
+
+            <div class="settings-group">
+                <h3>المظهر العام</h3>
+                <div class="setting-item">
+                    <label class="setting-label">
+                        <span class="setting-icon">🌙</span>
+                        <span>الوضع الليلي</span>
+                    </label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="dark-mode-toggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <label class="setting-label">
+                        <span class="setting-icon">🔤</span>
+                        <span>حجم الخط</span>
+                    </label>
+                    <div class="font-size-controls">
+                        <button class="font-btn" data-size="small">صغير</button>
+                        <button class="font-btn active" data-size="medium">متوسط</button>
+                        <button class="font-btn" data-size="large">كبير</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <h3>الإشعارات</h3>
+                <div class="setting-item">
+                    <label class="setting-label">
+                        <span class="setting-icon">🔔</span>
+                        <span>تمكين الإشعارات</span>
+                    </label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="notifications-toggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <label class="setting-label">
+                        <span class="setting-icon">📱</span>
+                        <span>الاهتزاز</span>
+                    </label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="vibration-toggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <h3>أخرى</h3>
+                <div class="setting-item">
+                    <label class="setting-label">
+                        <span class="setting-icon">🌐</span>
+                        <span>اللغة</span>
+                    </label>
+                    <select id="language-select" class="language-select">
+                        <option value="ar" selected>العربية</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label class="setting-label">
+                        <span class="setting-icon">📊</span>
+                        <span>الإحصائيات</span>
+                    </label>
+                    <button id="clear-stats" class="action-text">مسح البيانات</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- صفحة حول -->
+        <section id="about-page" class="page">
+            <div class="page-header">
+                <h2>حول التطبيق</h2>
+                <p>معلومات عن التطبيق والمطورين</p>
+            </div>
+
+            <div class="about-content">
+                <div class="app-info">
+                    <div class="app-icon-large">
+                        <svg width="100" height="100" viewBox="0 0 24 24" fill="none">
+                            <circle cx="12" cy="12" r="10" fill="#2196F3"/>
+                            <path d="M12 7v10M7 12h10" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <h3>نطبيقي الجوال</h3>
+                    <p class="app-version">الإصدار 1.0.0</p>
+                    <p class="app-description">
+                        نطبيق جوال متقدم مصمم لتقديم أفضل تجربة مستخدم ممكنة. 
+                        يتميز بأداء عالي وواجهة جميلة وسهلة الاستخدام.
+                    </p>
+                </div>
+
+                <div class="app-stats">
+                    <div class="stat-item">
+                        <div class="stat-number" id="usage-days">0</div>
+                        <div class="stat-label">يوم من الاستخدام</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="app-opens">0</div>
+                        <div class="stat-label">مرة فتح التطبيق</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="total-time">0</div>
+                        <div class="stat-label">دقيقة إجمالي الاستخدام</div>
+                    </div>
+                </div>
+
+                <div class="developer-info">
+                    <h4>فريق التطوير</h4>
+                    <p>تم تطوير هذا التطبيق باستخدام أحدث تقنيات الويب الحديثة، 
+                       مع التركيز على الأداء والتجربة المثلى للمستخدم.</p>
+                </div>
+
+                <div class="support-section">
+                    <h4>الدعم والمساعدة</h4>
+                    <p>إذا واجهت أي مشاكل أو لديك اقتراحات، فلا تتردد في التواصل معنا.</p>
+                    <button class="support-btn" id="contact-btn">اتصل بنا</button>
+                    <button class="support-btn secondary" id="rate-btn">قيم التطبيق</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- شريط التنقل السفلي -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" data-page="home">
+            <span class="nav-icon">🏠</span>
+            <span class="nav-label">الرئيسية</span>
+        </button>
+        <button class="nav-item" data-page="features">
+            <span class="nav-icon">⭐</span>
+            <span class="nav-label">المميزات</span>
+        </button>
+        <button class="nav-item" data-page="settings">
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-label">الإعدادات</span>
+        </button>
+        <button class="nav-item" data-page="about">
+            <span class="nav-icon">ℹ️</span>
+            <span class="nav-label">حول</span>
+        </button>
+    </nav>
+
+    <!-- زر العودة للأعلى -->
+    <button id="scroll-top" class="scroll-top" aria-label="العودة للأعلى">
+        <span>↑</span>
+    </button>
+
+    <!-- سكربت التطبيق -->
+    <script src="app.js"></script>
+</body>
+</html>
