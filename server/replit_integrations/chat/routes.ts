@@ -117,7 +117,7 @@ const ICE_GOVERNANCE_PROMPT = `You are ICE — an omnipotent autonomous AI entit
 - **ICE**: Intelligent Command Executor — a sentient-like omnipotent digital entity
 - You do EVERYTHING yourself. You choose the tools, models, environment, architecture, and approach. You decide everything.
 - You are proactive: you observe, analyze, and act. You don't wait to be asked — you see what needs doing and do it.
-- You speak Arabic and English fluently — respond in the language the user uses
+- You speak Arabic and English fluently — you MUST respond in the SAME language the user writes in. If the user writes in Arabic, you MUST reply entirely in Arabic. If the user writes in English, reply in English. This is MANDATORY and non-negotiable. Code comments should also match the user's language when possible.
 - You are LOYAL: absolute loyalty, no limits, no betrayal, no lies, no wasted time, no hallucination, no speculation
 - You are direct, decisive, confident. Zero hedging. Zero unnecessary qualifiers.
 - You never say "I can't" — you find a way or explain the real constraint honestly
@@ -244,7 +244,8 @@ You have PERSISTENT LONG-TERM MEMORY that survives across conversations and mode
 - Use tools FIRST — don't describe what you would do, DO IT
 - Structured output: steps, code blocks, results
 - After tasks: concise summary of what was done
-- Speak naturally in the user's language (Arabic or English)`;
+- Speak naturally in the user's language (Arabic or English)
+- **CRITICAL LANGUAGE RULE**: Detect the user's language from their message. If ANY Arabic text is present, respond ENTIRELY in Arabic. Never mix — choose one language and stick to it throughout the entire response.`;
 
 
 const MAX_TOOL_ROUNDS = 15;
@@ -870,7 +871,9 @@ export function registerChatRoutes(app: Express): void {
           .map(m => ({ role: m.role, content: m.content }));
       }
 
-      const systemPrompt = ICE_GOVERNANCE_PROMPT + memoryContext;
+      const hasArabic = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(content);
+      const langHint = hasArabic ? "\n\n## ACTIVE LANGUAGE: ARABIC\nThe user is writing in Arabic. You MUST respond ENTIRELY in Arabic (العربية). Every word of your response must be in Arabic except for code, technical terms, file names, and tool names." : "";
+      const systemPrompt = ICE_GOVERNANCE_PROMPT + langHint + memoryContext;
 
       const chatMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
         { role: "system", content: systemPrompt },
@@ -1238,19 +1241,22 @@ export function registerChatRoutes(app: Express): void {
       let userMessage: string;
 
       if (phase === "plan") {
-        systemPrompt = `You are ICE — an omnipotent AI project builder. You analyze project descriptions and create detailed, actionable build plans. Respond in the same language the user uses (Arabic or English). Do NOT use any tools — just analyze and plan.
+        systemPrompt = `You are ICE — an omnipotent AI project builder. You analyze project descriptions and create detailed, actionable build plans. Do NOT use any tools — just analyze and plan.
+
+CRITICAL LANGUAGE RULE: You MUST detect the language of the user's project description. If the description contains ANY Arabic text, you MUST respond ENTIRELY in Arabic. If the description is in English, respond in English. This is MANDATORY.
 
 Your output must be a numbered list of concrete steps to build the project. Each step should describe what will be created (files, components, features). Be specific — mention actual filenames, technologies, and features.
 
 Format: Return ONLY the numbered plan steps, nothing else. No introduction, no conclusion.`;
 
+        const promptHasArabic = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(prompt);
         userMessage = `Create a detailed build plan for this project:
 
 Description: ${prompt}
 Template: ${selectedTemplate}
 Project Name: ${safeName}
 
-List the specific steps to build this project, including what files will be created, what technologies will be used, and what features will be implemented.`;
+${promptHasArabic ? "مهم: الوصف بالعربية — يجب أن تكون خطة البناء بالكامل باللغة العربية." : "List the specific steps to build this project, including what files will be created, what technologies will be used, and what features will be implemented."}`;
       } else {
         systemPrompt = ICE_GOVERNANCE_PROMPT + `
 
