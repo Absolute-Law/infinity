@@ -1620,6 +1620,13 @@ export function registerChatRoutes(app: Express): void {
         break;
       }
 
+      if (!fullResponse.trim() && allToolCalls.length === 0) {
+        const emptyMsg = "لم يتم استلام رد من النموذج. يرجى المحاولة مرة أخرى.";
+        console.warn("EMPTY_MODEL_RESPONSE for conversation", conversationId);
+        res.write(`data: ${JSON.stringify({ type: "token", content: emptyMsg })}\n\n`);
+        fullResponse = emptyMsg;
+      }
+
       const messageType = allToolCalls.length > 0 ? "tool_use" : "text";
       await chatStorage.createMessage(
         conversationId,
