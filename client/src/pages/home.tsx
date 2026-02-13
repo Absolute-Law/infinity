@@ -8,21 +8,19 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { WidgetAvatar } from "@/components/widget-avatar";
 import {
-  Smartphone,
-  Pencil,
-  Settings2,
   Sparkles,
   Paperclip,
   ArrowRight,
   Globe,
-  Zap,
-  ChevronDown,
   FolderOpen,
   FileCode,
-  Layers,
-  X,
+  MessageSquare,
+  Bot,
+  Terminal,
+  Cpu,
+  Send,
 } from "lucide-react";
 
 interface Project {
@@ -38,11 +36,7 @@ export default function HomePage() {
   const [, navigate] = useLocation();
   const isRTL = i18n.language === "ar-SA" || document.documentElement.dir === "rtl";
 
-  const [activeTab, setActiveTab] = useState<"app" | "design">("app");
   const [prompt, setPrompt] = useState("");
-  const [appType, setAppType] = useState("web-app");
-  const [mode, setMode] = useState("auto");
-  const [showBanner, setShowBanner] = useState(true);
 
   const { data: projects, isLoading: projectsLoading } = useQuery<Project[]>({
     queryKey: ["/api/projects"],
@@ -63,119 +57,95 @@ export default function HomePage() {
     }
   };
 
+  const handleChat = () => {
+    navigate("/agent");
+  };
+
   const firstName = user?.firstName || user?.email?.split("@")[0] || "User";
+
+  const quickActions = [
+    { icon: MessageSquare, label: t("home.quickChat", "Chat with Agent"), onClick: handleChat, color: "rgba(140, 100, 255, 0.15)", border: "rgba(140, 100, 255, 0.2)" },
+    { icon: Terminal, label: t("home.quickBuild", "Build Project"), onClick: () => navigate("/builder"), color: "rgba(200, 170, 100, 0.1)", border: "rgba(200, 170, 100, 0.15)" },
+    { icon: Cpu, label: t("home.quickEngine", "Infinity Engine"), onClick: () => navigate("/infinity-engine"), color: "rgba(100, 200, 150, 0.1)", border: "rgba(100, 200, 150, 0.15)" },
+    { icon: Globe, label: t("home.quickProjects", "All Projects"), onClick: () => navigate("/projects"), color: "rgba(100, 150, 255, 0.1)", border: "rgba(100, 150, 255, 0.15)" },
+  ];
 
   return (
     <div className="flex-1 overflow-y-auto" dir={isRTL ? "rtl" : "ltr"}>
-      <div className="max-w-3xl mx-auto px-4 pt-16 pb-8">
-        <h1
-          className="text-2xl md:text-3xl font-semibold text-center mb-8 text-foreground"
-          data-testid="text-greeting"
-        >
-          {t("home.greeting", { name: firstName })}
-        </h1>
+      <div className="max-w-4xl mx-auto px-4 pt-8 pb-8">
 
-        <div className="relative">
-          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "app" | "design")} className="w-full">
-            <TabsList className="w-full rounded-b-none bg-card border border-b-0 border-border">
-              <TabsTrigger value="app" className="flex-1 gap-2" data-testid="tab-app">
-                <Smartphone className="w-4 h-4" />
-                {t("home.tabApp", "App")}
-              </TabsTrigger>
-              <TabsTrigger value="design" className="flex-1 gap-2" data-testid="tab-design">
-                <Pencil className="w-4 h-4" />
-                {t("home.tabDesign", "Design")}
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          <Card className="rounded-t-none border-t-0">
-            <div className="p-4">
-              <Textarea
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={t("home.promptPlaceholder", "Describe your idea, '/' for integrations...")}
-                className="min-h-[100px] border-0 resize-none focus-visible:ring-0 text-base placeholder:text-muted-foreground/60"
-                data-testid="input-prompt"
-              />
+        <div className="flex flex-col items-center mb-10">
+          <div className="relative mb-4" data-testid="entity-avatar-home">
+            <WidgetAvatar state="idle" size={100} />
+            <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center" style={{
+              background: "linear-gradient(135deg, rgba(200, 170, 100, 0.3), rgba(140, 100, 255, 0.2))",
+              border: "2px solid var(--background)",
+            }}>
+              <Bot className="w-3 h-3" style={{ color: "rgba(220, 195, 110, 0.9)" }} />
             </div>
-
-            <div className="flex items-center justify-between gap-2 px-4 pb-3 flex-wrap">
-              <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" data-testid="button-build">
-                  <Settings2 className="w-4 h-4" />
-                  {t("home.build", "Build")}
-                  <ChevronDown className="w-3 h-3" />
-                </Button>
-                <Button variant="ghost" size="icon" className="text-muted-foreground" data-testid="button-attach">
-                  <Paperclip className="w-4 h-4" />
-                </Button>
-              </div>
-              <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" className="text-muted-foreground" data-testid="button-sparkle">
-                  <Sparkles className="w-4 h-4" />
-                </Button>
-                <Button variant="ghost" size="icon" className="text-muted-foreground" data-testid="button-settings">
-                  <Settings2 className="w-4 h-4" />
-                </Button>
-                <Button
-                  onClick={handleStart}
-                  disabled={!prompt.trim()}
-                  className="gap-1.5"
-                  data-testid="button-start"
-                >
-                  {t("home.start", "Start")}
-                  <ArrowRight className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          </Card>
-
-          <div className="flex items-center gap-3 mt-3 flex-wrap">
-            <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground text-xs" data-testid="button-app-type">
-              <Globe className="w-3.5 h-3.5" />
-              {t(`home.appType.${appType}`, "Web app")}
-              <ChevronDown className="w-3 h-3" />
-            </Button>
-            <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground text-xs" data-testid="button-mode">
-              <Zap className="w-3.5 h-3.5" />
-              {t(`home.mode.${mode}`, "Auto")}
-              <ChevronDown className="w-3 h-3" />
-            </Button>
           </div>
+
+          <h1
+            className="text-xl md:text-2xl font-bold text-center mb-1 text-foreground"
+            data-testid="text-greeting"
+          >
+            {t("home.greeting", { name: firstName })}
+          </h1>
+          <p className="text-sm text-muted-foreground text-center" data-testid="text-entity-status">
+            {t("home.entityReady", "Infinity is ready to help you build anything")}
+          </p>
         </div>
 
-        {showBanner && (
-          <Card className="mt-6 p-4">
-            <div className="flex items-start gap-4">
-              <div className="flex-shrink-0 w-12 h-12 rounded-lg flex items-center justify-center" style={{
-                background: "linear-gradient(135deg, hsl(192 85% 55%), hsl(210 80% 50%))",
-              }}>
-                <Layers className="w-6 h-6 text-white" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <Badge variant="default" className="text-[10px] px-1.5 py-0">{t("home.new", "New")}</Badge>
-                  <span className="text-sm font-semibold text-foreground">{t("home.bannerTitle", "Build full-stack apps with Infinity Builder")}</span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {t("home.bannerDesc", "Describe your project, let Infinity Agent build it, and preview directly — all from Infinity.")}
-                </p>
-              </div>
-              <Button variant="outline" size="sm" className="flex-shrink-0" onClick={() => navigate("/builder")} data-testid="button-try-builder">
-                {t("home.tryNow", "Try it now")}
+        <Card className="mb-6" data-testid="card-prompt">
+          <div className="p-4">
+            <Textarea
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={t("home.promptPlaceholder", "Describe your idea, '/' for integrations...")}
+              className="min-h-[80px] border-0 resize-none focus-visible:ring-0 text-base placeholder:text-muted-foreground/60"
+              data-testid="input-prompt"
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2 px-4 pb-3 flex-wrap">
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="icon" className="text-muted-foreground" data-testid="button-attach">
+                <Paperclip className="w-4 h-4" />
               </Button>
-              <Button variant="ghost" size="icon" className="flex-shrink-0 text-muted-foreground" onClick={() => setShowBanner(false)} data-testid="button-close-banner">
-                <X className="w-4 h-4" />
+              <Button variant="ghost" size="icon" className="text-muted-foreground" data-testid="button-sparkle">
+                <Sparkles className="w-4 h-4" />
               </Button>
             </div>
-          </Card>
-        )}
+            <Button
+              onClick={handleStart}
+              disabled={!prompt.trim()}
+              className="gap-1.5"
+              data-testid="button-start"
+            >
+              <Send className="w-4 h-4" />
+              {t("home.start", "Start")}
+            </Button>
+          </div>
+        </Card>
 
-        <div className="mt-10">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+          {quickActions.map((action, i) => (
+            <Card
+              key={i}
+              className="flex flex-col items-center gap-2 p-4 cursor-pointer hover-elevate active-elevate-2"
+              onClick={action.onClick}
+              data-testid={`button-quick-action-${i}`}
+            >
+              <action.icon className="w-5 h-5 text-muted-foreground" />
+              <span className="text-xs font-medium text-foreground/80 text-center">{action.label}</span>
+            </Card>
+          ))}
+        </div>
+
+        <div>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-foreground" data-testid="text-recent-apps">
+            <h2 className="text-lg font-semibold text-foreground flex items-center gap-2" data-testid="text-recent-apps">
+              <FolderOpen className="w-5 h-5 text-muted-foreground" />
               {t("home.recentApps", "Your recent Apps")}
             </h2>
             {recentProjects.length > 0 && (
@@ -202,8 +172,8 @@ export default function HomePage() {
                   data-testid={`card-project-${project.name}`}
                 >
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style={{
-                      background: "linear-gradient(135deg, hsl(192 85% 55% / 0.15), hsl(210 80% 50% / 0.15))",
+                    <div className="w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0" style={{
+                      background: "linear-gradient(135deg, rgba(140, 100, 255, 0.12), rgba(200, 170, 100, 0.08))",
                     }}>
                       <FileCode className="w-5 h-5 text-primary" />
                     </div>

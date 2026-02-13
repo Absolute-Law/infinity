@@ -7,40 +7,43 @@ const N = 18;
 function p(x: number, y: number): Pt { return { x, y }; }
 
 function getInfinity(cx: number, cy: number, sc: number): Curve[] {
-  const u = sc * 0.42;
-  const H = sc * 0.65;
-  const y = cy;
+  const r = sc * 1.8;
+  const h = r * 0.55;
+  const w = r * 1.1;
   const straight = (a: Pt, b: Pt): Curve => ({
     s: a, e: b,
     c1: p(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
     c2: p(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
   });
-  const bx = cx - u * 3.6;
-  const iX = cx - u * 1.7;
-  const cX = cx + u * 0.1;
-  const eX = cx + u * 2.0;
-  const sX = cx + u * 3.3;
-  const gx = cx + u * 4.1;
-  return [
-    straight(p(bx + u * 0.65, y - H), p(bx, y)),
-    straight(p(bx, y), p(bx + u * 0.65, y + H)),
-    straight(p(iX, y - H), p(iX, y + H)),
-    straight(p(iX - u * 0.25, y - H), p(iX + u * 0.25, y - H)),
-    { s: p(cX + u * 0.55, y - H), c1: p(cX - u * 0.15, y - H * 1.05), c2: p(cX - u * 0.55, y - H * 0.45), e: p(cX - u * 0.55, y) },
-    { s: p(cX - u * 0.55, y), c1: p(cX - u * 0.55, y + H * 0.45), c2: p(cX - u * 0.15, y + H * 1.05), e: p(cX + u * 0.55, y + H) },
-    straight(p(eX - u * 0.25, y - H), p(eX - u * 0.25, y + H)),
-    straight(p(eX - u * 0.25, y - H), p(eX + u * 0.5, y - H)),
-    straight(p(eX - u * 0.25, y), p(eX + u * 0.35, y)),
-    straight(p(eX - u * 0.25, y + H), p(eX + u * 0.5, y + H)),
-    straight(p(sX + u * 0.2, y - H), p(sX - u * 0.2, y + H)),
-    straight(p(gx - u * 0.65, y - H), p(gx, y)),
-    straight(p(gx, y), p(gx - u * 0.65, y + H)),
-    { s: p(bx - u * 0.15, y - H * 1.2), c1: p(cx - u, y - H * 1.35), c2: p(cx + u, y - H * 1.35), e: p(gx + u * 0.15, y - H * 1.2) },
-    { s: p(bx - u * 0.15, y + H * 1.2), c1: p(cx - u, y + H * 1.35), c2: p(cx + u, y + H * 1.35), e: p(gx + u * 0.15, y + H * 1.2) },
-    straight(p(bx - u * 0.3, y - H * 0.6), p(bx - u * 0.3, y + H * 0.6)),
-    straight(p(gx + u * 0.3, y - H * 0.6), p(gx + u * 0.3, y + H * 0.6)),
-    straight(p(gx + u * 0.45, y - H * 0.5), p(gx + u * 0.45, y + H * 0.5)),
-  ];
+  const curves: Curve[] = [];
+  const segs = 8;
+  for (let i = 0; i < segs; i++) {
+    const t0 = (i / segs) * Math.PI * 2;
+    const t1 = ((i + 1) / segs) * Math.PI * 2;
+    const infX = (t: number) => cx + w * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t));
+    const infY = (t: number) => cy + h * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t));
+    const tA = t0, tB = t0 + (t1 - t0) / 3, tC = t0 + 2 * (t1 - t0) / 3, tD = t1;
+    curves.push({ s: p(infX(tA), infY(tA)), c1: p(infX(tB), infY(tB)), c2: p(infX(tC), infY(tC)), e: p(infX(tD), infY(tD)) });
+  }
+  const innerR = r * 0.35;
+  const innerSegs = 4;
+  for (let i = 0; i < innerSegs; i++) {
+    const t0 = (i / innerSegs) * Math.PI * 2;
+    const t1 = ((i + 1) / innerSegs) * Math.PI * 2;
+    const infX = (t: number) => cx + innerR * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t)) * 1.8;
+    const infY = (t: number) => cy + innerR * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t)) * 1.8;
+    curves.push({ s: p(infX(t0), infY(t0)), c1: p(infX(t0 + (t1 - t0) / 3), infY(t0 + (t1 - t0) / 3)), c2: p(infX(t0 + 2 * (t1 - t0) / 3), infY(t0 + 2 * (t1 - t0) / 3)), e: p(infX(t1), infY(t1)) });
+  }
+  curves.push(straight(p(cx - w * 0.1, cy - h * 0.6), p(cx + w * 0.1, cy + h * 0.6)));
+  curves.push(straight(p(cx - w * 0.05, cy - h * 0.3), p(cx + w * 0.05, cy + h * 0.3)));
+  const beamLen = w * 0.3;
+  curves.push(straight(p(cx + w - beamLen * 0.5, cy - h * 0.5), p(cx + w + beamLen * 0.3, cy - h * 0.8)));
+  curves.push(straight(p(cx - w - beamLen * 0.3, cy + h * 0.8), p(cx - w + beamLen * 0.5, cy + h * 0.5)));
+  curves.push(straight(p(cx + w - beamLen * 0.5, cy + h * 0.5), p(cx + w + beamLen * 0.3, cy + h * 0.8)));
+  curves.push(straight(p(cx - w - beamLen * 0.3, cy - h * 0.8), p(cx - w + beamLen * 0.5, cy - h * 0.5)));
+  while (curves.length > N) curves.pop();
+  while (curves.length < N) curves.push(straight(p(cx, cy), p(cx + 0.01, cy + 0.01)));
+  return curves;
 }
 
 function getLogo(cx: number, cy: number, sc: number): Curve[] {

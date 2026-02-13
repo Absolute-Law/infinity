@@ -25,43 +25,58 @@ const N = 18;
 function p(x: number, y: number): Pt { return { x, y }; }
 
 function getInfinity(cx: number, cy: number, sc: number): Curve[] {
-  const u = sc * 0.42;
-  const H = sc * 0.65;
-  const y = cy;
-
+  const r = sc * 1.8;
+  const h = r * 0.55;
+  const w = r * 1.1;
   const straight = (a: Pt, b: Pt): Curve => ({
     s: a, e: b,
     c1: p(a.x + (b.x - a.x) * 0.333, a.y + (b.y - a.y) * 0.333),
     c2: p(a.x + (b.x - a.x) * 0.667, a.y + (b.y - a.y) * 0.667),
   });
 
-  const bx = cx - u * 3.6;
-  const iX = cx - u * 1.7;
-  const cX = cx + u * 0.1;
-  const eX = cx + u * 2.0;
-  const sX = cx + u * 3.3;
-  const gx = cx + u * 4.1;
+  const curves: Curve[] = [];
+  const segs = 8;
+  for (let i = 0; i < segs; i++) {
+    const t0 = (i / segs) * Math.PI * 2;
+    const t1 = ((i + 1) / segs) * Math.PI * 2;
+    const infX = (t: number) => cx + w * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t));
+    const infY = (t: number) => cy + h * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t));
+    const tA = t0, tB = t0 + (t1 - t0) / 3, tC = t0 + 2 * (t1 - t0) / 3, tD = t1;
+    curves.push({
+      s: p(infX(tA), infY(tA)),
+      c1: p(infX(tB), infY(tB)),
+      c2: p(infX(tC), infY(tC)),
+      e: p(infX(tD), infY(tD)),
+    });
+  }
 
-  return [
-    straight(p(bx + u * 0.65, y - H), p(bx, y)),
-    straight(p(bx, y), p(bx + u * 0.65, y + H)),
-    straight(p(iX, y - H), p(iX, y + H)),
-    straight(p(iX - u * 0.25, y - H), p(iX + u * 0.25, y - H)),
-    { s: p(cX + u * 0.55, y - H), c1: p(cX - u * 0.15, y - H * 1.05), c2: p(cX - u * 0.55, y - H * 0.45), e: p(cX - u * 0.55, y) },
-    { s: p(cX - u * 0.55, y), c1: p(cX - u * 0.55, y + H * 0.45), c2: p(cX - u * 0.15, y + H * 1.05), e: p(cX + u * 0.55, y + H) },
-    straight(p(eX - u * 0.25, y - H), p(eX - u * 0.25, y + H)),
-    straight(p(eX - u * 0.25, y - H), p(eX + u * 0.5, y - H)),
-    straight(p(eX - u * 0.25, y), p(eX + u * 0.35, y)),
-    straight(p(eX - u * 0.25, y + H), p(eX + u * 0.5, y + H)),
-    straight(p(sX + u * 0.2, y - H), p(sX - u * 0.2, y + H)),
-    straight(p(gx - u * 0.65, y - H), p(gx, y)),
-    straight(p(gx, y), p(gx - u * 0.65, y + H)),
-    { s: p(bx - u * 0.15, y - H * 1.2), c1: p(cx - u, y - H * 1.35), c2: p(cx + u, y - H * 1.35), e: p(gx + u * 0.15, y - H * 1.2) },
-    { s: p(bx - u * 0.15, y + H * 1.2), c1: p(cx - u, y + H * 1.35), c2: p(cx + u, y + H * 1.35), e: p(gx + u * 0.15, y + H * 1.2) },
-    straight(p(bx - u * 0.3, y - H * 0.6), p(bx - u * 0.3, y + H * 0.6)),
-    straight(p(gx + u * 0.3, y - H * 0.6), p(gx + u * 0.3, y + H * 0.6)),
-    straight(p(gx + u * 0.45, y - H * 0.5), p(gx + u * 0.45, y + H * 0.5)),
-  ];
+  const innerR = r * 0.35;
+  const innerSegs = 4;
+  for (let i = 0; i < innerSegs; i++) {
+    const t0 = (i / innerSegs) * Math.PI * 2;
+    const t1 = ((i + 1) / innerSegs) * Math.PI * 2;
+    const infX = (t: number) => cx + innerR * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t)) * 1.8;
+    const infY = (t: number) => cy + innerR * Math.sin(t) * Math.cos(t) / (1 + Math.sin(t) * Math.sin(t)) * 1.8;
+    curves.push({
+      s: p(infX(t0), infY(t0)),
+      c1: p(infX(t0 + (t1 - t0) / 3), infY(t0 + (t1 - t0) / 3)),
+      c2: p(infX(t0 + 2 * (t1 - t0) / 3), infY(t0 + 2 * (t1 - t0) / 3)),
+      e: p(infX(t1), infY(t1)),
+    });
+  }
+
+  curves.push(straight(p(cx - w * 0.15, cy - h * 0.8), p(cx + w * 0.15, cy + h * 0.8)));
+  curves.push(straight(p(cx - w * 0.1, cy - h * 0.5), p(cx + w * 0.1, cy + h * 0.5)));
+  curves.push(straight(p(cx + w * 0.85, cy - h * 0.4), p(cx + w * 1.1, cy - h * 0.7)));
+  curves.push(straight(p(cx - w * 1.1, cy + h * 0.7), p(cx - w * 0.85, cy + h * 0.4)));
+  curves.push(straight(p(cx + w * 0.85, cy + h * 0.4), p(cx + w * 1.1, cy + h * 0.7)));
+  curves.push(straight(p(cx - w * 1.1, cy - h * 0.7), p(cx - w * 0.85, cy - h * 0.4)));
+
+  while (curves.length > N) curves.pop();
+  while (curves.length < N) {
+    curves.push(straight(p(cx, cy), p(cx + 0.01, cy + 0.01)));
+  }
+  return curves;
 }
 
 function getLogo(cx: number, cy: number, sc: number): Curve[] {
@@ -278,20 +293,20 @@ function AnimatedLogo({ height }: { height: string }) {
         if (isMain) {
           const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
           const tL = 0.12 * Math.sin(t * 0.8 + i * 0.5);
-          grad.addColorStop(0, `rgba(120, 80, 220, ${bA * 0.85 + shim})`);
-          grad.addColorStop(0.3, `rgba(160, 120, 255, ${Math.min(1, bA + shim + tL)})`);
-          grad.addColorStop(0.5, `rgba(200, 170, 255, ${Math.min(1, bA + shim + 0.15)})`);
-          grad.addColorStop(0.7, `rgba(160, 120, 255, ${Math.min(1, bA + shim + tL * 0.5)})`);
-          grad.addColorStop(1, `rgba(100, 60, 200, ${bA * 0.8 + shim})`);
+          grad.addColorStop(0, `rgba(200, 170, 100, ${bA * 0.85 + shim})`);
+          grad.addColorStop(0.25, `rgba(160, 120, 255, ${Math.min(1, bA + shim + tL)})`);
+          grad.addColorStop(0.5, `rgba(220, 195, 130, ${Math.min(1, bA + shim + 0.15)})`);
+          grad.addColorStop(0.75, `rgba(160, 120, 255, ${Math.min(1, bA + shim + tL * 0.5)})`);
+          grad.addColorStop(1, `rgba(200, 170, 100, ${bA * 0.8 + shim})`);
           ctx.strokeStyle = grad;
         } else if (isBrk) {
           const grad = ctx.createLinearGradient(cur.s.x, cur.s.y, cur.e.x, cur.e.y);
-          grad.addColorStop(0, `rgba(130, 90, 220, ${bA + shim * 0.4})`);
+          grad.addColorStop(0, `rgba(180, 150, 90, ${bA + shim * 0.4})`);
           grad.addColorStop(0.5, `rgba(160, 130, 245, ${bA + shim * 0.3})`);
-          grad.addColorStop(1, `rgba(110, 70, 200, ${bA + shim * 0.4})`);
+          grad.addColorStop(1, `rgba(180, 150, 90, ${bA + shim * 0.4})`);
           ctx.strokeStyle = grad;
         } else {
-          ctx.strokeStyle = `rgba(100, 70, 180, ${bA})`;
+          ctx.strokeStyle = `rgba(140, 110, 200, ${bA})`;
         }
         ctx.lineWidth = bLw;
         ctx.stroke();
@@ -299,9 +314,9 @@ function AnimatedLogo({ height }: { height: string }) {
         if (isMain) {
           drawBezier(ctx, offsetCurve(cur, -0.7, -1.1));
           const hlG = ctx.createLinearGradient(cur.s.x, cur.s.y - 4, cur.e.x, cur.e.y - 4);
-          hlG.addColorStop(0, `rgba(220, 200, 255, ${(bA * 0.45 + shim * 0.6) * morphT})`);
-          hlG.addColorStop(0.5, `rgba(255, 255, 255, ${(bA * 0.55 + shim) * morphT})`);
-          hlG.addColorStop(1, `rgba(200, 180, 255, ${(bA * 0.3) * morphT})`);
+          hlG.addColorStop(0, `rgba(240, 220, 160, ${(bA * 0.45 + shim * 0.6) * morphT})`);
+          hlG.addColorStop(0.5, `rgba(255, 250, 220, ${(bA * 0.55 + shim) * morphT})`);
+          hlG.addColorStop(1, `rgba(200, 170, 100, ${(bA * 0.3) * morphT})`);
           ctx.strokeStyle = hlG;
           ctx.lineWidth = bLw * 0.28;
           ctx.stroke();
@@ -309,7 +324,7 @@ function AnimatedLogo({ height }: { height: string }) {
 
         if (isBrk && morphT > 0.2) {
           drawBezier(ctx, offsetCurve(cur, -0.4, -0.7));
-          ctx.strokeStyle = `rgba(210, 195, 255, ${bA * 0.28 * morphT})`;
+          ctx.strokeStyle = `rgba(220, 200, 140, ${bA * 0.28 * morphT})`;
           ctx.lineWidth = bLw * 0.2;
           ctx.stroke();
         }
@@ -320,9 +335,9 @@ function AnimatedLogo({ height }: { height: string }) {
           const spY = lerp(cur.s.y, cur.e.y, spT) - 1.5;
           const spR = bLw * 1.1;
           const sp = ctx.createRadialGradient(spX, spY, 0, spX, spY, spR);
-          sp.addColorStop(0, `rgba(255, 255, 255, ${0.65 * morphT * (0.5 + shim)})`);
-          sp.addColorStop(0.4, `rgba(220, 210, 255, ${0.25 * morphT})`);
-          sp.addColorStop(1, `rgba(200, 180, 255, 0)`);
+          sp.addColorStop(0, `rgba(255, 250, 200, ${0.65 * morphT * (0.5 + shim)})`);
+          sp.addColorStop(0.4, `rgba(220, 195, 130, ${0.25 * morphT})`);
+          sp.addColorStop(1, `rgba(200, 170, 100, 0)`);
           ctx.beginPath();
           ctx.arc(spX, spY, spR, 0, Math.PI * 2);
           ctx.fillStyle = sp;
@@ -343,37 +358,37 @@ function AnimatedLogo({ height }: { height: string }) {
         ctx.beginPath();
         ctx.arc(cur.s.x, cur.s.y, r1, 0, Math.PI * 2);
         const dg = ctx.createRadialGradient(cur.s.x - r1 * 0.3, cur.s.y - r1 * 0.3, 0, cur.s.x, cur.s.y, r1);
-        dg.addColorStop(0, `rgba(240, 235, 255, ${dA})`);
-        dg.addColorStop(0.5, isMain ? `rgba(180, 150, 255, ${dA * 0.9})` : `rgba(140, 110, 230, ${dA * 0.8})`);
-        dg.addColorStop(1, isMain ? `rgba(130, 90, 230, ${dA * 0.75})` : isBrk ? `rgba(110, 70, 210, ${dA * 0.65})` : `rgba(80, 50, 180, ${dA * 0.55})`);
+        dg.addColorStop(0, `rgba(255, 250, 220, ${dA})`);
+        dg.addColorStop(0.5, isMain ? `rgba(220, 195, 130, ${dA * 0.9})` : `rgba(180, 150, 255, ${dA * 0.8})`);
+        dg.addColorStop(1, isMain ? `rgba(200, 170, 100, ${dA * 0.75})` : isBrk ? `rgba(140, 100, 255, ${dA * 0.65})` : `rgba(100, 70, 200, ${dA * 0.55})`);
         ctx.fillStyle = dg;
         ctx.fill();
 
         if (isMain) {
           ctx.beginPath();
           ctx.arc(cur.s.x - r1 * 0.22, cur.s.y - r1 * 0.22, r1 * 0.35, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 255, 255, ${dA * 0.45 * morphT})`;
+          ctx.fillStyle = `rgba(255, 250, 220, ${dA * 0.5 * morphT})`;
           ctx.fill();
         }
 
         ctx.beginPath();
         ctx.arc(cur.e.x, cur.e.y, r2, 0, Math.PI * 2);
         const dg2 = ctx.createRadialGradient(cur.e.x - r2 * 0.3, cur.e.y - r2 * 0.3, 0, cur.e.x, cur.e.y, r2);
-        dg2.addColorStop(0, `rgba(235, 230, 255, ${dA * 0.92})`);
-        dg2.addColorStop(1, isMain ? `rgba(120, 80, 230, ${dA * 0.7})` : isBrk ? `rgba(100, 60, 210, ${dA * 0.6})` : `rgba(70, 40, 180, ${dA * 0.5})`);
+        dg2.addColorStop(0, `rgba(255, 245, 210, ${dA * 0.92})`);
+        dg2.addColorStop(1, isMain ? `rgba(200, 170, 100, ${dA * 0.7})` : isBrk ? `rgba(140, 100, 255, ${dA * 0.6})` : `rgba(100, 70, 200, ${dA * 0.5})`);
         ctx.fillStyle = dg2;
         ctx.fill();
       }
 
       if (morphT > 0.15) {
         const blA = 0.12 * morphT * (0.8 + 0.2 * Math.sin(t * 0.8));
-        const bg = ctx.createRadialGradient(pivotX, pivotY, 0, pivotX, pivotY, 240);
-        bg.addColorStop(0, `rgba(140, 100, 255, ${blA})`);
-        bg.addColorStop(0.4, `rgba(120, 80, 240, ${blA * 0.4})`);
-        bg.addColorStop(0.7, `rgba(100, 60, 220, ${blA * 0.15})`);
-        bg.addColorStop(1, `rgba(80, 40, 200, 0)`);
+        const bg = ctx.createRadialGradient(pivotX, pivotY, 0, pivotX, pivotY, 280);
+        bg.addColorStop(0, `rgba(200, 170, 100, ${blA * 0.7})`);
+        bg.addColorStop(0.3, `rgba(160, 120, 255, ${blA * 0.5})`);
+        bg.addColorStop(0.6, `rgba(140, 100, 255, ${blA * 0.2})`);
+        bg.addColorStop(1, `rgba(100, 60, 200, 0)`);
         ctx.beginPath();
-        ctx.arc(pivotX, pivotY, 240, 0, Math.PI * 2);
+        ctx.arc(pivotX, pivotY, 280, 0, Math.PI * 2);
         ctx.fillStyle = bg;
         ctx.fill();
       }
@@ -411,23 +426,32 @@ const CAPABILITIES = [
 function FeatureCard({ icon: Icon, title, desc }: { icon: typeof Terminal; title: string; desc: string }) {
   return (
     <div
-      className="group relative p-5 rounded-md transition-all duration-300"
+      className="group relative p-6 rounded-md transition-all duration-500 overflow-visible"
       style={{
-        background: "rgba(160, 140, 255, 0.03)",
-        border: "1px solid rgba(160, 140, 255, 0.06)",
+        background: "linear-gradient(135deg, rgba(140, 100, 255, 0.06) 0%, rgba(80, 50, 200, 0.03) 50%, rgba(200, 170, 80, 0.02) 100%)",
+        border: "1px solid rgba(160, 140, 255, 0.1)",
+        backdropFilter: "blur(12px)",
+        boxShadow: "0 4px 30px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.04)",
       }}
       data-testid="card-feature"
     >
+      <div className="absolute top-0 left-0 right-0 h-[1px]" style={{
+        background: "linear-gradient(90deg, transparent, rgba(200, 170, 100, 0.3), rgba(160, 130, 255, 0.2), transparent)",
+      }} />
       <div className="flex items-start gap-4">
         <div
-          className="shrink-0 w-10 h-10 rounded-md flex items-center justify-center"
-          style={{ background: "rgba(140, 120, 255, 0.08)", border: "1px solid rgba(140, 120, 255, 0.12)" }}
+          className="shrink-0 w-11 h-11 rounded-md flex items-center justify-center"
+          style={{
+            background: "linear-gradient(135deg, rgba(140, 100, 255, 0.15), rgba(200, 170, 100, 0.08))",
+            border: "1px solid rgba(200, 170, 100, 0.15)",
+            boxShadow: "0 0 15px rgba(140, 100, 255, 0.1)",
+          }}
         >
-          <Icon className="w-5 h-5" style={{ color: "rgba(180, 160, 255, 0.9)" }} />
+          <Icon className="w-5 h-5" style={{ color: "rgba(220, 200, 130, 0.9)" }} />
         </div>
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-white/90 mb-1">{title}</h3>
-          <p className="text-xs leading-relaxed text-white/45">{desc}</p>
+          <h3 className="text-sm font-semibold mb-1.5" style={{ color: "rgba(240, 235, 255, 0.95)" }}>{title}</h3>
+          <p className="text-xs leading-relaxed text-white/50">{desc}</p>
         </div>
       </div>
     </div>
@@ -437,15 +461,16 @@ function FeatureCard({ icon: Icon, title, desc }: { icon: typeof Terminal; title
 function CapabilityPill({ icon: Icon, label }: { icon: typeof Terminal; label: string }) {
   return (
     <div
-      className="flex items-center gap-2.5 px-4 py-2.5 rounded-md"
+      className="flex items-center gap-3 px-5 py-3 rounded-md"
       style={{
-        background: "rgba(160, 140, 255, 0.04)",
-        border: "1px solid rgba(160, 140, 255, 0.08)",
+        background: "linear-gradient(135deg, rgba(200, 170, 100, 0.04), rgba(140, 100, 255, 0.04))",
+        border: "1px solid rgba(200, 170, 100, 0.1)",
+        boxShadow: "0 2px 15px rgba(0,0,0,0.1)",
       }}
       data-testid="pill-capability"
     >
-      <Icon className="w-4 h-4" style={{ color: "rgba(180, 160, 255, 0.7)" }} />
-      <span className="text-xs font-medium text-white/60">{label}</span>
+      <Icon className="w-4 h-4" style={{ color: "rgba(200, 170, 100, 0.8)" }} />
+      <span className="text-xs font-medium text-white/65">{label}</span>
     </div>
   );
 }
@@ -455,22 +480,26 @@ function StatsRow({ t }: { t: any }) {
     { value: "28+", label: t("landing.statTools", "AI Tools") },
     { value: "21", label: t("landing.statModels", "Free Models") },
     { value: "14", label: t("landing.statTemplates", "Templates") },
-    { value: "0", label: t("landing.statCost", "API Cost") },
+    { value: "$0", label: t("landing.statCost", "API Cost") },
   ];
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl mx-auto">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-3xl mx-auto">
       {stats.map((s, i) => (
-        <div key={i} className="text-center" data-testid={`stat-${i}`}>
-          <div className="text-2xl sm:text-3xl font-bold" style={{
-            background: "linear-gradient(180deg, rgba(220, 200, 255, 0.95) 0%, rgba(160, 120, 255, 0.7) 100%)",
+        <div key={i} className="text-center relative p-4 rounded-md" style={{
+          background: "rgba(140, 100, 255, 0.03)",
+          border: "1px solid rgba(200, 170, 100, 0.08)",
+        }} data-testid={`stat-${i}`}>
+          <div className="text-3xl sm:text-4xl font-black tracking-tight" style={{
+            background: "linear-gradient(135deg, rgba(220, 195, 110, 1) 0%, rgba(240, 220, 160, 1) 40%, rgba(200, 170, 100, 0.9) 100%)",
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
             backgroundClip: "text",
+            filter: "drop-shadow(0 0 12px rgba(200, 170, 100, 0.3))",
           }}>
             {s.value}
           </div>
-          <div className="text-[11px] text-white/35 mt-1 uppercase tracking-wider">{s.label}</div>
+          <div className="text-[10px] text-white/40 mt-1.5 uppercase tracking-[0.2em] font-medium">{s.label}</div>
         </div>
       ))}
     </div>
@@ -510,37 +539,53 @@ export default function LandingPage() {
       }} />
 
       <nav
-        className="fixed top-0 w-full z-50 transition-all duration-300"
+        className="fixed top-0 w-full z-50 transition-all duration-500"
         style={{
-          background: scrolled ? "rgba(10, 8, 24, 0.88)" : "transparent",
-          backdropFilter: scrolled ? "blur(16px)" : "none",
-          borderBottom: scrolled ? "1px solid rgba(160, 140, 255, 0.06)" : "1px solid transparent",
+          background: scrolled ? "rgba(8, 6, 18, 0.92)" : "transparent",
+          backdropFilter: scrolled ? "blur(20px) saturate(1.4)" : "none",
+          borderBottom: scrolled ? "1px solid rgba(200, 170, 100, 0.08)" : "1px solid transparent",
         }}
         data-testid="landing-nav"
       >
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-6 sm:px-8 py-4">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-md flex items-center justify-center" style={{
-              background: "linear-gradient(135deg, rgba(140, 100, 255, 0.2), rgba(100, 60, 220, 0.12))",
-              border: "1px solid rgba(160, 130, 255, 0.18)",
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-md flex items-center justify-center" style={{
+              background: "linear-gradient(135deg, rgba(200, 170, 100, 0.2), rgba(140, 100, 255, 0.15))",
+              border: "1px solid rgba(200, 170, 100, 0.25)",
+              boxShadow: "0 0 15px rgba(200, 170, 100, 0.1)",
             }}>
-              <Zap className="w-3.5 h-3.5" style={{ color: "rgba(200, 180, 255, 0.9)" }} />
+              <span className="text-lg font-bold" style={{ color: "rgba(220, 195, 110, 0.95)" }}>&#8734;</span>
             </div>
-            <span className="text-sm font-semibold tracking-wide text-white/50">Infinity</span>
+            <span className="text-sm font-bold tracking-[0.15em] uppercase" style={{
+              background: "linear-gradient(135deg, rgba(220, 195, 110, 0.95), rgba(200, 180, 255, 0.8))",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+            }}>Infinity</span>
           </div>
           <div className="flex items-center flex-wrap gap-2">
             <Button
               variant="outline"
               size="icon"
-              className="border-white/10 text-white/70 bg-white/5 rounded-full"
+              className="rounded-full"
+              style={{
+                borderColor: "rgba(200, 170, 100, 0.15)",
+                color: "rgba(220, 200, 130, 0.8)",
+                background: "rgba(200, 170, 100, 0.05)",
+              }}
               onClick={toggleLang}
               data-testid="button-lang-toggle"
             >
               <Languages className="w-4 h-4" />
             </Button>
             <Button
-              variant="outline"
-              className="border-white/10 text-white/70 bg-white/5 rounded-full"
+              className="rounded-full text-white"
+              style={{
+                background: "linear-gradient(135deg, rgba(200, 170, 100, 0.2), rgba(140, 100, 255, 0.15))",
+                borderColor: "rgba(200, 170, 100, 0.25)",
+                border: "1px solid rgba(200, 170, 100, 0.25)",
+                boxShadow: "0 0 20px rgba(200, 170, 100, 0.08)",
+              }}
               asChild
               data-testid="button-login"
             >
@@ -554,37 +599,50 @@ export default function LandingPage() {
       </nav>
 
       <section className="relative z-10 flex flex-col" style={{ minHeight: "100dvh" }} data-testid="landing-hero">
-        <AnimatedLogo height="55dvh" />
+        <AnimatedLogo height="50dvh" />
 
         <div className="flex-1 flex flex-col items-center justify-start px-6 pb-8">
-          <div className="text-center space-y-4 max-w-xl">
-            <p
-              className="text-lg sm:text-xl font-bold tracking-[0.12em] uppercase"
-              data-testid="text-hero-subtitle"
+          <div className="text-center space-y-5 max-w-2xl">
+            <h1
+              className="text-3xl sm:text-5xl font-black tracking-tight"
+              data-testid="text-hero-title"
               style={{
-                background: "linear-gradient(135deg, #a78bfa 0%, #c4b5fd 25%, #e9e0ff 50%, #c4b5fd 75%, #a78bfa 100%)",
+                background: "linear-gradient(135deg, rgba(220, 195, 110, 1) 0%, rgba(255, 240, 180, 1) 30%, rgba(200, 170, 100, 0.9) 60%, rgba(180, 150, 255, 0.8) 100%)",
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
                 backgroundClip: "text",
-                textShadow: "none",
-                filter: "drop-shadow(0 0 25px rgba(140, 100, 255, 0.35))",
+                filter: "drop-shadow(0 0 30px rgba(200, 170, 100, 0.25))",
+                lineHeight: "1.1",
+              }}
+            >
+              INFINITY
+            </h1>
+
+            <p
+              className="text-sm sm:text-lg font-semibold tracking-[0.2em] uppercase"
+              data-testid="text-hero-subtitle"
+              style={{
+                background: "linear-gradient(135deg, rgba(180, 160, 255, 0.9), rgba(220, 200, 255, 0.7), rgba(200, 170, 100, 0.6))",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
               }}
             >
               {t("app.subtitle", "Infinite . Control . Everywhere")}
             </p>
 
-            <p className="text-sm sm:text-base text-white/40 max-w-md mx-auto leading-relaxed">
+            <p className="text-sm sm:text-base text-white/45 max-w-md mx-auto leading-relaxed font-light">
               {t("landing.tagline", "Does Everything. Anything. Anytime. Anywhere.")}
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2" data-testid="hero-actions">
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-4" data-testid="hero-actions">
               <Button
                 size="lg"
-                className="text-white border rounded-full px-10"
+                className="text-white rounded-full px-10 font-semibold"
                 style={{
-                  background: "linear-gradient(135deg, rgba(140, 100, 255, 0.25), rgba(100, 60, 220, 0.2))",
-                  borderColor: "rgba(160, 130, 255, 0.3)",
-                  boxShadow: "0 0 20px rgba(140, 100, 255, 0.12), inset 0 1px 0 rgba(255,255,255,0.08)",
+                  background: "linear-gradient(135deg, rgba(200, 170, 100, 0.3), rgba(140, 100, 255, 0.2))",
+                  border: "1px solid rgba(200, 170, 100, 0.35)",
+                  boxShadow: "0 0 30px rgba(200, 170, 100, 0.15), 0 0 60px rgba(140, 100, 255, 0.08), inset 0 1px 0 rgba(255,255,255,0.1)",
                 }}
                 asChild
                 data-testid="button-get-started"
@@ -599,7 +657,7 @@ export default function LandingPage() {
         </div>
 
         <div className="flex justify-center pb-6">
-          <ChevronDown className="w-5 h-5 text-white/20 animate-bounce" />
+          <ChevronDown className="w-5 h-5 animate-bounce" style={{ color: "rgba(200, 170, 100, 0.3)" }} />
         </div>
       </section>
 
@@ -607,13 +665,23 @@ export default function LandingPage() {
         <StatsRow t={t} />
       </section>
 
-      <section className="relative z-10 py-16 px-6" data-testid="landing-features">
+      <section className="relative z-10 py-20 px-6" data-testid="landing-features">
         <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-xl sm:text-2xl font-bold text-white/90 mb-2">
+          <div className="text-center mb-14">
+            <div className="inline-block mb-4 px-4 py-1.5 rounded-full text-[10px] uppercase tracking-[0.25em] font-semibold" style={{
+              background: "rgba(200, 170, 100, 0.06)",
+              border: "1px solid rgba(200, 170, 100, 0.12)",
+              color: "rgba(220, 195, 110, 0.8)",
+            }}>Features</div>
+            <h2 className="text-2xl sm:text-3xl font-black mb-3" style={{
+              background: "linear-gradient(135deg, rgba(240, 235, 255, 0.95), rgba(200, 180, 255, 0.8), rgba(200, 170, 100, 0.7))",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+            }}>
               {t("landing.featuresTitle", "Unlimited Power. Zero Cost.")}
             </h2>
-            <p className="text-sm text-white/35">
+            <p className="text-sm text-white/40 max-w-md mx-auto">
               {t("landing.featuresSubtitle", "Everything you need to build, execute, and manage complex projects.")}
             </p>
           </div>
@@ -631,13 +699,18 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 py-16 px-6" data-testid="landing-capabilities">
+      <section className="relative z-10 py-20 px-6" data-testid="landing-capabilities">
         <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-10">
-            <h2 className="text-lg sm:text-xl font-semibold text-white/80 mb-2">
+          <div className="text-center mb-12">
+            <div className="inline-block mb-4 px-4 py-1.5 rounded-full text-[10px] uppercase tracking-[0.25em] font-semibold" style={{
+              background: "rgba(140, 100, 255, 0.06)",
+              border: "1px solid rgba(140, 100, 255, 0.12)",
+              color: "rgba(180, 160, 255, 0.8)",
+            }}>Capabilities</div>
+            <h2 className="text-xl sm:text-2xl font-bold text-white/85 mb-2">
               {t("landing.capTitle", "Built for Real Work")}
             </h2>
-            <p className="text-xs text-white/30">
+            <p className="text-xs text-white/35">
               {t("landing.capSubtitle", "From a single command to full project orchestration.")}
             </p>
           </div>
@@ -654,37 +727,47 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 py-20 px-6" data-testid="landing-cta">
-        <div className="max-w-lg mx-auto text-center">
-          <h2 className="text-xl sm:text-2xl font-bold text-white/90 mb-3">
-            {t("landing.ctaTitle", "Start Building Now")}
-          </h2>
-          <p className="text-sm text-white/35 mb-6">
-            {t("landing.ctaDesc", "Sign in to access the full power of Infinity — real AI, real tools, real results.")}
-          </p>
-          <Button
-            size="lg"
-            className="text-white border rounded-full px-10"
-            style={{
-              background: "linear-gradient(135deg, rgba(140, 100, 255, 0.25), rgba(100, 60, 220, 0.2))",
-              borderColor: "rgba(160, 130, 255, 0.3)",
-              boxShadow: "0 0 20px rgba(140, 100, 255, 0.12), inset 0 1px 0 rgba(255,255,255,0.08)",
-            }}
-            asChild
-            data-testid="button-cta-start"
-          >
-            <a href="/api/login">
-              {t("landing.getStarted", "Get Started")}
-              <ArrowRight className="w-4 h-4" />
-            </a>
-          </Button>
+      <section className="relative z-10 py-24 px-6" data-testid="landing-cta">
+        <div className="max-w-lg mx-auto text-center relative">
+          <div className="absolute inset-0 -m-12 rounded-md pointer-events-none" style={{
+            background: "radial-gradient(ellipse at center, rgba(200, 170, 100, 0.04) 0%, transparent 70%)",
+          }} />
+          <div className="relative">
+            <h2 className="text-2xl sm:text-3xl font-black mb-4" style={{
+              background: "linear-gradient(135deg, rgba(240, 235, 255, 0.95), rgba(220, 195, 110, 0.85))",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+            }}>
+              {t("landing.ctaTitle", "Start Building Now")}
+            </h2>
+            <p className="text-sm text-white/40 mb-8 leading-relaxed">
+              {t("landing.ctaDesc", "Sign in to access the full power of Infinity — real AI, real tools, real results.")}
+            </p>
+            <Button
+              size="lg"
+              className="text-white rounded-full px-12 font-semibold"
+              style={{
+                background: "linear-gradient(135deg, rgba(200, 170, 100, 0.35), rgba(140, 100, 255, 0.25))",
+                border: "1px solid rgba(200, 170, 100, 0.4)",
+                boxShadow: "0 0 35px rgba(200, 170, 100, 0.2), 0 0 70px rgba(140, 100, 255, 0.1), inset 0 1px 0 rgba(255,255,255,0.12)",
+              }}
+              asChild
+              data-testid="button-cta-start"
+            >
+              <a href="/api/login">
+                {t("landing.getStarted", "Get Started")}
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            </Button>
+          </div>
         </div>
       </section>
 
-      <footer className="relative z-10 py-6 px-6" style={{ borderTop: "1px solid rgba(160, 140, 255, 0.04)" }} data-testid="landing-footer">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-end justify-between gap-4 text-[10px] text-white/20">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-white/25">Owned by Absolute</span>
+      <footer className="relative z-10 py-8 px-6" style={{ borderTop: "1px solid rgba(200, 170, 100, 0.06)" }} data-testid="landing-footer">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-end justify-between gap-4 text-[10px] text-white/25">
+          <div className="flex flex-col gap-1">
+            <span style={{ color: "rgba(200, 170, 100, 0.5)" }} className="font-medium">Owned by Absolute</span>
             <span>
               <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-white/40 transition-colors" data-testid="link-website">absoluteksa.com</a>
               {" | "}
