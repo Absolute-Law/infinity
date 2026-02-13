@@ -14,7 +14,7 @@ import { registerInfinityRoutes } from "./infinity-routes";
 const HMAC_SECRET = process.env.SESSION_SECRET || "infinity-default-secret-change-me";
 const TOKEN_TTL_SECONDS = 300;
 
-let LOCKDOWN_ACTIVE = true;
+let LOCKDOWN_ACTIVE = false;
 const lockdownAttempts = new Map<string, { count: number; lastAttempt: number }>();
 const MAX_ATTEMPTS = 5;
 const ATTEMPT_WINDOW = 15 * 60 * 1000;
