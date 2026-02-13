@@ -89,13 +89,14 @@ function LanguageToggle() {
 
   return (
     <Button
-      size="icon"
-      variant="ghost"
+      variant="outline"
+      size="sm"
       onClick={toggleLanguage}
-      title={isArabic ? "English" : "العربية"}
+      className="gap-1.5 text-xs font-semibold min-w-[70px]"
       data-testid="button-language-toggle"
     >
-      <Languages className="w-4 h-4" />
+      <Languages className="w-3.5 h-3.5" />
+      {isArabic ? "EN" : "عربي"}
     </Button>
   );
 }
