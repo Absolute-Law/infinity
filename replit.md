@@ -56,7 +56,7 @@ The system is built with a React + TypeScript frontend utilizing Vite, TanStack 
 - `client/src/hooks/use-infinity-entity.ts` — Entity hook
 
 ## External Dependencies
-- **LLMs**: 21 free models from DeepSeek, OpenAI, Qwen, NVIDIA (Nemotron 30B MoE, 12B VL, 9B Reasoning), Google (Gemma 27B, 12B, 3n 4B, 3n 2B), Arcee, Meta, StepFun, TNG, Z.AI, Mistral, Moonshot (accessed via OpenRouter). Auto-select routes agentic tasks to NVIDIA Nemotron 30B, reasoning to Nemotron 9B, vision to Nemotron 12B VL, multilingual to Google Gemma 27B, coding to Qwen3 Coder.
+- **LLMs (Multi-Provider)**: Primary: 21 free models via OpenRouter (DeepSeek, OpenAI, Qwen, NVIDIA Nemotron, Google Gemma, Arcee, Meta, StepFun, TNG, Z.AI, Mistral). Fallback 1: Groq (Llama 3.3 70B, Mixtral, Gemma2 — 14,400 req/day free). Fallback 2: Google AI Studio (Gemini 2.0 Flash — 1M tokens/day free). System auto-falls through providers when rate-limited.
 - **Translation**: Google Translate (unofficial API, free, 100+ languages, auto language detection)
 - **Knowledge**: Wikipedia REST API (free, no API key, 300+ languages)
 - **Search**: DuckDuckGo Instant Answer API (free, no API key)

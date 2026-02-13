@@ -134,13 +134,17 @@ async function tryExternalProviders(
     for (const gModel of GOOGLE_AI_MODELS) {
       try {
         const params: any = { model: gModel, messages, max_tokens: maxTokens };
+        if (tools && tools.length > 0) {
+          params.tools = tools;
+          params.tool_choice = "auto";
+        }
         const resp = await googleAIClient.chat.completions.create(params);
         console.log(`[GoogleAI] Success with ${gModel}`);
         return { response: resp, provider: "GoogleAI", model: gModel };
       } catch (e: any) {
         const st = e?.status || e?.statusCode || e?.response?.status;
         console.warn(`[GoogleAI] ${gModel} failed (${st})`);
-        if (st === 401 || st === 403) break;
+        if (st === 401 || st === 403 || st === 400) break;
         continue;
       }
     }
