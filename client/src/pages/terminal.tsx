@@ -5,21 +5,36 @@ import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Terminal as TerminalIcon, Power, PowerOff, RefreshCw } from "lucide-react";
+import { Terminal as TerminalIcon, Power, PowerOff, Trash2, Plus } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+
+const PROMPT = "\x1b[33m\u221E \u276F \x1b[0m";
+
+const WELCOME_BANNER = [
+  "\x1b[33m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\x1b[0m",
+  "\x1b[33m  \u221E  Infinity AI Terminal\x1b[0m",
+  "\x1b[90m  Powered by Infinity Agent | All tools available\x1b[0m",
+  "\x1b[90m  Type commands or questions in any language\x1b[0m",
+  "\x1b[33m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\x1b[0m",
+].join("\r\n");
 
 export default function TerminalPage() {
   const { t } = useTranslation();
   const termRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<XTerm | null>(null);
-  const wsRef = useRef<WebSocket | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const conversationIdRef = useRef<number | null>(null);
+  const inputBufferRef = useRef("");
+  const isStreamingRef = useRef(false);
+  const [isStreaming, setIsStreaming] = useState(false);
 
-  const connect = useCallback(() => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) return;
-    setConnecting(true);
+  const writePrompt = useCallback(() => {
+    xtermRef.current?.write(PROMPT);
+  }, []);
 
+  const initTerminal = useCallback(() => {
     if (xtermRef.current) {
       xtermRef.current.dispose();
     }
@@ -58,50 +73,231 @@ export default function TerminalPage() {
     xtermRef.current = term;
     fitAddonRef.current = fitAddon;
 
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(`${protocol}//${window.location.host}/ws/terminal`);
-    ws.binaryType = "arraybuffer";
+    return term;
+  }, []);
 
-    ws.onopen = () => {
-      setConnected(true);
-      setConnecting(false);
-      term.focus();
-    };
+  const sendToAgent = useCallback(async (inputLine: string) => {
+    const convId = conversationIdRef.current;
+    if (!convId || !xtermRef.current) return;
 
-    ws.onmessage = (event) => {
-      const data = event.data instanceof ArrayBuffer
-        ? new TextDecoder().decode(event.data)
-        : event.data;
-      term.write(data);
-    };
+    isStreamingRef.current = true;
+    setIsStreaming(true);
+    const term = xtermRef.current;
 
-    ws.onclose = () => {
-      setConnected(false);
-      setConnecting(false);
-      term.write("\r\n\x1b[31m[Disconnected]\x1b[0m\r\n");
-    };
+    try {
+      const response = await fetch(`/api/conversations/${convId}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: inputLine, model: "auto" }),
+      });
 
-    ws.onerror = () => {
-      setConnected(false);
-      setConnecting(false);
-    };
+      if (!response.ok) {
+        term.write("\r\n\x1b[31mError: Failed to send message\x1b[0m\r\n");
+        writePrompt();
+        isStreamingRef.current = false;
+        setIsStreaming(false);
+        return;
+      }
 
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      let sseBuffer = "";
+      let gotDoneOrError = false;
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          sseBuffer += decoder.decode(value, { stream: true });
+          const lines = sseBuffer.split("\n");
+          sseBuffer = lines.pop() || "";
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || !trimmed.startsWith("data: ")) continue;
+            try {
+              const event = JSON.parse(trimmed.slice(6));
+
+              switch (event.type) {
+                case "token": {
+                  const content = (event.content || "").replace(/\n/g, "\r\n");
+                  term.write(content);
+                  break;
+                }
+                case "tool_call": {
+                  const toolName = event.tool || "unknown";
+                  const argsStr = event.args
+                    ? (event.args.command || event.args.path || event.args.url || event.args.query || JSON.stringify(event.args).slice(0, 80))
+                    : "";
+                  term.write(`\r\n\x1b[33m\u26A1 [${toolName}] \x1b[0m\x1b[90m${argsStr}\x1b[0m\r\n`);
+                  break;
+                }
+                case "tool_result": {
+                  const result = event.result;
+                  if (result) {
+                    if (result.error && !result.success) {
+                      const errText = (result.error || "").replace(/\n/g, "\r\n");
+                      term.write(`\x1b[31m${errText}\x1b[0m\r\n`);
+                    } else if (result.output) {
+                      const output = result.output.replace(/\n/g, "\r\n");
+                      term.write(`${output}\r\n`);
+                    }
+                  }
+                  break;
+                }
+                case "orchestration": {
+                  const orchEvent = event.event || "";
+                  if (orchEvent === "plan") {
+                    const subtaskCount = event.totalSubtasks || 0;
+                    term.write(`\r\n\x1b[36m[Plan] ${subtaskCount} subtasks\x1b[0m\r\n`);
+                  } else if (orchEvent === "subtask_start") {
+                    const agentName = event.agentNameAr || event.agentName || "";
+                    term.write(`\x1b[36m[${agentName}] ${event.subtaskDesc || "working..."}\x1b[0m\r\n`);
+                  } else if (orchEvent === "subtask_done") {
+                    term.write(`\x1b[32m[Done]\x1b[0m\r\n`);
+                  }
+                  break;
+                }
+                case "done": {
+                  gotDoneOrError = true;
+                  term.write("\r\n");
+                  writePrompt();
+                  break;
+                }
+                case "error": {
+                  gotDoneOrError = true;
+                  const errMsg = (event.error || "Unknown error").replace(/\n/g, "\r\n");
+                  term.write(`\r\n\x1b[31mError: ${errMsg}\x1b[0m\r\n`);
+                  writePrompt();
+                  break;
+                }
+              }
+            } catch {
+            }
+          }
+        }
+      }
+
+      if (!gotDoneOrError) {
+        term.write("\r\n");
+        writePrompt();
+      }
+    } catch (err: any) {
+      term.write(`\r\n\x1b[31mError: ${err.message || "Connection failed"}\x1b[0m\r\n`);
+      writePrompt();
+    } finally {
+      isStreamingRef.current = false;
+      setIsStreaming(false);
+    }
+  }, [writePrompt]);
+
+  const setupInputHandler = useCallback((term: XTerm) => {
     term.onData((data) => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(data);
+      if (isStreamingRef.current) return;
+
+      if (data === "\r" || data === "\n") {
+        const line = inputBufferRef.current;
+        inputBufferRef.current = "";
+        term.write("\r\n");
+        if (line) {
+          sendToAgent(line);
+        } else {
+          writePrompt();
+        }
+      } else if (data === "\x7f" || data === "\b") {
+        if (inputBufferRef.current.length > 0) {
+          inputBufferRef.current = inputBufferRef.current.slice(0, -1);
+          term.write("\b \b");
+        }
+      } else if (data >= " " || data === "\t") {
+        inputBufferRef.current += data;
+        term.write(data);
       }
     });
+  }, [sendToAgent, writePrompt]);
 
-    wsRef.current = ws;
-  }, []);
+  const connect = useCallback(async () => {
+    if (connecting) return;
+    setConnecting(true);
+
+    try {
+      const term = initTerminal();
+
+      const res = await fetch("/api/conversations");
+      if (!res.ok) throw new Error("Failed to fetch conversations");
+      const conversations = await res.json();
+
+      let convId: number | null = null;
+      const existing = conversations.find((c: any) => c.title === "Terminal Session");
+      if (existing) {
+        convId = existing.id;
+      } else {
+        const createRes = await apiRequest("POST", "/api/conversations", { title: "Terminal Session" });
+        const newConv = await createRes.json();
+        convId = newConv.id;
+      }
+
+      conversationIdRef.current = convId;
+      setConnected(true);
+
+      term.write(WELCOME_BANNER);
+      term.write("\r\n\r\n");
+      writePrompt();
+
+      setupInputHandler(term);
+      term.focus();
+    } catch (err: any) {
+      xtermRef.current?.write(`\r\n\x1b[31mConnection failed: ${err.message}\x1b[0m\r\n`);
+    } finally {
+      setConnecting(false);
+    }
+  }, [connecting, initTerminal, writePrompt, setupInputHandler]);
 
   const disconnect = useCallback(() => {
-    if (wsRef.current) {
-      wsRef.current.close();
-      wsRef.current = null;
-    }
+    conversationIdRef.current = null;
+    inputBufferRef.current = "";
+    isStreamingRef.current = false;
+    setIsStreaming(false);
     setConnected(false);
+    if (xtermRef.current) {
+      xtermRef.current.write("\r\n\x1b[31m[Disconnected]\x1b[0m\r\n");
+    }
   }, []);
+
+  const clearTerminal = useCallback(() => {
+    if (xtermRef.current) {
+      xtermRef.current.clear();
+      xtermRef.current.write("\x1b[2J\x1b[H");
+      writePrompt();
+    }
+  }, [writePrompt]);
+
+  const newSession = useCallback(async () => {
+    if (isStreamingRef.current) return;
+    setConnecting(true);
+
+    try {
+      const createRes = await apiRequest("POST", "/api/conversations", { title: "Terminal Session" });
+      const newConv = await createRes.json();
+      conversationIdRef.current = newConv.id;
+      inputBufferRef.current = "";
+
+      if (xtermRef.current) {
+        xtermRef.current.clear();
+        xtermRef.current.write("\x1b[2J\x1b[H");
+        xtermRef.current.write(WELCOME_BANNER);
+        xtermRef.current.write("\r\n\r\n");
+        writePrompt();
+        xtermRef.current.focus();
+      }
+
+      setConnected(true);
+    } catch (err: any) {
+      xtermRef.current?.write(`\r\n\x1b[31mFailed to create session: ${err.message}\x1b[0m\r\n`);
+    } finally {
+      setConnecting(false);
+    }
+  }, [writePrompt]);
 
   useEffect(() => {
     connect();
@@ -116,12 +312,11 @@ export default function TerminalPage() {
 
     return () => {
       window.removeEventListener("resize", handleResize);
-      disconnect();
       if (xtermRef.current) {
         xtermRef.current.dispose();
       }
     };
-  }, [connect, disconnect]);
+  }, []);
 
   return (
     <div className="h-full flex flex-col" data-testid="terminal-page">
@@ -130,10 +325,10 @@ export default function TerminalPage() {
           <TerminalIcon className="w-6 h-6" />
           <div>
             <h1 className="text-xl font-bold" data-testid="text-terminal-title">
-              {t("terminal.title", "Shell to Web")}
+              {t("terminal.title", "Infinity AI Terminal")}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {t("terminal.subtitle", "Full interactive terminal in your browser")}
+              {t("terminal.subtitle", "AI-powered terminal with full agent capabilities")}
             </p>
           </div>
         </div>
@@ -149,18 +344,25 @@ export default function TerminalPage() {
                 ? t("terminal.connecting", "Connecting...")
                 : t("terminal.disconnected", "Disconnected")}
           </Badge>
-          {connected ? (
-            <Button size="sm" variant="outline" onClick={disconnect} data-testid="button-terminal-disconnect">
-              <PowerOff className="w-4 h-4 me-1" />
-              {t("terminal.disconnect", "Disconnect")}
-            </Button>
-          ) : (
+          {connected && (
+            <>
+              <Button size="sm" variant="outline" onClick={clearTerminal} disabled={isStreaming} data-testid="button-terminal-clear">
+                <Trash2 className="w-4 h-4 me-1" />
+                {t("terminal.clear", "Clear")}
+              </Button>
+              <Button size="sm" variant="outline" onClick={newSession} disabled={isStreaming || connecting} data-testid="button-terminal-new-session">
+                <Plus className="w-4 h-4 me-1" />
+                {t("terminal.newSession", "New Session")}
+              </Button>
+              <Button size="sm" variant="outline" onClick={disconnect} data-testid="button-terminal-disconnect">
+                <PowerOff className="w-4 h-4 me-1" />
+                {t("terminal.disconnect", "Disconnect")}
+              </Button>
+            </>
+          )}
+          {!connected && (
             <Button size="sm" onClick={connect} disabled={connecting} data-testid="button-terminal-connect">
-              {connecting ? (
-                <RefreshCw className="w-4 h-4 me-1 animate-spin" />
-              ) : (
-                <Power className="w-4 h-4 me-1" />
-              )}
+              <Power className="w-4 h-4 me-1" />
               {t("terminal.connect", "Connect")}
             </Button>
           )}

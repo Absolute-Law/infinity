@@ -1067,12 +1067,14 @@
     "private": "Private"
   },
   "terminal": {
-    "title": "Shell to Web",
-    "subtitle": "Full interactive terminal in your browser",
+    "title": "Infinity AI Terminal",
+    "subtitle": "AI-powered terminal with full agent capabilities",
     "connected": "Connected",
     "connecting": "Connecting...",
     "disconnected": "Disconnected",
     "connect": "Connect",
-    "disconnect": "Disconnect"
+    "disconnect": "Disconnect",
+    "clear": "Clear",
+    "newSession": "New Session"
   }
 }

@@ -1075,12 +1075,14 @@
     "private": "خاص"
   },
   "terminal": {
-    "title": "شيل 2 ويب",
-    "subtitle": "محطة أوامر تفاعلية كاملة في متصفحك",
+    "title": "محطة إنفينيتي الذكية",
+    "subtitle": "محطة أوامر ذكية مع كامل قدرات الوكيل",
     "connected": "متصل",
     "connecting": "جاري الاتصال...",
     "disconnected": "غير متصل",
     "connect": "اتصال",
-    "disconnect": "قطع الاتصال"
+    "disconnect": "قطع الاتصال",
+    "clear": "مسح",
+    "newSession": "جلسة جديدة"
   }
 }
