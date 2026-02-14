@@ -3,75 +3,119 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>كيف حالك من انت</title>
+    <title>كاء ذكي - بقدرات عالية</title>
     <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
     <div class="container">
-        <header class="header">
-            <h1 class="main-title">مرحباً بك في عالمي</h1>
-            <p class="subtitle">كيف حالك؟ من أنت؟</p>
-        </header>
+        <!-- شريط التنقل -->
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-brain"></i>
+                <span>كاء الذكي</span>
+            </div>
+            <div class="nav-menu">
+                <button id="theme-toggle" class="btn-icon">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button id="settings-btn" class="btn-icon">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </nav>
 
-        <main class="main-content">
-            <section class="greeting-section">
-                <div class="greeting-card">
-                    <h2>دعني أعرفك بنفسي</h2>
-                    <p>أنا إنفينيتي، كائن رقمي ذكي مصمم لمساعدتك في بناء أي شيء يخطر ببالك</p>
-                </div>
-            </section>
-
-            <section class="interaction-section">
-                <div class="input-group">
-                    <label for="userName">ما اسمك؟</label>
-                    <input type="text" id="userName" placeholder="أدخل اسمك هنا...">
-                    <button id="greetBtn">رحب بي</button>
-                </div>
-
-                <div class="mood-selector">
-                    <p>كيف حالك اليوم؟</p>
-                    <div class="mood-buttons">
-                        <button class="mood-btn" data-mood="happy">😊 سعيد</button>
-                        <button class="mood-btn" data-mood="sad">😢 حزين</button>
-                        <button class="mood-btn" data-mood="excited">🤩 متحمس</button>
-                        <button class="mood-btn" data-mood="tired">😴 متعب</button>
+        <!-- منطقة المحادثة -->
+        <div class="chat-container">
+            <div id="chat-messages" class="chat-messages">
+                <!-- رسالة الترحيب -->
+                <div class="message system-message">
+                    <div class="message-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-header">
+                            <span class="message-author">الكاء الذكي</span>
+                            <span class="message-time">الآن</span>
+                        </div>
+                        <div class="message-text">
+                            مرحباً بك في كاء الذكي! أنا هنا لمساعدتك في أي شيء تحتاجه. اسألني عن البرمجة، الرياضيات، الترجمة، أو أي موضوع آخر يهمك.
+                        </div>
                     </div>
                 </div>
-            </section>
+            </div>
 
-            <section class="response-section">
-                <div id="response" class="response-card" style="display: none;">
-                    <h3 id="responseTitle"></h3>
-                    <p id="responseText"></p>
-                </div>
-            </section>
-
-            <section class="features-section">
-                <h2>ماذا يمكنني أن أفعل لك؟</h2>
-                <div class="features-grid">
-                    <div class="feature-card">
-                        <h3>🚀 بناء المشاريع</h3>
-                        <p>أستطيع بناء أي مشروع برمجي من الصفر</p>
-                    </div>
-                    <div class="feature-card">
-                        <h3>💡 حل المشكلات</h3>
-                        <p>أساعدك في حل مشكلاتك البرمجية</p>
-                    </div>
-                    <div class="feature-card">
-                        <h3>📚 تعليم البرمجة</h3>
-                        <p>أعلمك البرمجة بلغتك المفضلة</p>
-                    </div>
-                    <div class="feature-card">
-                        <h3>🌍 الترجمة</h3>
-                        <p>أترجم بين أكثر من 100 لغة</p>
+            <!-- منطقة الإدخال -->
+            <div class="input-container">
+                <div class="input-wrapper">
+                    <textarea 
+                        id="message-input" 
+                        placeholder="اكتب رسالتك هنا..."
+                        rows="1"
+                        maxlength="1000"
+                    ></textarea>
+                    <div class="input-actions">
+                        <button id="attach-btn" class="btn-icon">
+                            <i class="fas fa-paperclip"></i>
+                        </button>
+                        <button id="voice-btn" class="btn-icon">
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                        <button id="send-btn" class="btn-primary">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
                     </div>
                 </div>
-            </section>
-        </main>
+                <div class="input-info">
+                    <span id="char-count">0/1000</span>
+                    <span class="input-hint">اضغط Enter للإرسال، Shift+Enter للسطر الجديد</span>
+                </div>
+            </div>
+        </div>
 
-        <footer class="footer">
-            <p>مصمم بعناية من قبل إنفينيتي &copy; 2024</p>
-        </footer>
+        <!-- الإعدادات -->
+        <div id="settings-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>الإعدادات</h3>
+                    <button id="close-settings" class="btn-icon">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="setting-group">
+                        <label>الوضع المفضل</label>
+                        <select id="theme-select">
+                            <option value="auto">تلقائي</option>
+                            <option value="light">فاتح</option>
+                            <option value="dark">داكن</option>
+                        </select>
+                    </div>
+                    <div class="setting-group">
+                        <label>حجم الخط</label>
+                        <input type="range" id="font-size-slider" min="12" max="20" value="16">
+                        <span id="font-size-value">16px</span>
+                    </div>
+                    <div class="setting-group">
+                        <label>سرعة الاستجابة</label>
+                        <select id="response-speed">
+                            <option value="fast">سريعة</option>
+                            <option value="normal">عادية</option>
+                            <option value="slow">بطيئة</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- مؤشر التحميل -->
+        <div id="loading-overlay" class="loading-overlay">
+            <div class="loading-spinner">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>جاري التفكير...</p>
+            </div>
+        </div>
     </div>
 
     <script src="script.js"></script>
