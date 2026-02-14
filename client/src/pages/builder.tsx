@@ -253,7 +253,7 @@ export default function BuilderPage() {
       if (autoDetect) {
         setSelectedTemplate(autoDetect);
       }
-      const cleanName = initialPrompt.trim().split(/\s+/).slice(0, 3).join("-").toLowerCase().replace(/[^a-z0-9-]/g, "") || "my-project";
+      const cleanName = initialPrompt.trim().split(/\s+/).slice(0, 3).join("-").toLowerCase().replace(/[^a-z0-9\u0600-\u06FF-]/g, "").replace(/-{2,}/g, "-").replace(/^-|-$/g, "") || "infinity-project";
       setProjectName(cleanName);
       startPlanGeneration(initialPrompt, autoDetect || "empty", cleanName);
     }
@@ -467,7 +467,7 @@ export default function BuilderPage() {
     if (!prompt.trim()) return;
     const autoDetect = detectTemplateFromPrompt(prompt);
     if (autoDetect) setSelectedTemplate(autoDetect);
-    const cleanName = prompt.trim().split(/\s+/).slice(0, 3).join("-").toLowerCase().replace(/[^a-z0-9-]/g, "") || "my-project";
+    const cleanName = prompt.trim().split(/\s+/).slice(0, 3).join("-").toLowerCase().replace(/[^a-z0-9\u0600-\u06FF-]/g, "").replace(/-{2,}/g, "-").replace(/^-|-$/g, "") || "infinity-project";
     setProjectName(cleanName);
     startPlanGeneration(prompt, autoDetect || selectedTemplate || "empty", cleanName);
   };

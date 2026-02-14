@@ -683,6 +683,9 @@ export default function AgentPage() {
                     body: accumulated.slice(0, 120) + (accumulated.length > 120 ? "..." : ""),
                     tag: "infinity-done",
                   });
+                  if (entityRef.current.isTtsEnabled && accumulated.trim()) {
+                    entityRef.current.speak(accumulated);
+                  }
                   break;
                 }
 
