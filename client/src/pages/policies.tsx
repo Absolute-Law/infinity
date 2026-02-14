@@ -161,7 +161,7 @@ function CreatePolicyDialog() {
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder='e.g. "File System Allowlist"'
+              placeholder={t("policies.form.namePlaceholder", 'مثال: "قائمة الملفات المسموحة"')}
               data-testid="input-policy-name"
             />
           </div>
@@ -183,7 +183,7 @@ function CreatePolicyDialog() {
             <Input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="What does this policy control?"
+              placeholder={t("policies.form.descriptionPlaceholder", "ماذا تتحكم هذه السياسة؟")}
               data-testid="input-policy-description"
             />
           </div>

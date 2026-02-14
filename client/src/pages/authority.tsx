@@ -32,10 +32,10 @@ interface VerifyResult {
 }
 
 const policyIndicators = [
-  { key: "manualOnly", label: "Manual-Only Mode", status: "enforced" },
-  { key: "immutableAuthority", label: "Immutable Authority", status: "locked" },
-  { key: "hashChain", label: "Hash-chain Integrity", status: "verified" },
-  { key: "twoPhase", label: "Two-phase Approval", status: "enforced" },
+  { key: "manualOnly", labelKey: "authority.policies.manualOnly", status: "enforced" },
+  { key: "immutableAuthority", labelKey: "authority.policies.immutableAuthority", status: "locked" },
+  { key: "hashChain", labelKey: "authority.policies.hashChain", status: "verified" },
+  { key: "twoPhase", labelKey: "authority.policies.twoPhase", status: "enforced" },
 ];
 
 export default function Authority() {
@@ -91,13 +91,13 @@ export default function Authority() {
           ) : authorityStatus ? (
             <div className="space-y-3">
               <div className="flex items-center gap-3 flex-wrap">
-                <span className="text-sm text-muted-foreground">Role:</span>
+                <span className="text-sm text-muted-foreground">{t("authority.role", "Role:")}</span>
                 <Badge variant="outline" className="font-mono text-xs" data-testid="badge-authority-role">
                   {authorityStatus.profile.role}
                 </Badge>
               </div>
               <div className="flex items-center gap-3 flex-wrap">
-                <span className="text-sm text-muted-foreground">Status:</span>
+                <span className="text-sm text-muted-foreground">{t("authority.statusLabel", "Status:")}</span>
                 <Badge
                   variant={isViolation ? "destructive" : "outline"}
                   className={`gap-1 ${isViolation ? "" : "border-emerald-500 dark:border-emerald-400 text-emerald-600 dark:text-emerald-400"}`}
@@ -168,7 +168,7 @@ export default function Authority() {
                 className="flex items-center justify-between gap-2 py-1.5 flex-wrap"
                 data-testid={`row-policy-${policy.key}`}
               >
-                <span className="text-sm">{policy.label}</span>
+                <span className="text-sm">{t(policy.labelKey)}</span>
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
                   <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">

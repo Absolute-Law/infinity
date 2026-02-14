@@ -26,32 +26,32 @@ import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 
 const MANAGED_INTEGRATIONS = [
-  { name: "PostgreSQL Database", type: "Database", icon: Database, status: "active" },
-  { name: "Object Storage", type: "Storage", icon: HardDrive, status: "active" },
-  { name: "Replit Auth", type: "Authentication", icon: Shield, status: "active" },
-  { name: "AI Models (21)", type: "AI/ML", icon: Zap, status: "active" },
+  { nameKey: "integrations.managed.postgres", typeKey: "integrations.managed.typeDb", icon: Database, status: "active" },
+  { nameKey: "integrations.managed.storage", typeKey: "integrations.managed.typeStorage", icon: HardDrive, status: "active" },
+  { nameKey: "integrations.managed.auth", typeKey: "integrations.managed.typeAuth", icon: Shield, status: "active" },
+  { nameKey: "integrations.managed.ai", typeKey: "integrations.managed.typeAI", icon: Zap, status: "active" },
 ];
 
 const TOOL_CONNECTORS = [
-  { name: "execute_shell", description: "Execute shell commands with timeout protection", icon: Terminal },
-  { name: "read_file", description: "Read file contents from the filesystem", icon: FileCode },
-  { name: "write_file", description: "Write content to files", icon: FileCode },
-  { name: "list_directory", description: "Browse directory contents", icon: FolderOpen },
-  { name: "search_files", description: "Search for patterns across files", icon: Search },
-  { name: "analyze_code", description: "Analyze code quality and patterns", icon: BarChart3 },
-  { name: "create_project", description: "Create projects from templates", icon: Package },
-  { name: "web_fetch", description: "Fetch content from URLs", icon: Globe },
-  { name: "run_sql", description: "Execute SQL queries with safety checks", icon: Database },
-  { name: "download_file", description: "Download files from URLs", icon: Download },
-  { name: "copy_path", description: "Copy files and directories", icon: Copy },
-  { name: "move_rename", description: "Move or rename files", icon: Move },
-  { name: "edit_file", description: "Edit file contents with find/replace", icon: Scissors },
-  { name: "run_python", description: "Execute Python code", icon: Play },
-  { name: "run_javascript", description: "Execute JavaScript/TypeScript code", icon: Play },
-  { name: "translate_text", description: "Translate text between 100+ languages", icon: Globe },
-  { name: "search_web", description: "Search the web via DuckDuckGo", icon: Search },
-  { name: "wikipedia", description: "Look up Wikipedia articles", icon: Globe },
-  { name: "weather", description: "Get weather data from Open-Meteo", icon: Globe },
+  { name: "execute_shell", descKey: "integrations.tools.executeShell", icon: Terminal },
+  { name: "read_file", descKey: "integrations.tools.readFile", icon: FileCode },
+  { name: "write_file", descKey: "integrations.tools.writeFile", icon: FileCode },
+  { name: "list_directory", descKey: "integrations.tools.listDirectory", icon: FolderOpen },
+  { name: "search_files", descKey: "integrations.tools.searchFiles", icon: Search },
+  { name: "analyze_code", descKey: "integrations.tools.analyzeCode", icon: BarChart3 },
+  { name: "create_project", descKey: "integrations.tools.createProject", icon: Package },
+  { name: "web_fetch", descKey: "integrations.tools.webFetch", icon: Globe },
+  { name: "run_sql", descKey: "integrations.tools.runSql", icon: Database },
+  { name: "download_file", descKey: "integrations.tools.downloadFile", icon: Download },
+  { name: "copy_path", descKey: "integrations.tools.copyPath", icon: Copy },
+  { name: "move_rename", descKey: "integrations.tools.moveRename", icon: Move },
+  { name: "edit_file", descKey: "integrations.tools.editFile", icon: Scissors },
+  { name: "run_python", descKey: "integrations.tools.runPython", icon: Play },
+  { name: "run_javascript", descKey: "integrations.tools.runJavascript", icon: Play },
+  { name: "translate_text", descKey: "integrations.tools.translateText", icon: Globe },
+  { name: "search_web", descKey: "integrations.tools.searchWeb", icon: Search },
+  { name: "wikipedia", descKey: "integrations.tools.wikipedia", icon: Globe },
+  { name: "weather", descKey: "integrations.tools.weather", icon: Globe },
 ];
 
 export default function IntegrationsPage() {
@@ -60,7 +60,7 @@ export default function IntegrationsPage() {
 
   const filteredConnectors = TOOL_CONNECTORS.filter(
     c => c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         c.description.toLowerCase().includes(searchQuery.toLowerCase())
+         t(c.descKey).toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -103,17 +103,17 @@ export default function IntegrationsPage() {
                 <span>{t("integrations.type", "Type")}</span>
                 <span className="text-right">{t("integrations.status", "Status")}</span>
               </div>
-              {MANAGED_INTEGRATIONS.map((item) => (
+              {MANAGED_INTEGRATIONS.map((item, idx) => (
                 <div
-                  key={item.name}
+                  key={idx}
                   className="grid grid-cols-3 gap-4 px-4 py-3 border-t border-border items-center hover-elevate"
-                  data-testid={`row-managed-${item.name}`}
+                  data-testid={`row-managed-${idx}`}
                 >
                   <div className="flex items-center gap-2">
                     <item.icon className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">{item.name}</span>
+                    <span className="text-sm font-medium">{t(item.nameKey)}</span>
                   </div>
-                  <span className="text-sm text-muted-foreground">{item.type}</span>
+                  <span className="text-sm text-muted-foreground">{t(item.typeKey)}</span>
                   <div className="text-right">
                     <Badge variant="secondary" className="text-[10px]">
                       {t("integrations.active", "Active")}
@@ -147,7 +147,7 @@ export default function IntegrationsPage() {
                     <item.icon className="w-4 h-4 text-muted-foreground" />
                     <span className="text-sm font-medium font-mono">{item.name}</span>
                   </div>
-                  <span className="text-sm text-muted-foreground truncate">{item.description}</span>
+                  <span className="text-sm text-muted-foreground truncate">{t(item.descKey)}</span>
                   <div className="text-right">
                     <Badge variant="outline" className="text-[10px] text-emerald-500 border-emerald-500/30">
                       {t("integrations.connected", "Connected")}

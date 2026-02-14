@@ -229,6 +229,7 @@
       "changeRequest": "Change Request",
       "exportEvidence": "Export Evidence"
     },
+    "stopConfirm": "This will immediately halt the task and mark in-progress steps as failed.",
     "approval": {
       "phaseA": "Phase A: Plan Approval",
       "phaseB": "Phase B: Execution Approval",
@@ -368,6 +369,8 @@
   "authority": {
     "title": "Authority Console",
     "subtitle": "Supreme owner governance, tamper protection, and integrity controls",
+    "role": "Role:",
+    "statusLabel": "Status:",
     "status": "Authority Status",
     "supreme": "Supreme Owner",
     "active": "Active",
@@ -381,7 +384,18 @@
     "runCheck": "Run Integrity Check",
     "lastCheck": "Last check: {{time}}",
     "checkPassed": "All integrity checks passed",
-    "checkFailed": "Integrity violation detected"
+    "checkFailed": "Integrity violation detected",
+    "checks": {
+      "authorityLocked": "Authority Locked",
+      "noTamperAttempts": "No Tamper Attempts",
+      "auditChainIntact": "Audit Chain Intact"
+    },
+    "policies": {
+      "manualOnly": "Manual-Only Mode",
+      "immutableAuthority": "Immutable Authority",
+      "hashChain": "Hash-chain Integrity",
+      "twoPhase": "Two-phase Approval"
+    }
   },
   "upgrades": {
     "title": "Upgrade Console",
@@ -444,7 +458,19 @@
     "unpin": "Unpin",
     "archive": "Archive",
     "source": "Source",
-    "confidence": "Confidence"
+    "confidence": "Confidence",
+    "noMatch": "No memories match your search.",
+    "addFirst": "Add your first memory to get started.",
+    "addMemory": "Add Memory",
+    "contentPlaceholder": "Memory content...",
+    "tagsPlaceholder": "Tags (comma separated)",
+    "ingestSuccess": "Memory ingested successfully.",
+    "types": {
+      "episodic": "Episodic",
+      "semantic": "Semantic",
+      "procedural": "Procedural",
+      "decision": "Decision"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -546,7 +572,38 @@
     "connectorsDesc": "These are the 28 tools available to Infinity Agent. All tools are active and ready to use.",
     "description": "Description",
     "connectionStatus": "Connection Status",
-    "connected": "Connected"
+    "connected": "Connected",
+    "managed": {
+      "postgres": "PostgreSQL Database",
+      "storage": "Object Storage",
+      "auth": "Replit Auth",
+      "ai": "AI Models (21)",
+      "typeDb": "Database",
+      "typeStorage": "Storage",
+      "typeAuth": "Authentication",
+      "typeAI": "AI/ML"
+    },
+    "tools": {
+      "executeShell": "Execute shell commands with timeout protection",
+      "readFile": "Read file contents from the filesystem",
+      "writeFile": "Write content to files",
+      "listDirectory": "Browse directory contents",
+      "searchFiles": "Search for patterns across files",
+      "analyzeCode": "Analyze code quality and patterns",
+      "createProject": "Create projects from templates",
+      "webFetch": "Fetch content from URLs",
+      "runSql": "Execute SQL queries with safety checks",
+      "downloadFile": "Download files from URLs",
+      "copyPath": "Copy files and directories",
+      "moveRename": "Move or rename files",
+      "editFile": "Edit file contents with find/replace",
+      "runPython": "Execute Python code",
+      "runJavascript": "Execute JavaScript/TypeScript code",
+      "translateText": "Translate text between 100+ languages",
+      "searchWeb": "Search the web via DuckDuckGo",
+      "wikipedia": "Look up Wikipedia articles",
+      "weather": "Get weather data from Open-Meteo"
+    }
   },
   "usage": {
     "title": "Usage",
@@ -622,7 +679,36 @@
     "cap4Label": "21 Free AI Models from 12 Providers",
     "ctaTitle": "Start Building Now",
     "ctaDesc": "Sign in to access the full power of Infinity — real AI, real tools, real results.",
-    "allRights": "All rights reserved"
+    "allRights": "All rights reserved",
+    "readyToDeploy": "Ready to deploy",
+    "ownedBy": "Owned by Absolute",
+    "allInOneTitle": "All-in-One Platform",
+    "allInOneDesc": "One engine to handle everything your project needs.",
+    "templatesTitle": "Start From Templates",
+    "templatesDesc": "Pre-built templates to accelerate your next project.",
+    "capCode": "Code",
+    "capAutomation": "Automation",
+    "capUI": "UI",
+    "capBackend": "Backend",
+    "capDatabase": "Database",
+    "capDeploy": "Deploy",
+    "capAI": "AI",
+    "capMore": "& More",
+    "catAll": "All",
+    "catAIApps": "AI Apps",
+    "catWebApps": "Web Apps",
+    "catAPIs": "APIs",
+    "catBots": "Bots",
+    "catTools": "Tools",
+    "tplAIResearch": "AI Research Assistant",
+    "tplSaaSDashboard": "SaaS Dashboard",
+    "tplRESTAPI": "REST API Server",
+    "tplDiscordBot": "Discord Bot",
+    "tplCodeGenerator": "Code Generator",
+    "tplChatApp": "Chat Application",
+    "codeFloat1": "$ infinity build",
+    "codeFloat2": "> deploying...",
+    "codeFloat3": "✓ success"
   },
   "admin": {
     "title": "User Management",

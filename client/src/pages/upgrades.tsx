@@ -44,32 +44,32 @@ interface UpgradeRequest {
   updatedAt: string;
 }
 
-const statusConfig: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; className?: string }> = {
+const statusConfig: Record<string, { labelKey: string; variant: "default" | "secondary" | "destructive" | "outline"; className?: string }> = {
   DRAFT: {
-    label: "Draft",
+    labelKey: "upgrades.status.draft",
     variant: "secondary",
   },
   PLANNED: {
-    label: "Planned",
+    labelKey: "upgrades.status.planned",
     variant: "outline",
     className: "border-blue-500 dark:border-blue-400 text-blue-600 dark:text-blue-400",
   },
   APPROVED: {
-    label: "Approved",
+    labelKey: "upgrades.status.approved",
     variant: "outline",
     className: "border-emerald-500 dark:border-emerald-400 text-emerald-600 dark:text-emerald-400",
   },
   APPLIED: {
-    label: "Applied",
+    labelKey: "upgrades.status.applied",
     variant: "outline",
     className: "bg-emerald-500/10 border-emerald-500 dark:border-emerald-400 text-emerald-600 dark:text-emerald-400",
   },
   REJECTED: {
-    label: "Rejected",
+    labelKey: "upgrades.status.rejected",
     variant: "destructive",
   },
   ROLLED_BACK: {
-    label: "Rolled Back",
+    labelKey: "upgrades.status.rolledBack",
     variant: "outline",
     className: "border-orange-500 dark:border-orange-400 text-orange-600 dark:text-orange-400",
   },
@@ -82,6 +82,7 @@ const riskColors: Record<string, string> = {
 };
 
 function UpgradeStatusBadge({ status }: { status: string }) {
+  const { t } = useTranslation();
   const config = statusConfig[status] || statusConfig.DRAFT;
   return (
     <Badge
@@ -89,7 +90,7 @@ function UpgradeStatusBadge({ status }: { status: string }) {
       className={config.className || ""}
       data-testid={`badge-upgrade-status-${status}`}
     >
-      {config.label}
+      {t(config.labelKey)}
     </Badge>
   );
 }
@@ -249,7 +250,7 @@ function RequestForm({ onClose }: { onClose: () => void }) {
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Enter upgrade title..."
+            placeholder={t("upgrades.form.titlePlaceholder", "أدخل عنوان الترقية...")}
             data-testid="input-upgrade-title"
           />
         </div>
@@ -258,7 +259,7 @@ function RequestForm({ onClose }: { onClose: () => void }) {
           <Textarea
             value={spec}
             onChange={(e) => setSpec(e.target.value)}
-            placeholder="Describe the upgrade specification..."
+            placeholder={t("upgrades.form.specPlaceholder", "صف مواصفات الترقية...")}
             className="resize-none"
             rows={3}
             data-testid="input-upgrade-spec"
@@ -269,22 +270,22 @@ function RequestForm({ onClose }: { onClose: () => void }) {
           <Textarea
             value={impact}
             onChange={(e) => setImpact(e.target.value)}
-            placeholder="Describe the impact assessment..."
+            placeholder={t("upgrades.form.impactPlaceholder", "صف تقييم التأثير...")}
             className="resize-none"
             rows={3}
             data-testid="input-upgrade-impact"
           />
         </div>
         <div>
-          <label className="text-sm text-muted-foreground mb-1 block">Risk Level</label>
+          <label className="text-sm text-muted-foreground mb-1 block">{t("task.riskLevel", "مستوى المخاطر")}</label>
           <Select value={riskLevel} onValueChange={setRiskLevel}>
             <SelectTrigger data-testid="select-risk-level">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="LOW">LOW</SelectItem>
-              <SelectItem value="MEDIUM">MEDIUM</SelectItem>
-              <SelectItem value="HIGH">HIGH</SelectItem>
+              <SelectItem value="LOW">{t("risk.low", "منخفض")}</SelectItem>
+              <SelectItem value="MEDIUM">{t("risk.medium", "متوسط")}</SelectItem>
+              <SelectItem value="HIGH">{t("risk.high", "عالي")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -296,7 +297,7 @@ function RequestForm({ onClose }: { onClose: () => void }) {
             data-testid="button-submit-upgrade"
           >
             <ArrowUpCircle className="w-4 h-4" />
-            {createMutation.isPending ? "Submitting..." : t("upgrades.form.submit")}
+            {createMutation.isPending ? t("common.loading", "جارٍ التحميل...") : t("upgrades.form.submit")}
           </Button>
           <Button variant="outline" onClick={onClose} data-testid="button-cancel-upgrade">
             {t("upgrades.form.cancel")}

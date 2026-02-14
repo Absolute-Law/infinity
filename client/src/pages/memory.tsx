@@ -55,7 +55,7 @@ function MemoryCard({
           <div className="flex-1 min-w-0 space-y-2">
             <div className="flex items-center gap-2 flex-wrap">
               <Badge variant="outline" className={`text-[10px] ${config.className}`}>
-                {config.label}
+                {t(`memory.types.${entry.type}`)}
               </Badge>
               {entry.pinned && (
                 <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />
@@ -149,7 +149,7 @@ export default function Memory() {
       setNewType("episodic");
       setNewTags("");
       setShowAddForm(false);
-      toast({ title: t("common.success"), description: "Memory ingested successfully." });
+      toast({ title: t("common.success"), description: t("memory.ingestSuccess") });
     },
     onError: (err: Error) => {
       toast({ title: t("common.error"), description: err.message, variant: "destructive" });
@@ -286,7 +286,7 @@ export default function Memory() {
         >
           <CardTitle className="text-sm flex items-center gap-2">
             <Plus className="w-4 h-4" />
-            Add Memory
+            {t("memory.addMemory")}
           </CardTitle>
         </CardHeader>
         {showAddForm && (
@@ -294,7 +294,7 @@ export default function Memory() {
             <Textarea
               value={newContent}
               onChange={(e) => setNewContent(e.target.value)}
-              placeholder="Memory content..."
+              placeholder={t("memory.contentPlaceholder")}
               className="resize-none"
               rows={3}
               data-testid="input-memory-content"
@@ -305,16 +305,16 @@ export default function Memory() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="episodic">Episodic</SelectItem>
-                  <SelectItem value="semantic">Semantic</SelectItem>
-                  <SelectItem value="procedural">Procedural</SelectItem>
-                  <SelectItem value="decision">Decision</SelectItem>
+                  <SelectItem value="episodic">{t("memory.types.episodic", "Episodic")}</SelectItem>
+                  <SelectItem value="semantic">{t("memory.types.semantic", "Semantic")}</SelectItem>
+                  <SelectItem value="procedural">{t("memory.types.procedural", "Procedural")}</SelectItem>
+                  <SelectItem value="decision">{t("memory.types.decision", "Decision")}</SelectItem>
                 </SelectContent>
               </Select>
               <Input
                 value={newTags}
                 onChange={(e) => setNewTags(e.target.value)}
-                placeholder="Tags (comma separated)"
+                placeholder={t("memory.tagsPlaceholder")}
                 className="flex-1 min-w-[150px]"
                 data-testid="input-memory-tags"
               />

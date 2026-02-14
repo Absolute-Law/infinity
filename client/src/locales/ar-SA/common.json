@@ -229,6 +229,7 @@
       "changeRequest": "طلب تعديل",
       "exportEvidence": "تصدير الأدلة"
     },
+    "stopConfirm": "سيتم إيقاف المهمة فوراً وتعليم الخطوات قيد التنفيذ كفاشلة.",
     "approval": {
       "phaseA": "المرحلة أ: الموافقة على الخطة",
       "phaseB": "المرحلة ب: الموافقة على التنفيذ",
@@ -368,6 +369,8 @@
   "authority": {
     "title": "وحدة الصلاحيات",
     "subtitle": "حوكمة المالك الأعلى وحماية العبث وضوابط النزاهة",
+    "role": "الدور:",
+    "statusLabel": "الحالة:",
     "status": "حالة الصلاحية",
     "supreme": "المالك الأعلى",
     "active": "نشط",
@@ -381,7 +384,18 @@
     "runCheck": "تشغيل فحص النزاهة",
     "lastCheck": "آخر فحص: {{time}}",
     "checkPassed": "جميع فحوصات النزاهة ناجحة",
-    "checkFailed": "تم اكتشاف انتهاك للنزاهة"
+    "checkFailed": "تم اكتشاف انتهاك للنزاهة",
+    "checks": {
+      "authorityLocked": "القفل الأمني",
+      "noTamperAttempts": "لا محاولات عبث",
+      "auditChainIntact": "سلسلة التدقيق سليمة"
+    },
+    "policies": {
+      "manualOnly": "الوضع اليدوي فقط",
+      "immutableAuthority": "صلاحية غير قابلة للتغيير",
+      "hashChain": "سلامة سلسلة التجزئة",
+      "twoPhase": "موافقة ثنائية المرحلة"
+    }
   },
   "upgrades": {
     "title": "وحدة الترقيات",
@@ -444,7 +458,19 @@
     "unpin": "إلغاء التثبيت",
     "archive": "أرشفة",
     "source": "المصدر",
-    "confidence": "الثقة"
+    "confidence": "الثقة",
+    "noMatch": "لا توجد ذكريات تطابق بحثك.",
+    "addFirst": "أضف أول ذكرى للبدء.",
+    "addMemory": "إضافة ذكرى",
+    "contentPlaceholder": "محتوى الذكرى...",
+    "tagsPlaceholder": "الوسوم (مفصولة بفاصلة)",
+    "ingestSuccess": "تم حفظ الذكرى بنجاح.",
+    "types": {
+      "episodic": "عرضية",
+      "semantic": "دلالية",
+      "procedural": "إجرائية",
+      "decision": "قرار"
+    }
   },
   "settings": {
     "title": "الإعدادات",
@@ -546,7 +572,38 @@
     "connectorsDesc": "هذه هي الأدوات الـ٢٨ المتاحة لوكيل إنفينيتي. جميع الأدوات نشطة وجاهزة.",
     "description": "الوصف",
     "connectionStatus": "حالة الاتصال",
-    "connected": "متصل"
+    "connected": "متصل",
+    "managed": {
+      "postgres": "قاعدة بيانات PostgreSQL",
+      "storage": "التخزين",
+      "auth": "مصادقة Replit",
+      "ai": "نماذج الذكاء الاصطناعي (21)",
+      "typeDb": "قاعدة بيانات",
+      "typeStorage": "تخزين",
+      "typeAuth": "مصادقة",
+      "typeAI": "ذكاء اصطناعي"
+    },
+    "tools": {
+      "executeShell": "تنفيذ أوامر الصدفة مع حماية المهلة",
+      "readFile": "قراءة محتويات الملفات من النظام",
+      "writeFile": "كتابة محتوى إلى الملفات",
+      "listDirectory": "استعراض محتويات المجلدات",
+      "searchFiles": "البحث عن أنماط عبر الملفات",
+      "analyzeCode": "تحليل جودة الكود والأنماط",
+      "createProject": "إنشاء مشاريع من القوالب",
+      "webFetch": "جلب محتوى من الروابط",
+      "runSql": "تنفيذ استعلامات SQL بفحوصات أمان",
+      "downloadFile": "تنزيل ملفات من الروابط",
+      "copyPath": "نسخ الملفات والمجلدات",
+      "moveRename": "نقل أو إعادة تسمية الملفات",
+      "editFile": "تعديل محتوى الملفات بالبحث والاستبدال",
+      "runPython": "تنفيذ كود Python",
+      "runJavascript": "تنفيذ كود JavaScript/TypeScript",
+      "translateText": "ترجمة النصوص بين أكثر من 100 لغة",
+      "searchWeb": "البحث في الويب عبر DuckDuckGo",
+      "wikipedia": "البحث في مقالات ويكيبيديا",
+      "weather": "الحصول على بيانات الطقس من Open-Meteo"
+    }
   },
   "usage": {
     "title": "الاستخدام",
@@ -622,7 +679,36 @@
     "cap4Label": "21 نموذج ذكاء اصطناعي مجاني من 12 مزوّد",
     "ctaTitle": "ابدأ البناء الآن",
     "ctaDesc": "سجّل الدخول للوصول إلى القوة الكاملة لـ إنفينيتي — ذكاء حقيقي، أدوات حقيقية، نتائج حقيقية.",
-    "allRights": "جميع الحقوق محفوظة"
+    "allRights": "جميع الحقوق محفوظة",
+    "readyToDeploy": "جاهز للنشر",
+    "ownedBy": "مملوك لـ Absolute",
+    "allInOneTitle": "منصة متكاملة",
+    "allInOneDesc": "محرك واحد للتعامل مع كل ما يحتاجه مشروعك.",
+    "templatesTitle": "ابدأ من القوالب",
+    "templatesDesc": "قوالب جاهزة لتسريع مشروعك القادم.",
+    "capCode": "الأكواد",
+    "capAutomation": "الأتمتة",
+    "capUI": "الواجهات",
+    "capBackend": "الخلفية",
+    "capDatabase": "قواعد البيانات",
+    "capDeploy": "النشر",
+    "capAI": "الذكاء الاصطناعي",
+    "capMore": "والمزيد",
+    "catAll": "الكل",
+    "catAIApps": "تطبيقات ذكية",
+    "catWebApps": "تطبيقات ويب",
+    "catAPIs": "واجهات API",
+    "catBots": "بوتات",
+    "catTools": "أدوات",
+    "tplAIResearch": "مساعد بحث ذكي",
+    "tplSaaSDashboard": "لوحة تحكم SaaS",
+    "tplRESTAPI": "خادم REST API",
+    "tplDiscordBot": "بوت ديسكورد",
+    "tplCodeGenerator": "مولّد أكواد",
+    "tplChatApp": "تطبيق محادثة",
+    "codeFloat1": "$ infinity build",
+    "codeFloat2": "> جارٍ النشر...",
+    "codeFloat3": "✓ نجاح"
   },
   "admin": {
     "title": "إدارة المستخدمين",

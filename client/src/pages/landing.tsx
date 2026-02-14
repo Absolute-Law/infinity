@@ -22,29 +22,39 @@ const FEATURES = [
   { icon: Bot, key: "feature6" },
 ];
 
-const CAPABILITIES = ["Code", "Automation", "UI", "Backend", "Database", "Deploy", "AI", "& More"];
+const CAPABILITY_KEYS = [
+  "landing.capCode", "landing.capAutomation", "landing.capUI", "landing.capBackend",
+  "landing.capDatabase", "landing.capDeploy", "landing.capAI", "landing.capMore",
+];
 
-const TEMPLATE_CATEGORIES = ["All", "AI Apps", "Web Apps", "APIs", "Bots", "Tools"];
+const TEMPLATE_CATEGORIES = [
+  { id: "all", labelKey: "landing.catAll" },
+  { id: "ai-apps", labelKey: "landing.catAIApps" },
+  { id: "web-apps", labelKey: "landing.catWebApps" },
+  { id: "apis", labelKey: "landing.catAPIs" },
+  { id: "bots", labelKey: "landing.catBots" },
+  { id: "tools", labelKey: "landing.catTools" },
+];
 
 const TEMPLATES = [
-  { name: "AI Research Assistant", category: "AI Apps", gradient: "linear-gradient(135deg, hsl(199 89% 30%), hsl(260 70% 25%))" },
-  { name: "SaaS Dashboard", category: "Web Apps", gradient: "linear-gradient(135deg, hsl(190 75% 30%), hsl(199 89% 25%))" },
-  { name: "REST API Server", category: "APIs", gradient: "linear-gradient(135deg, hsl(160 70% 25%), hsl(190 75% 30%))" },
-  { name: "Discord Bot", category: "Bots", gradient: "linear-gradient(135deg, hsl(260 70% 30%), hsl(290 60% 25%))" },
-  { name: "Code Generator", category: "Tools", gradient: "linear-gradient(135deg, hsl(199 89% 25%), hsl(190 75% 35%))" },
-  { name: "Chat Application", category: "AI Apps", gradient: "linear-gradient(135deg, hsl(220 80% 30%), hsl(199 89% 25%))" },
+  { nameKey: "landing.tplAIResearch", categoryId: "ai-apps", categoryKey: "landing.catAIApps", gradient: "linear-gradient(135deg, hsl(199 89% 30%), hsl(260 70% 25%))" },
+  { nameKey: "landing.tplSaaSDashboard", categoryId: "web-apps", categoryKey: "landing.catWebApps", gradient: "linear-gradient(135deg, hsl(190 75% 30%), hsl(199 89% 25%))" },
+  { nameKey: "landing.tplRESTAPI", categoryId: "apis", categoryKey: "landing.catAPIs", gradient: "linear-gradient(135deg, hsl(160 70% 25%), hsl(190 75% 30%))" },
+  { nameKey: "landing.tplDiscordBot", categoryId: "bots", categoryKey: "landing.catBots", gradient: "linear-gradient(135deg, hsl(260 70% 30%), hsl(290 60% 25%))" },
+  { nameKey: "landing.tplCodeGenerator", categoryId: "tools", categoryKey: "landing.catTools", gradient: "linear-gradient(135deg, hsl(199 89% 25%), hsl(190 75% 35%))" },
+  { nameKey: "landing.tplChatApp", categoryId: "ai-apps", categoryKey: "landing.catAIApps", gradient: "linear-gradient(135deg, hsl(220 80% 30%), hsl(199 89% 25%))" },
 ];
 
 const CODE_FLOATS = [
-  { text: "$ infinity build", top: "18%", left: "8%", delay: "0s", testId: "code-float-1" },
-  { text: "> deploying...", top: "72%", right: "6%", delay: "2s", testId: "code-float-2" },
-  { text: "✓ success", top: "35%", right: "12%", delay: "4s", testId: "code-float-3" },
+  { textKey: "landing.codeFloat1", top: "18%", left: "8%", delay: "0s", testId: "code-float-1" },
+  { textKey: "landing.codeFloat2", top: "72%", right: "6%", delay: "2s", testId: "code-float-2" },
+  { textKey: "landing.codeFloat3", top: "35%", right: "12%", delay: "4s", testId: "code-float-3" },
 ];
 
 export default function LandingPage() {
   const { t, i18n } = useTranslation();
   const [scrolled, setScrolled] = useState(false);
-  const [activeCategory, setActiveCategory] = useState("All");
+  const [activeCategory, setActiveCategory] = useState("all");
 
   const toggleLang = () => {
     const next = i18n.language === "ar-SA" ? "en-US" : "ar-SA";
@@ -68,9 +78,9 @@ export default function LandingPage() {
     { value: "$0", label: t("landing.statCost", "API Cost") },
   ];
 
-  const filteredTemplates = activeCategory === "All"
+  const filteredTemplates = activeCategory === "all"
     ? TEMPLATES
-    : TEMPLATES.filter((tmpl) => tmpl.category === activeCategory);
+    : TEMPLATES.filter((tmpl) => tmpl.categoryId === activeCategory);
 
   return (
     <div
@@ -253,7 +263,7 @@ export default function LandingPage() {
               zIndex: 2,
             }}
           >
-            {cf.text}
+            {t(cf.textKey)}
           </div>
         ))}
 
@@ -385,7 +395,7 @@ export default function LandingPage() {
             {t("landing.allInOneDesc", "One engine to handle everything your project needs.")}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-8">
-            {CAPABILITIES.map((cap, i) => (
+            {CAPABILITY_KEYS.map((key, i) => (
               <span
                 key={i}
                 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black cursor-default"
@@ -394,7 +404,7 @@ export default function LandingPage() {
                 }}
                 data-testid={`capability-${i}`}
               >
-                {cap}
+                {t(key)}
               </span>
             ))}
           </div>
@@ -415,21 +425,21 @@ export default function LandingPage() {
           <div className="flex flex-wrap items-center justify-center gap-3 mb-14">
             {TEMPLATE_CATEGORIES.map((cat) => (
               <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
+                key={cat.id}
+                onClick={() => setActiveCategory(cat.id)}
                 className="px-5 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer"
                 style={{
-                  background: activeCategory === cat
+                  background: activeCategory === cat.id
                     ? "linear-gradient(135deg, rgba(56, 189, 248, 0.9), rgba(45, 212, 191, 0.8))"
                     : "rgba(255, 255, 255, 0.04)",
-                  color: activeCategory === cat ? "#fff" : "rgba(255, 255, 255, 0.5)",
-                  border: activeCategory === cat
+                  color: activeCategory === cat.id ? "#fff" : "rgba(255, 255, 255, 0.5)",
+                  border: activeCategory === cat.id
                     ? "1px solid rgba(56, 189, 248, 0.3)"
                     : "1px solid rgba(255, 255, 255, 0.08)",
                 }}
-                data-testid={`filter-${cat.toLowerCase().replace(/\s/g, "-")}`}
+                data-testid={`filter-${cat.id}`}
               >
-                {cat}
+                {t(cat.labelKey)}
               </button>
             ))}
           </div>
@@ -453,12 +463,12 @@ export default function LandingPage() {
                     className="text-xs font-medium text-white/60 uppercase tracking-[0.2em] px-3 py-1 rounded-full"
                     style={{ background: "rgba(0,0,0,0.3)", backdropFilter: "blur(8px)" }}
                   >
-                    {tmpl.category}
+                    {t(tmpl.categoryKey)}
                   </span>
                 </div>
                 <div className="p-6">
-                  <h3 className="text-base font-bold text-white/90 mb-1">{tmpl.name}</h3>
-                  <p className="text-sm text-white/35">Ready to deploy</p>
+                  <h3 className="text-base font-bold text-white/90 mb-1">{t(tmpl.nameKey)}</h3>
+                  <p className="text-sm text-white/35">{t("landing.readyToDeploy", "Ready to deploy")}</p>
                 </div>
               </div>
             ))}
@@ -511,7 +521,7 @@ export default function LandingPage() {
       >
         <div className="max-w-7xl mx-auto flex flex-wrap items-end justify-between gap-4 text-xs text-white/25">
           <div className="flex flex-col gap-1">
-            <span style={{ color: "rgba(56, 189, 248, 0.5)" }} className="font-semibold text-sm">Owned by Absolute</span>
+            <span style={{ color: "rgba(56, 189, 248, 0.5)" }} className="font-semibold text-sm">{t("landing.ownedBy", "Owned by Absolute")}</span>
             <span>
               <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-white/40 transition-colors" data-testid="link-website">absoluteksa.com</a>
               {" | "}

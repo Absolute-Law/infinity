@@ -608,7 +608,7 @@ export default function TaskDetail() {
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{t("task.actions.stop", "Stop")}</AlertDialogTitle>
-                  <AlertDialogDescription>This will immediately halt the task and mark in-progress steps as failed.</AlertDialogDescription>
+                  <AlertDialogDescription>{t("task.stopConfirm", "This will immediately halt the task and mark in-progress steps as failed.")}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>{t("common.cancel", "Cancel")}</AlertDialogCancel>

@@ -61,6 +61,31 @@ class AuthStorage implements IAuthStorage {
       return user;
     }
 
+    if (userData.email) {
+      const [existingByEmail] = await db.select().from(users).where(eq(users.email, userData.email));
+      if (existingByEmail) {
+        const updateData: Record<string, any> = {
+          id: userData.id,
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          profileImageUrl: userData.profileImageUrl,
+          loginCount: sql`COALESCE(${users.loginCount}, 0) + 1`,
+          lastLoginAt: new Date(),
+          updatedAt: new Date(),
+        };
+        if (isMasterAdmin) {
+          updateData.status = "approved";
+          updateData.isAdmin = true;
+        }
+        const [user] = await db
+          .update(users)
+          .set(updateData)
+          .where(eq(users.email, userData.email))
+          .returning();
+        return user;
+      }
+    }
+
     if (isMasterAdmin) {
       const [user] = await db
         .insert(users)

@@ -30,20 +30,20 @@ const LANGUAGES = [
 ];
 
 const TEMPLATES = [
-  { id: "empty", name: "Empty Project", desc: "Start from scratch" },
-  { id: "html", name: "HTML/CSS/JS", desc: "Static web page" },
-  { id: "node", name: "Node.js", desc: "Server-side JavaScript" },
-  { id: "react", name: "React", desc: "React frontend app" },
-  { id: "python", name: "Python", desc: "Python application" },
-  { id: "game-html", name: "HTML Game", desc: "Browser game" },
-  { id: "api", name: "REST API", desc: "Express REST API" },
-  { id: "fullstack", name: "Full Stack", desc: "Frontend + Backend" },
-  { id: "dashboard", name: "Dashboard", desc: "Data dashboard" },
-  { id: "ecommerce", name: "E-Commerce", desc: "Online store" },
-  { id: "mobile-pwa", name: "Mobile PWA", desc: "Progressive web app" },
-  { id: "ai-ml", name: "AI/ML", desc: "Machine learning project" },
-  { id: "mobile-native", name: "Mobile Native", desc: "Native mobile app" },
-  { id: "system-tool", name: "System Tool", desc: "CLI/system utility" },
+  { id: "empty", nameKey: "builder.tplEmpty", descKey: "builder.tplEmptyDesc" },
+  { id: "html", nameKey: "builder.tplHTML", descKey: "builder.tplHTMLDesc" },
+  { id: "node", nameKey: "builder.tplNode", descKey: "builder.tplNodeDesc" },
+  { id: "react", nameKey: "builder.tplReact", descKey: "builder.tplReactDesc" },
+  { id: "python", nameKey: "builder.tplPython", descKey: "builder.tplPythonDesc" },
+  { id: "game-html", nameKey: "builder.tplGame", descKey: "builder.tplGameDesc" },
+  { id: "api", nameKey: "builder.tplAPI", descKey: "builder.tplAPIDesc" },
+  { id: "fullstack", nameKey: "builder.tplFullstack", descKey: "builder.tplFullstackDesc" },
+  { id: "dashboard", nameKey: "builder.tplDashboard", descKey: "builder.tplDashboardDesc" },
+  { id: "ecommerce", nameKey: "builder.tplEcommerce", descKey: "builder.tplEcommerceDesc" },
+  { id: "mobile-pwa", nameKey: "builder.tplMobilePWA", descKey: "builder.tplMobilePWADesc" },
+  { id: "ai-ml", nameKey: "builder.tplAIML", descKey: "builder.tplAIMLDesc" },
+  { id: "mobile-native", nameKey: "builder.tplMobileNative", descKey: "builder.tplMobileNativeDesc" },
+  { id: "system-tool", nameKey: "builder.tplSystemTool", descKey: "builder.tplSystemToolDesc" },
 ];
 
 export default function FrameworksPage() {
@@ -56,8 +56,8 @@ export default function FrameworksPage() {
   );
 
   const filteredTemplates = TEMPLATES.filter(tmpl =>
-    tmpl.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    tmpl.desc.toLowerCase().includes(searchQuery.toLowerCase())
+    t(tmpl.nameKey).toLowerCase().includes(searchQuery.toLowerCase()) ||
+    t(tmpl.descKey).toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -136,8 +136,8 @@ export default function FrameworksPage() {
                   <div className="w-8 h-8 rounded-md bg-primary/10 flex items-center justify-center mb-2">
                     <Code2 className="w-4 h-4 text-primary" />
                   </div>
-                  <p className="text-sm font-medium">{tmpl.name}</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">{tmpl.desc}</p>
+                  <p className="text-sm font-medium">{t(tmpl.nameKey)}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{t(tmpl.descKey)}</p>
                 </div>
               ))}
             </div>
