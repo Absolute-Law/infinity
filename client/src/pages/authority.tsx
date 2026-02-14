@@ -225,9 +225,9 @@ export default function Authority() {
                       <XCircle className="w-4 h-4 text-destructive flex-shrink-0" />
                     )}
                     <span className={passed ? "text-foreground" : "text-destructive"}>
-                      {key === "authorityLocked" && "Authority Locked"}
-                      {key === "noTamperAttempts" && "No Tamper Attempts"}
-                      {key === "auditChainIntact" && "Audit Chain Intact"}
+                      {key === "authorityLocked" && t("authority.checks.authorityLocked", "القفل الأمني")}
+                      {key === "noTamperAttempts" && t("authority.checks.noTamperAttempts", "لا محاولات عبث")}
+                      {key === "auditChainIntact" && t("authority.checks.auditChainIntact", "سلسلة التدقيق سليمة")}
                     </span>
                   </div>
                 ))}

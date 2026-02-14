@@ -81,8 +81,9 @@ function EmptyState({ message }: { message: string }) {
 }
 
 function ToolUsageChart({ data }: { data: { tool: string; count: number }[] }) {
+  const { t } = useTranslation();
   if (!data || data.length === 0) {
-    return <EmptyState message="No tool usage data available" />;
+    return <EmptyState message={t("aiDashboard.noToolData", "لا توجد بيانات استخدام الأدوات")} />;
   }
 
   const chartData = data.map((item) => ({
@@ -117,8 +118,9 @@ function ToolUsageChart({ data }: { data: { tool: string; count: number }[] }) {
 }
 
 function DailyActivityChart({ data }: { data: { date: string; count: number }[] }) {
+  const { t } = useTranslation();
   if (!data || data.length === 0) {
-    return <EmptyState message="No activity data available" />;
+    return <EmptyState message={t("aiDashboard.noActivityData", "لا توجد بيانات نشاط")} />;
   }
 
   const chartData = data.map((item) => ({
@@ -157,8 +159,9 @@ function DailyActivityChart({ data }: { data: { date: string; count: number }[] 
 }
 
 function ModelUsageChart({ data }: { data: { model: string; count: number }[] }) {
+  const { t } = useTranslation();
   if (!data || data.length === 0) {
-    return <EmptyState message="No model usage data available" />;
+    return <EmptyState message={t("aiDashboard.noModelData", "لا توجد بيانات استخدام النماذج")} />;
   }
 
   const chartData = data.map((item) => ({

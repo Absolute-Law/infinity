@@ -350,7 +350,7 @@ export default function Memory() {
             <Brain className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
             <h3 className="text-sm font-medium mb-1">{t("memory.noMemories")}</h3>
             <p className="text-xs text-muted-foreground">
-              {searchText ? "No memories match your search." : "Add your first memory to get started."}
+              {searchText ? t("memory.noMatch", "لا توجد ذكريات تطابق بحثك.") : t("memory.addFirst", "أضف أول ذكرى للبدء.")}
             </p>
           </CardContent>
         </Card>

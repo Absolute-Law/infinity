@@ -14,13 +14,14 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
-    fallbackLng: "en-US",
+    fallbackLng: "ar-SA",
+    lng: "ar-SA",
     supportedLngs: ["en-US", "ar-SA"],
     interpolation: {
       escapeValue: false,
     },
     detection: {
-      order: ["localStorage", "navigator"],
+      order: ["localStorage"],
       lookupLocalStorage: "infinity-locale",
       caches: ["localStorage"],
     },
@@ -45,6 +46,8 @@ export function isRTL(): boolean {
 const savedLocale = localStorage.getItem("infinity-locale");
 if (savedLocale) {
   setLocale(savedLocale);
+} else {
+  setLocale("ar-SA");
 }
 
 export default i18n;

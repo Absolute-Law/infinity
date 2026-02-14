@@ -690,7 +690,7 @@ export default function AgentPage() {
                 }
 
                 if (event.type === "error") {
-                  toast({ title: event.error || "Error", variant: "destructive" });
+                  toast({ title: event.error || t("common.error"), variant: "destructive" });
                   setAgentStatus("");
                 }
               } catch {}
@@ -699,7 +699,7 @@ export default function AgentPage() {
         }
       }
     } catch (err: any) {
-      toast({ title: err.message || "Error", variant: "destructive" });
+      toast({ title: err.message || t("common.error"), variant: "destructive" });
     } finally {
       setIsStreaming(false);
       setStreamingContent("");
