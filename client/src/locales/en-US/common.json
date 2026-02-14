@@ -44,7 +44,8 @@
     "mainGroup": "Main",
     "toolsGroup": "Tools & Services",
     "aiGroup": "AI & Agents",
-    "learnGroup": "Resources"
+    "learnGroup": "Resources",
+    "terminal": "Terminal"
   },
   "projects": {
     "title": "Projects",
@@ -1064,5 +1065,14 @@
     "noApps": "No projects yet. Describe your idea above to get started.",
     "published": "Published",
     "private": "Private"
+  },
+  "terminal": {
+    "title": "Shell to Web",
+    "subtitle": "Full interactive terminal in your browser",
+    "connected": "Connected",
+    "connecting": "Connecting...",
+    "disconnected": "Disconnected",
+    "connect": "Connect",
+    "disconnect": "Disconnect"
   }
 }

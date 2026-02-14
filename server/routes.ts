@@ -8,8 +8,9 @@ import { users } from "@shared/models/auth";
 import { randomUUID, createHash, createHmac } from "crypto";
 import { sql, count, countDistinct, eq, gte, and, desc } from "drizzle-orm";
 import { registerChatRoutes } from "./replit_integrations/chat";
-import { setupAuth, registerAuthRoutes, isAuthenticated, isApproved } from "./replit_integrations/auth";
+import { setupAuth, registerAuthRoutes, isAuthenticated, isApproved, getSession } from "./replit_integrations/auth";
 import { registerInfinityRoutes } from "./infinity-routes";
+import { setupTerminalWebSocket } from "./terminal";
 import { InfinityModel } from "./infinity-model";
 import OpenAI from "openai";
 
@@ -42,6 +43,7 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  setupTerminalWebSocket(httpServer, getSession());
 
   app.post("/api/lockdown/toggle", (req, res) => {
     const ip = req.ip || req.socket.remoteAddress || "unknown";

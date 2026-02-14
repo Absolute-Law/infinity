@@ -25,6 +25,7 @@ import {
   Brain,
   Wrench,
   GraduationCap,
+  Terminal,
 } from "lucide-react";
 import {
   Sidebar,
@@ -72,6 +73,7 @@ const navGroups: NavGroup[] = [
       { titleKey: "nav.integrations", url: "/integrations", icon: Zap },
       { titleKey: "nav.usage", url: "/usage", icon: BarChart3 },
       { titleKey: "nav.frameworks", url: "/frameworks", icon: Code2 },
+      { titleKey: "nav.terminal", url: "/terminal", icon: Terminal },
     ],
   },
   {

@@ -44,7 +44,8 @@
     "mainGroup": "الرئيسية",
     "toolsGroup": "الأدوات والخدمات",
     "aiGroup": "الذكاء الاصطناعي",
-    "learnGroup": "المصادر"
+    "learnGroup": "المصادر",
+    "terminal": "محطة الأوامر"
   },
   "projects": {
     "title": "المشاريع",
@@ -1072,5 +1073,14 @@
     "noApps": "لا توجد مشاريع بعد. صِف فكرتك أعلاه للبدء.",
     "published": "منشور",
     "private": "خاص"
+  },
+  "terminal": {
+    "title": "شيل 2 ويب",
+    "subtitle": "محطة أوامر تفاعلية كاملة في متصفحك",
+    "connected": "متصل",
+    "connecting": "جاري الاتصال...",
+    "disconnected": "غير متصل",
+    "connect": "اتصال",
+    "disconnect": "قطع الاتصال"
   }
 }
