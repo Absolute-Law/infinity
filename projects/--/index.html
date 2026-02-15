@@ -3,121 +3,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>كاء ذكي - بقدرات عالية</title>
+    <title>نموذج ذكاء اصطناعي في جوالي</title>
     <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1a1a2e">
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
 </head>
 <body>
     <div class="container">
-        <!-- شريط التنقل -->
-        <nav class="navbar">
-            <div class="nav-brand">
-                <i class="fas fa-brain"></i>
-                <span>كاء الذكي</span>
-            </div>
-            <div class="nav-menu">
-                <button id="theme-toggle" class="btn-icon">
-                    <i class="fas fa-moon"></i>
-                </button>
-                <button id="settings-btn" class="btn-icon">
-                    <i class="fas fa-cog"></i>
-                </button>
-            </div>
-        </nav>
+        <header class="header">
+            <h1>🤖 نموذج ذكاء اصطناعي في جوالي</h1>
+            <p>دردش مع الذكاء الاصطناعي المحلي</p>
+        </header>
 
-        <!-- منطقة المحادثة -->
-        <div class="chat-container">
-            <div id="chat-messages" class="chat-messages">
-                <!-- رسالة الترحيب -->
-                <div class="message system-message">
-                    <div class="message-avatar">
-                        <i class="fas fa-robot"></i>
-                    </div>
-                    <div class="message-content">
-                        <div class="message-header">
-                            <span class="message-author">الكاء الذكي</span>
-                            <span class="message-time">الآن</span>
-                        </div>
-                        <div class="message-text">
-                            مرحباً بك في كاء الذكي! أنا هنا لمساعدتك في أي شيء تحتاجه. اسألني عن البرمجة، الرياضيات، الترجمة، أو أي موضوع آخر يهمك.
-                        </div>
+        <main class="main">
+            <div class="chat-container">
+                <div id="chat-messages" class="chat-messages">
+                    <!-- رسائل الدردشة ستظهر هنا -->
+                </div>
+                
+                <div class="typing-indicator" id="typing-indicator">
+                    <span>يكتب...</span>
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
                     </div>
                 </div>
             </div>
 
-            <!-- منطقة الإدخال -->
             <div class="input-container">
-                <div class="input-wrapper">
-                    <textarea 
-                        id="message-input" 
-                        placeholder="اكتب رسالتك هنا..."
-                        rows="1"
-                        maxlength="1000"
-                    ></textarea>
-                    <div class="input-actions">
-                        <button id="attach-btn" class="btn-icon">
-                            <i class="fas fa-paperclip"></i>
-                        </button>
-                        <button id="voice-btn" class="btn-icon">
-                            <i class="fas fa-microphone"></i>
-                        </button>
-                        <button id="send-btn" class="btn-primary">
-                            <i class="fas fa-paper-plane"></i>
-                        </button>
-                    </div>
+                <textarea 
+                    id="message-input" 
+                    class="message-input" 
+                    placeholder="اكتب رسالتك هنا..."
+                    rows="1"
+                ></textarea>
+                <button id="send-button" class="send-button" disabled>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="quick-actions">
+                <button class="quick-action" data-message="مرحبا، كيف حالك؟">👋 ترحيب</button>
+                <button class="quick-action" data-message="شرح لي مفهوم الذكاء الاصطناعي">🧠 شرح مفهوم</button>
+                <button class="quick-action" data-message="ساعدني في حل مسألة رياضية">🔢 مساعدة</button>
+                <button class="quick-action" data-message="اكتب لي قصة قصيرة">📖 قصة</button>
+            </div>
+
+            <div class="settings">
+                <button id="clear-chat" class="settings-button">🗑️ مسح المحادثة</button>
+                <button id="toggle-theme" class="settings-button">🌙 تبديل المظهر</button>
+            </div>
+        </main>
+
+        <div class="loading-screen" id="loading-screen">
+            <div class="loading-content">
+                <div class="ai-icon">🤖</div>
+                <h2>جاري تحميل نموذج الذكاء الاصطناعي...</h2>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
                 </div>
-                <div class="input-info">
-                    <span id="char-count">0/1000</span>
-                    <span class="input-hint">اضغط Enter للإرسال، Shift+Enter للسطر الجديد</span>
-                </div>
+                <p id="loading-text">جاري تهيئة النموذج المحلي</p>
             </div>
         </div>
 
-        <!-- الإعدادات -->
-        <div id="settings-modal" class="modal">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3>الإعدادات</h3>
-                    <button id="close-settings" class="btn-icon">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <div class="setting-group">
-                        <label>الوضع المفضل</label>
-                        <select id="theme-select">
-                            <option value="auto">تلقائي</option>
-                            <option value="light">فاتح</option>
-                            <option value="dark">داكن</option>
-                        </select>
-                    </div>
-                    <div class="setting-group">
-                        <label>حجم الخط</label>
-                        <input type="range" id="font-size-slider" min="12" max="20" value="16">
-                        <span id="font-size-value">16px</span>
-                    </div>
-                    <div class="setting-group">
-                        <label>سرعة الاستجابة</label>
-                        <select id="response-speed">
-                            <option value="fast">سريعة</option>
-                            <option value="normal">عادية</option>
-                            <option value="slow">بطيئة</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- مؤشر التحميل -->
-        <div id="loading-overlay" class="loading-overlay">
-            <div class="loading-spinner">
-                <i class="fas fa-spinner fa-spin"></i>
-                <p>جاري التفكير...</p>
-            </div>
+        <div class="offline-indicator" id="offline-indicator">
+            <span>📴 غير متصل بالإنترنت</span>
         </div>
     </div>
 
     <script src="script.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>
