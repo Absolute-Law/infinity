@@ -1076,5 +1076,13 @@
     "disconnect": "Disconnect",
     "clear": "Clear",
     "newSession": "New Session"
+  },
+  "localAI": {
+    "name": "Local AI",
+    "description": "AI model running on your device — LM Studio or Ollama",
+    "connected": "Local model connected",
+    "disconnected": "Local model not connected",
+    "setupGuide": "Setup Guide",
+    "setupSteps": "1. Run LM Studio or Ollama on your device\n2. Run ngrok to expose the API\n3. Add the URL in platform settings"
   }
 }

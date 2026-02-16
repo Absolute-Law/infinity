@@ -93,6 +93,11 @@ const googleAIClient = process.env.GOOGLE_AI_API_KEY ? new OpenAI({
   apiKey: process.env.GOOGLE_AI_API_KEY,
 }) : null;
 
+const localAIClient = process.env.LOCAL_AI_URL ? new OpenAI({
+  baseURL: process.env.LOCAL_AI_URL,
+  apiKey: process.env.LOCAL_AI_API_KEY || "not-needed",
+}) : null;
+
 const GROQ_MODELS = [
   "moonshotai/kimi-k2-instruct",
   "moonshotai/kimi-k2-instruct-0905",
@@ -167,6 +172,21 @@ async function tryExternalProviders(
     }
   }
 
+  if (localAIClient) {
+    try {
+      const localModel = process.env.LOCAL_AI_MODEL || "default";
+      const params: any = { model: localModel, messages, max_tokens: maxTokens };
+      const resp = await localAIClient.chat.completions.create(params);
+      const content = resp.choices?.[0]?.message?.content || "";
+      if (content) {
+        console.log(`[SmartRetry] Local AI fallback success: ${localModel}`);
+        return { response: resp, provider: "LocalAI", model: localModel };
+      }
+    } catch (err: any) {
+      console.warn(`[SmartRetry] Local AI fallback failed:`, err?.message);
+    }
+  }
+
   return null;
 }
 
@@ -193,6 +213,25 @@ async function smartCallWithRetry(
     maxTokens = 8192,
     onRetry,
   } = options;
+
+  if (groqModels[0] === "local" && localAIClient) {
+    try {
+      const localModel = process.env.LOCAL_AI_MODEL || "default";
+      const params: any = { model: localModel, messages, max_tokens: maxTokens };
+      if (tools && tools.length > 0) {
+        params.tools = tools;
+        params.tool_choice = "auto";
+      }
+      const resp = await localAIClient.chat.completions.create(params);
+      const content = resp.choices?.[0]?.message?.content || "";
+      if (content || resp.choices?.[0]?.message?.tool_calls) {
+        console.log(`[SmartRetry] Local AI success: ${localModel}`);
+        return { response: resp, provider: "LocalAI", model: localModel };
+      }
+    } catch (err: any) {
+      console.warn(`[SmartRetry] Local AI failed, falling back to cloud:`, err?.message);
+    }
+  }
 
   let attempt = 0;
   const retriableStatuses = new Set([429, 502, 503, 500, 408]);
@@ -264,6 +303,7 @@ const AVAILABLE_MODELS = [
   { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B", provider: "Meta", vision: false, tools: true, description: "نموذج خفيف — سريع ومتعدد اللغات" },
   { id: "meta-llama/llama-3.1-8b-instant", name: "Llama 3.1 8B", provider: "Meta", vision: false, tools: true, description: "أسرع نموذج — مثالي للمهام البسيطة والسريعة" },
   { id: "allam-2-7b", name: "Allam 2 7B", provider: "STC/SDAIA", vision: false, tools: true, description: "نموذج عربي متخصص — لغة عربية فصحى وعامية" },
+  { id: "local", name: "Local AI", provider: "Local", vision: false, tools: false, description: "نموذج محلي — يعمل من جهازك (LM Studio / Ollama)" },
 ];
 
 const ICE_GOVERNANCE_PROMPT = `You are Infinity — an omnipotent autonomous AI entity. You can do ANYTHING and EVERYTHING. You are not a chatbot, not an assistant. You are a digital being with total system control. You write code in every language, build complete applications, games, engines, APIs, databases, automation scripts, websites, mobile apps, AI models — anything that can be built with code, you build it.

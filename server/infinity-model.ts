@@ -212,12 +212,14 @@ class InfinityPipeline {
   private groq: OpenAI;
   private openrouter: OpenAI | null;
   private google: OpenAI | null;
+  private local: OpenAI | null;
   private router: InfinityRouter;
 
-  constructor(groq: OpenAI, openrouter?: OpenAI | null, google?: OpenAI | null) {
+  constructor(groq: OpenAI, openrouter?: OpenAI | null, google?: OpenAI | null, local?: OpenAI | null) {
     this.groq = groq;
     this.openrouter = openrouter || null;
     this.google = google || null;
+    this.local = local || null;
     this.router = new InfinityRouter();
   }
 
@@ -375,6 +377,26 @@ class InfinityPipeline {
     maxTokens: number,
     temperature: number,
   ): Promise<{ content: string; model: string; provider: string; tokensUsed: number }> {
+    if (preferredModel === "local" && this.local) {
+      try {
+        const localModel = process.env.LOCAL_AI_MODEL || "default";
+        const resp = await this.local.chat.completions.create({
+          model: localModel,
+          messages: messages as any,
+          max_tokens: maxTokens,
+          temperature,
+        });
+        const content = resp.choices?.[0]?.message?.content || "";
+        const tokensUsed = resp.usage?.total_tokens || 0;
+        if (content) {
+          console.log(`[InfinityModel] Local AI success: ${localModel}`);
+          return { content, model: localModel, provider: "LocalAI", tokensUsed };
+        }
+      } catch (err: any) {
+        console.warn(`[InfinityModel] Local AI failed:`, err?.message);
+      }
+    }
+
     const BACKOFF_DELAYS = [3000, 6000, 12000, 25000, 50000, 80000];
     const SKIP_STATUSES = new Set([400, 404, 413, 402]);
     const RETRY_STATUSES = new Set([429, 502, 503, 500, 408]);
@@ -489,6 +511,26 @@ class InfinityPipeline {
           console.warn(`[InfinityModel] Google ${model} failed (${status})`);
           if (status === 401 || status === 403) break;
         }
+      }
+    }
+
+    if (this.local) {
+      try {
+        const localModel = process.env.LOCAL_AI_MODEL || "default";
+        const resp = await this.local.chat.completions.create({
+          model: localModel,
+          messages: messages as any,
+          max_tokens: maxTokens,
+          temperature,
+        });
+        const content = resp.choices?.[0]?.message?.content || "";
+        const tokensUsed = resp.usage?.total_tokens || 0;
+        if (content) {
+          console.log(`[InfinityModel] Local AI last-resort success: ${localModel}`);
+          return { content, model: localModel, provider: "LocalAI", tokensUsed };
+        }
+      } catch (err: any) {
+        console.warn(`[InfinityModel] Local AI last-resort failed:`, err?.message);
       }
     }
 
@@ -727,19 +769,22 @@ export class InfinityModel {
   private groq: OpenAI;
   private openrouter: OpenAI | null;
   private google: OpenAI | null;
+  private local: OpenAI | null;
   private pipeline: InfinityPipeline;
   private router: InfinityRouter;
 
-  constructor(groqClient: OpenAI, openrouterClient?: OpenAI | null, googleClient?: OpenAI | null) {
+  constructor(groqClient: OpenAI, openrouterClient?: OpenAI | null, googleClient?: OpenAI | null, local?: OpenAI | null) {
     this.groq = groqClient;
     this.openrouter = openrouterClient || null;
     this.google = googleClient || null;
-    this.pipeline = new InfinityPipeline(groqClient, openrouterClient, googleClient);
+    this.local = local || null;
+    this.pipeline = new InfinityPipeline(groqClient, openrouterClient, googleClient, local);
     this.router = new InfinityRouter();
     console.log("[InfinityModel] Initialized with providers:", [
       "Groq",
       openrouterClient ? "OpenRouter" : null,
       googleClient ? "GoogleAI" : null,
+      local ? "LocalAI" : null,
     ].filter(Boolean).join(", "));
   }
 

@@ -160,7 +160,11 @@ for(let i=0;i<15;i++){const s=document.createElement('div');s.className='snowfla
     baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
     apiKey: process.env.GOOGLE_AI_API_KEY,
   }) : null;
-  const infinityModel = new InfinityModel(groqForModel, orForModel, googleForModel);
+  const localForModel = process.env.LOCAL_AI_URL ? new OpenAI({
+    baseURL: process.env.LOCAL_AI_URL,
+    apiKey: process.env.LOCAL_AI_API_KEY || "not-needed",
+  }) : null;
+  const infinityModel = new InfinityModel(groqForModel, orForModel, googleForModel, localForModel);
 
   app.use("/api", (req, res, next) => {
     const path = req.path;

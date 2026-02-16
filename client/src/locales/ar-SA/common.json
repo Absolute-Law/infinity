@@ -1084,5 +1084,13 @@
     "disconnect": "قطع الاتصال",
     "clear": "مسح",
     "newSession": "جلسة جديدة"
+  },
+  "localAI": {
+    "name": "نموذج محلي",
+    "description": "نموذج ذكاء اصطناعي يعمل من جهازك — LM Studio أو Ollama",
+    "connected": "النموذج المحلي متصل",
+    "disconnected": "النموذج المحلي غير متصل",
+    "setupGuide": "دليل الإعداد",
+    "setupSteps": "١. شغّل LM Studio أو Ollama على جهازك\n٢. شغّل ngrok لكشف الـ API\n٣. أضف الرابط في إعدادات المنصة"
   }
 }
