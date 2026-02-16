@@ -12,6 +12,7 @@ import { setupAuth, registerAuthRoutes, isAuthenticated, isApproved, getSession 
 import { registerInfinityRoutes } from "./infinity-routes";
 import { setupTerminalWebSocket } from "./terminal";
 import { InfinityModel } from "./infinity-model";
+import { ragEngine } from "./rag-engine";
 import OpenAI from "openai";
 
 const HMAC_SECRET = process.env.SESSION_SECRET || "infinity-default-secret-change-me";
@@ -248,6 +249,59 @@ for(let i=0;i<15;i++){const s=document.createElement('div');s.className='snowfla
     } catch (err: any) {
       console.error("[InfinityModel Quick] Error:", err?.message);
       res.status(500).json({ error: err?.message || "Unknown error" });
+    }
+  });
+
+  // ─────────── RAG Knowledge Base API ───────────
+
+  app.get("/api/rag/documents", async (req, res) => {
+    try {
+      const docs = await ragEngine.getDocuments();
+      res.json(docs);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.get("/api/rag/documents/:id", async (req, res) => {
+    try {
+      const doc = await ragEngine.getDocument(req.params.id);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+      res.json(doc);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post("/api/rag/documents", async (req, res) => {
+    try {
+      const { title, content, source, fileType, tags } = req.body;
+      if (!title || !content) return res.status(400).json({ error: "Title and content are required" });
+      const result = await ragEngine.addDocument({ title, content, source, fileType, tags });
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.delete("/api/rag/documents/:id", async (req, res) => {
+    try {
+      const deleted = await ragEngine.deleteDocument(req.params.id);
+      if (!deleted) return res.status(404).json({ error: "Document not found" });
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post("/api/rag/search", async (req, res) => {
+    try {
+      const { query, limit } = req.body;
+      if (!query) return res.status(400).json({ error: "Query is required" });
+      const results = await ragEngine.search(query, limit || 5);
+      res.json(results);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
     }
   });
 

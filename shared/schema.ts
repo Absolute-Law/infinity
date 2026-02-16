@@ -640,6 +640,42 @@ export type InsertEthicalViolation = z.infer<typeof insertEthicalViolationSchema
 export type SystemSetting = typeof systemSettings.$inferSelect;
 export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
 
+// ─────────────────────────────────────────────────────────────
+// RAG (Retrieval-Augmented Generation) TABLES
+// ─────────────────────────────────────────────────────────────
+
+export const ragDocuments = pgTable("rag_documents", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id"),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  source: text("source").notNull().default("upload"),
+  fileType: text("file_type").notNull().default("text"),
+  chunkCount: integer("chunk_count").notNull().default(0),
+  totalTokens: integer("total_tokens").notNull().default(0),
+  tags: text("tags").array().default(sql`'{}'::text[]`),
+  metadata: jsonb("metadata").default(sql`'{}'::jsonb`),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const ragChunks = pgTable("rag_chunks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  documentId: varchar("document_id").notNull(),
+  chunkIndex: integer("chunk_index").notNull(),
+  content: text("content").notNull(),
+  keywords: text("keywords").array().default(sql`'{}'::text[]`),
+  metadata: jsonb("metadata").default(sql`'{}'::jsonb`),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertRagDocumentSchema = createInsertSchema(ragDocuments).omit({ id: true, createdAt: true, chunkCount: true, totalTokens: true });
+export const insertRagChunkSchema = createInsertSchema(ragChunks).omit({ id: true, createdAt: true });
+
+export type RagDocument = typeof ragDocuments.$inferSelect;
+export type InsertRagDocument = z.infer<typeof insertRagDocumentSchema>;
+export type RagChunk = typeof ragChunks.$inferSelect;
+export type InsertRagChunk = z.infer<typeof insertRagChunkSchema>;
+
 export type InfinityJobStatus = "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED";
 export type InfinityStepStatus = "PENDING" | "RUNNING" | "COMPLETED" | "FAILED" | "SKIPPED";
 export type InfinityAgentType = "planner" | "coder" | "reviewer" | "security" | "meta";

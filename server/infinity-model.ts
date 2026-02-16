@@ -72,6 +72,7 @@ const MODEL_REGISTRY: ModelDef[] = [
   { id: "openai/gpt-oss-20b", role: "fast", provider: "Groq", contextWindow: 131072, speed: "fast" },
   { id: "qwen/qwen3-32b", role: "coding", provider: "Groq", contextWindow: 131072, speed: "medium" },
   { id: "llama-3.1-8b-instant", role: "fast", provider: "Groq", contextWindow: 131072, speed: "fast" },
+  { id: "mistralai/mistral-small-3.1-24b-instruct", role: "coding", provider: "Groq", contextWindow: 131072, speed: "fast" },
   { id: "allam-2-7b", role: "arabic", provider: "Groq", contextWindow: 4096, speed: "fast" },
 ];
 
@@ -213,13 +214,15 @@ class InfinityPipeline {
   private openrouter: OpenAI | null;
   private google: OpenAI | null;
   private local: OpenAI | null;
+  private huggingface: OpenAI | null;
   private router: InfinityRouter;
 
-  constructor(groq: OpenAI, openrouter?: OpenAI | null, google?: OpenAI | null, local?: OpenAI | null) {
+  constructor(groq: OpenAI, openrouter?: OpenAI | null, google?: OpenAI | null, local?: OpenAI | null, huggingface?: OpenAI | null) {
     this.groq = groq;
     this.openrouter = openrouter || null;
     this.google = google || null;
     this.local = local || null;
+    this.huggingface = huggingface || null;
     this.router = new InfinityRouter();
   }
 
@@ -411,6 +414,7 @@ class InfinityPipeline {
       "openai/gpt-oss-120b",
       "openai/gpt-oss-20b",
       "qwen/qwen3-32b",
+      "mistralai/mistral-small-3.1-24b-instruct",
       "llama-3.1-8b-instant",
       "allam-2-7b",
     ].filter((m, i, arr) => arr.indexOf(m) === i);
@@ -509,6 +513,31 @@ class InfinityPipeline {
         } catch (err: any) {
           const status = err?.status || err?.statusCode;
           console.warn(`[InfinityModel] Google ${model} failed (${status})`);
+          if (status === 401 || status === 403) break;
+        }
+      }
+    }
+
+    console.log("[InfinityModel] Google exhausted, trying Hugging Face...");
+    if (this.huggingface) {
+      const hfModels = ["meta-llama/Llama-3.1-8B-Instruct", "mistralai/Mistral-7B-Instruct-v0.3", "Qwen/Qwen2.5-72B-Instruct"];
+      for (const model of hfModels) {
+        try {
+          const resp = await this.huggingface.chat.completions.create({
+            model,
+            messages: messages as any,
+            max_tokens: Math.min(maxTokens, 4096),
+            temperature,
+          });
+          const content = resp.choices?.[0]?.message?.content || "";
+          const tokensUsed = resp.usage?.total_tokens || 0;
+          if (content) {
+            console.log(`[InfinityModel] HuggingFace fallback success: ${model}`);
+            return { content, model, provider: "HuggingFace", tokensUsed };
+          }
+        } catch (err: any) {
+          const status = err?.status || err?.statusCode;
+          console.warn(`[InfinityModel] HuggingFace ${model} failed (${status})`);
           if (status === 401 || status === 403) break;
         }
       }
@@ -770,6 +799,7 @@ export class InfinityModel {
   private openrouter: OpenAI | null;
   private google: OpenAI | null;
   private local: OpenAI | null;
+  private huggingface: OpenAI | null;
   private pipeline: InfinityPipeline;
   private router: InfinityRouter;
 
@@ -778,13 +808,23 @@ export class InfinityModel {
     this.openrouter = openrouterClient || null;
     this.google = googleClient || null;
     this.local = local || null;
-    this.pipeline = new InfinityPipeline(groqClient, openrouterClient, googleClient, local);
+
+    const hfKey = process.env.HF_API_KEY || process.env.HUGGINGFACE_API_KEY;
+    let huggingface: OpenAI | null = null;
+    if (hfKey) {
+      huggingface = new OpenAI({ apiKey: hfKey, baseURL: "https://router.huggingface.co/v1" });
+      console.log("[InfinityModel] HuggingFace provider initialized");
+    }
+    this.huggingface = huggingface;
+
+    this.pipeline = new InfinityPipeline(groqClient, openrouterClient, googleClient, local, huggingface);
     this.router = new InfinityRouter();
     console.log("[InfinityModel] Initialized with providers:", [
       "Groq",
       openrouterClient ? "OpenRouter" : null,
       googleClient ? "GoogleAI" : null,
       local ? "LocalAI" : null,
+      huggingface ? "HuggingFace" : null,
     ].filter(Boolean).join(", "));
   }
 
@@ -893,6 +933,37 @@ export class InfinityModel {
       }
     }
 
+    if (!streamed && this.huggingface) {
+      const hfStreamModels = ["meta-llama/Llama-3.1-8B-Instruct", "mistralai/Mistral-7B-Instruct-v0.3"];
+      for (const model of hfStreamModels) {
+        if (streamed) break;
+        try {
+          const stream = await this.huggingface.chat.completions.create({
+            model,
+            messages: messagesForModel as any,
+            max_tokens: Math.min(params.maxTokens || 4096, 4096),
+            temperature: params.temperature ?? 0.7,
+            stream: true,
+          });
+
+          usedModel = model;
+          usedProvider = "HuggingFace";
+          for await (const chunk of stream) {
+            const delta = chunk.choices?.[0]?.delta?.content;
+            if (delta) {
+              fullContent += delta;
+              onToken(delta);
+            }
+          }
+          streamed = true;
+        } catch (err: any) {
+          const status = err?.status || err?.statusCode;
+          console.warn(`[InfinityModel] HuggingFace stream ${model} failed (${status})`);
+          if (status === 401 || status === 403) break;
+        }
+      }
+    }
+
     if (!streamed) {
       const errorMsg = language === "ar"
         ? "عذراً، حدث خطأ في البث. يرجى المحاولة مرة أخرى."
@@ -930,7 +1001,7 @@ export class InfinityModel {
     return {
       name: "Infinity Model",
       nameAr: "نموذج إنفينيتي",
-      version: "2.0.0",
+      version: "3.0.0",
       models: MODEL_REGISTRY.map(m => ({ id: m.id, role: m.role, provider: m.provider })),
       capabilities: [
         "Multi-model intelligent routing",
@@ -939,10 +1010,11 @@ export class InfinityModel {
         "Bilingual support (Arabic/English)",
         "Automatic domain detection",
         "Response quality scoring",
-        "Multi-provider fallback (Groq, OpenRouter, GoogleAI)",
+        "Multi-provider fallback (Groq, OpenRouter, GoogleAI, HuggingFace)",
         "Streaming support",
         "Deep reasoning mode",
         "Quick response mode",
+        "HuggingFace Inference API integration",
       ],
       capabilitiesAr: [
         "توجيه ذكي متعدد النماذج",
@@ -951,10 +1023,11 @@ export class InfinityModel {
         "دعم ثنائي اللغة (عربي/إنجليزي)",
         "اكتشاف تلقائي للمجال",
         "تقييم جودة الاستجابة",
-        "احتياطي متعدد المزودين (Groq، OpenRouter، GoogleAI)",
+        "احتياطي متعدد المزودين (Groq، OpenRouter، GoogleAI، HuggingFace)",
         "دعم البث المباشر",
         "وضع التفكير العميق",
         "وضع الاستجابة السريعة",
+        "تكامل واجهة HuggingFace للاستدلال",
       ],
     };
   }

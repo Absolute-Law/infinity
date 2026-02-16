@@ -174,6 +174,8 @@ const MODEL_REGISTRY: ModelSpec[] = [
   { id: "nvidia/llama-3.1-nemotron-ultra-253b-v1:free", name: "Nemotron 30B", provider: "NVIDIA", layer: "core_brain", maxTokens: 32768, strengths: ["agents", "orchestration", "complex-tasks"], speed: "medium", quality: "high", autoSelectFor: ["orchestration", "multi-agent"] },
   { id: "mistralai/devstral-small:free", name: "Devstral Small", provider: "Mistral", layer: "coding_model", maxTokens: 32768, strengths: ["code", "fast-coding"], speed: "fast", quality: "medium", autoSelectFor: ["quick-code", "scripting"] },
   { id: "moonshotai/kimi-k2:free", name: "Kimi K2", provider: "Moonshot", layer: "core_brain", maxTokens: 32768, strengths: ["reasoning", "creative"], speed: "medium", quality: "high", autoSelectFor: ["creative-reasoning"] },
+  { id: "nousresearch/hermes-3-llama-3.1-405b:free", name: "Hermes 3 405B", provider: "NousResearch", layer: "core_brain", maxTokens: 32768, strengths: ["agents", "complex-tasks", "reasoning"], speed: "slow", quality: "high", autoSelectFor: ["complex-reasoning", "agents"] },
+  { id: "nvidia/nemotron-nano-9b-v2:free", name: "Nemotron Nano 9B", provider: "NVIDIA", layer: "fast_model", maxTokens: 16384, strengths: ["fast", "lightweight"], speed: "fast", quality: "medium", autoSelectFor: ["quick-tasks"] },
 ];
 
 const STANDARD_DAG_TEMPLATE: Omit<DAGStep, "id">[] = [

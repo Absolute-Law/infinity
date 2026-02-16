@@ -1430,7 +1430,18 @@ export function registerChatRoutes(app: Express): void {
 
       const hasArabic = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(content);
       const langHint = hasArabic ? "\n\n## ACTIVE LANGUAGE: ARABIC\nThe user is writing in Arabic. You MUST respond ENTIRELY in Arabic (العربية). Every word of your response must be in Arabic except for code, technical terms, file names, and tool names." : "";
-      const systemPrompt = ICE_GOVERNANCE_PROMPT + langHint + memoryContext;
+      let ragContext = "";
+      try {
+        const { ragEngine } = await import("../../rag-engine");
+        const ragResults = await ragEngine.search(content, 3);
+        if (ragResults.length > 0) {
+          ragContext = ragEngine.buildContext(ragResults);
+        }
+      } catch (err) {
+        console.warn("[RAG] Context retrieval failed:", err);
+      }
+
+      const systemPrompt = ICE_GOVERNANCE_PROMPT + langHint + memoryContext + ragContext;
 
       const chatMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
         { role: "system", content: systemPrompt },

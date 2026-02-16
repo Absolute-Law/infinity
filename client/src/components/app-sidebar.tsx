@@ -83,6 +83,7 @@ const navGroups: NavGroup[] = [
     items: [
       { titleKey: "nav.agent", url: "/agent", icon: Bot },
       { titleKey: "nav.infinityEngine", url: "/infinity-engine", icon: Brain },
+      { titleKey: "rag.title", url: "/knowledge-base", icon: BookOpen },
     ],
   },
   {
