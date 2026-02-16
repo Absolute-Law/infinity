@@ -264,6 +264,8 @@
     "planGenerated": "تم إنشاء الخطة",
     "taskStopped": "تم إيقاف المهمة",
     "taskConfirmed": "تم تأكيد المهمة",
+    "autoConfirm": "تأكيد تلقائي",
+    "autoConfirmDesc": "مهمة منخفضة الخطورة — تأكيد وتنفيذ تلقائي...",
     "result": "النتيجة"
   },
   "audit": {
@@ -1037,7 +1039,14 @@
     "nextStep2": "تصفح ملفات مشروعك في صفحة المشاريع",
     "nextStep3": "أنشئ ملفات النشر لـ Docker أو الاستضافة السحابية",
     "nextStep4": "حمّل ملف ZIP وشغّله محلياً",
-    "createAnother": "إنشاء مشروع آخر"
+    "createAnother": "إنشاء مشروع آخر",
+    "autoApprove": "موافقة تلقائية على الخطة... بدء البناء خلال ثانيتين",
+    "analyzingRequirements": "جاري تحليل متطلبات المشروع...",
+    "planComplete": "تم توليد الخطة بنجاح",
+    "startingBuild": "بدء عملية البناء...",
+    "approveBuild": "موافقة وبناء",
+    "retry": "إعادة المحاولة",
+    "reviewPlan": "راجع الخطة أعلاه"
   },
   "home": {
     "greeting": "مرحباً، {{name}}",

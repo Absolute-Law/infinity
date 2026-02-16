@@ -264,6 +264,8 @@
     "planGenerated": "Plan Generated",
     "taskStopped": "Task Stopped",
     "taskConfirmed": "Task Confirmed",
+    "autoConfirm": "Auto-confirming",
+    "autoConfirmDesc": "LOW risk task — auto-confirming and executing...",
     "result": "Result"
   },
   "audit": {
@@ -1029,7 +1031,14 @@
     "nextStep2": "Browse your project files in the Projects page",
     "nextStep3": "Generate deployment files for Docker/cloud hosting",
     "nextStep4": "Download the ZIP and run locally",
-    "createAnother": "Create Another Project"
+    "createAnother": "Create Another Project",
+    "autoApprove": "Auto-approving plan... starting build in 2 seconds",
+    "analyzingRequirements": "Analyzing project requirements...",
+    "planComplete": "Plan generated successfully",
+    "startingBuild": "Starting build process...",
+    "approveBuild": "Approve & Build",
+    "retry": "Retry",
+    "reviewPlan": "Review the plan above"
   },
   "home": {
     "greeting": "Welcome, {{name}}",

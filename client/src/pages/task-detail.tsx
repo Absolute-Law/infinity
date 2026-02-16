@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -353,6 +353,8 @@ export default function TaskDetail() {
     enabled: !!taskId,
   });
 
+  const [autoConfirmed, setAutoConfirmed] = useState(false);
+
   const planMutation = useMutation({
     mutationFn: async () => {
       await apiRequest("POST", `/api/tasks/${taskId}/plan`);
@@ -367,6 +369,16 @@ export default function TaskDetail() {
       toast({ title: t("common.error", "Error"), description: err.message, variant: "destructive" });
     },
   });
+
+  useEffect(() => {
+    if (task && task.status === "planned" && (task.riskLevel === "LOW" || !task.riskLevel) && task.policyChecksPassed && !autoConfirmed) {
+      setAutoConfirmed(true);
+      toast({ title: t("task.autoConfirm", "Auto-confirming"), description: t("task.autoConfirmDesc", "LOW risk task — auto-confirming and executing...") });
+      setTimeout(() => {
+        confirmMutation.mutate();
+      }, 1500);
+    }
+  }, [task?.status, task?.riskLevel, task?.policyChecksPassed, autoConfirmed, taskId]);
 
   const stopMutation = useMutation({
     mutationFn: async () => {

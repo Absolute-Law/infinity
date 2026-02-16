@@ -351,9 +351,14 @@ export default function BuilderPage() {
     } catch (err: any) {
       setPlanError(err.message || "Failed to generate plan");
       addTerminalEntry({ type: "error", text: `ERROR: ${err.message || "Failed to generate plan"}` });
-    } finally {
       setIsGeneratingPlan(false);
+      return;
     }
+    setIsGeneratingPlan(false);
+    addTerminalEntry({ type: "info", text: t("builder.autoApprove", "Auto-approving plan... starting build in 2 seconds") });
+    setTimeout(() => {
+      startProjectBuild();
+    }, 2000);
   };
 
   const startProjectBuild = async () => {
