@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دوائر ذكية - تطبيق التواصل الاجتماعي الذكي</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- شاشة الترحيب -->
+    <div id="welcome-screen" class="screen active">
+        <div class="welcome-container">
+            <div class="logo">
+                <i class="fas fa-circle-nodes"></i>
+                <h1>الدوائر الذكية</h1>
+                <p>تواصل بطريقة ذكية وممتعة</p>
+            </div>
+            <div class="welcome-buttons">
+                <button class="btn btn-primary" onclick="showLogin()">
+                    <i class="fas fa-sign-in-alt"></i>
+                    تسجيل الدخول
+                </button>
+                <button class="btn btn-secondary" onclick="showRegister()">
+                    <i class="fas fa-user-plus"></i>
+                    إنشاء حساب جديد
+                </button>
+            </div>
+            <div class="app-features">
+                <div class="feature">
+                    <i class="fas fa-brain"></i>
+                    <span>أسئلة ذكية</span>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-trophy"></i>
+                    <span>تحديات تفاعلية</span>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-users"></i>
+                    <span>دوائر اجتماعية</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="login-screen" class="screen">
+        <div class="auth-container">
+            <div class="auth-header">
+                <button class="back-btn" onclick="showWelcome()">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <h2>تسجيل الدخول</h2>
+            </div>
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="login-email">البريد الإلكتروني</label>
+                    <input type="email" id="login-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">كلمة المرور</label>
+                    <input type="password" id="login-password" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-sign-in-alt"></i>
+                    تسجيل الدخول
+                </button>
+            </form>
+            <p class="auth-switch">
+                ليس لديك حساب؟ <a href="#" onclick="showRegister()">سجل الآن</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- شاشة التسجيل -->
+    <div id="register-screen" class="screen">
+        <div class="auth-container">
+            <div class="auth-header">
+                <button class="back-btn" onclick="showWelcome()">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <h2>إنشاء حساب جديد</h2>
+            </div>
+            <form id="register-form" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label for="register-name">الاسم الكامل</label>
+                    <input type="text" id="register-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-email">البريد الإلكتروني</label>
+                    <input type="email" id="register-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-password">كلمة المرور</label>
+                    <input type="password" id="register-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-interests">اهتماماتك (افصل بينها بفواصل)</label>
+                    <input type="text" id="register-interests" placeholder="مثال: البرمجة، القراءة، السفر">
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-user-plus"></i>
+                    إنشاء الحساب
+                </button>
+            </form>
+            <p class="auth-switch">
+                لديك حساب بالفعل؟ <a href="#" onclick="showLogin()">سجل الدخول</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- الشاشة الرئيسية -->
+    <div id="main-screen" class="screen">
+        <div class="app-header">
+            <div class="header-content">
+                <h1>الدوائر الذكية</h1>
+                <div class="user-info">
+                    <span id="user-name">أهلاً بك</span>
+                    <button class="btn-icon" onclick="showProfile()">
+                        <i class="fas fa-user-circle"></i>
+                    </button>
+                    <button class="btn-icon" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="app-content">
+            <!-- شريط التنقل الجانبي -->
+            <div class="sidebar">
+                <nav class="nav-menu">
+                    <button class="nav-item active" onclick="showSection('circles')">
+                        <i class="fas fa-circle-nodes"></i>
+                        <span>دوائي</span>
+                    </button>
+                    <button class="nav-item" onclick="showSection('discover')">
+                        <i class="fas fa-compass"></i>
+                        <span>اكتشف</span>
+                    </button>
+                    <button class="nav-item" onclick="showSection('challenges')">
+                        <i class="fas fa-trophy"></i>
+                        <span>التحديات</span>
+                    </button>
+                    <button class="nav-item" onclick="showSection('messages')">
+                        <i class="fas fa-comments"></i>
+                        <span>الرسائل</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- المنطقة الرئيسية -->
+            <div class="main-content">
+                <!-- قسم الدوائر -->
+                <div id="circles-section" class="content-section active">
+                    <div class="section-header">
+                        <h2>دوائي</h2>
+                        <button class="btn btn-primary" onclick="showCreateCircle()">
+                            <i class="fas fa-plus"></i>
+                            إنشاء دائرة جديدة
+                        </button>
+                    </div>
+                    <div id="circles-list" class="circles-grid">
+                        <!-- سيتم ملؤها ديناميكياً -->
+                    </div>
+                </div>
+
+                <!-- قسم الاكتشاف -->
+                <div id="discover-section" class="content-section">
+                    <div class="section-header">
+                        <h2>اكتشف دوائر جديدة</h2>
+                        <input type="text" class="search-input" placeholder="ابحث عن دوائر...">
+                    </div>
+                    <div id="discover-circles" class="circles-grid">
+                        <!-- سيتم ملؤها ديناميكياً -->
+                    </div>
+                </div>
+
+                <!-- قسم التحديات -->
+                <div id="challenges-section" class="content-section">
+                    <div class="section-header">
+                        <h2>التحديات اليومية</h2>
+                        <div class="score-display">
+                            <i class="fas fa-star"></i>
+                            <span id="user-score">0</span> نقطة
+                        </div>
+                    </div>
+                    <div id="challenges-list" class="challenges-container">
+                        <!-- سيتم ملؤها ديناميكياً -->
+                    </div>
+                </div>
+
+                <!-- قسم الرسائل -->
+                <div id="messages-section" class="content-section">
+                    <div class="section-header">
+                        <h2>الرسائل والإشعارات</h2>
+                        <button class="btn-icon" onclick="clearNotifications()">
+                            <i class="fas fa-check-double"></i>
+                        </button>
+                    </div>
+                    <div id="messages-list" class="messages-container">
+                        <!-- سيتم ملؤها ديناميكياً -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- صفحة الدائرة -->
+    <div id="circle-screen" class="screen">
+        <div class="circle-header">
+            <button class="back-btn" onclick="showMain()">
+                <i class="fas fa-arrow-right"></i>
+            </button>
+            <div class="circle-info">
+                <h2 id="circle-title">عنوان الدائرة</h2>
+                <p id="circle-members">عدد الأعضاء</p>
+            </div>
+            <button class="btn-icon" onclick="showCircleSettings()">
+                <i class="fas fa-cog"></i>
+            </button>
+        </div>
+
+        <div class="circle-content">
+            <div class="smart-question">
+                <div class="question-header">
+                    <i class="fas fa-brain"></i>
+                    <span>سؤال اليوم الذكي</span>
+                </div>
+                <div class="question-content">
+                    <p id="daily-question">ما هو الشيء الذي يمضي ولا يعود؟</p>
+                    <div class="question-options">
+                        <button class="option-btn" onclick="answerQuestion('الوقت')">الوقت</button>
+                        <button class="option-btn" onclick="answerQuestion('الماء')">الماء</button>
+                        <button class="option-btn" onclick="answerQuestion('الضوء')">الضوء</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="members-section">
+                <h3>أعضاء الدائرة</h3>
+                <div id="members-list" class="members-grid">
+                    <!-- سيتم ملؤها ديناميكياً -->
+                </div>
+            </div>
+
+            <div class="circle-actions">
+                <button class="btn btn-primary" onclick="startChallenge()">
+                    <i class="fas fa-play"></i>
+                    بدء تحدي جماعي
+                </button>
+                <button class="btn btn-secondary" onclick="inviteMember()">
+                    <i class="fas fa-user-plus"></i>
+                    دعوة عضو جديد
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة إنشاء دائرة جديدة -->
+    <div id="create-circle-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>إنشاء دائرة جديدة</h3>
+                <button class="close-btn" onclick="closeCreateCircle()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="create-circle-form" onsubmit="handleCreateCircle(event)">
+                <div class="form-group">
+                    <label for="circle-name">اسم الدائرة</label>
+                    <input type="text" id="circle-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="circle-topic">الموضوع</label>
+                    <input type="text" id="circle-topic" placeholder="مثال: البرمجة، التصميم، الرياضة" required>
+                </div>
+                <div class="form-group">
+                    <label for="circle-description">الوصف</label>
+                    <textarea id="circle-description" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="circle-type">نوع الدائرة</label>
+                    <select id="circle-type" required>
+                        <option value="public">عامة - يمكن للجميع الانضمام</option>
+                        <option value="private">خاصة - بالدعوة فقط</option>
+                        <option value="smart">ذكية - أسئلة وتحديات</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">إنشاء الدائرة</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- شريط الإشعارات -->
+    <div id="notification" class="notification">
+        <span id="notification-text"></span>
+        <button class="close-notification" onclick="hideNotification()">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

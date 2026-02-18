@@ -1,7 +1,9 @@
 import { exec } from "child_process";
 import { promisify } from "util";
 import * as fs from "fs/promises";
+import * as fsSync from "fs";
 import * as path from "path";
+import archiver from "archiver";
 import { db } from "../../db";
 import { sql, desc, eq, ilike, or } from "drizzle-orm";
 import { evolutionRecords, knowledgeNodes, healingRecords, actionLogs } from "@shared/schema";
@@ -553,10 +555,28 @@ export async function packageProject(projectName: string, baseDir: string = PROJ
     const zipName = `${projectName}.zip`;
     const zipPath = path.join(baseDir, zipName);
 
-    await execAsync(
-      `cd "${baseDir}" && zip -r "${zipName}" "${projectName}/" -x "${projectName}/node_modules/*" "${projectName}/.git/*" "${projectName}/__pycache__/*"`,
-      { cwd: WORKSPACE, timeout: 30000 }
-    );
+    let usedMethod = "zip";
+    try {
+      await execAsync(
+        `cd "${baseDir}" && zip -r "${zipName}" "${projectName}/" -x "${projectName}/node_modules/*" "${projectName}/.git/*" "${projectName}/__pycache__/*"`,
+        { cwd: WORKSPACE, timeout: 30000 }
+      );
+    } catch {
+      usedMethod = "archiver";
+      const output = fsSync.createWriteStream(zipPath);
+      const archive = archiver("zip", { zlib: { level: 9 } });
+      await new Promise<void>((resolve, reject) => {
+        output.on("close", resolve);
+        archive.on("error", reject);
+        archive.pipe(output);
+        archive.glob("**/*", {
+          cwd: projectPath,
+          ignore: ["node_modules/**", ".git/**", "__pycache__/**"],
+          dot: true,
+        });
+        archive.finalize();
+      });
+    }
 
     const stats = await fs.stat(zipPath);
     const sizeMB = (stats.size / (1024 * 1024)).toFixed(2);
@@ -1210,7 +1230,18 @@ export async function runPython(code: string, timeout: number = 30000): Promise<
     const tmpFile = path.join(WORKSPACE, `.tmp_ice_py_${Date.now()}.py`);
     await fs.writeFile(tmpFile, code, "utf-8");
     try {
-      const { stdout, stderr } = await execAsync(`python3 "${tmpFile}"`, {
+      let pythonCmd = "python3";
+      try {
+        await execAsync("which python3", { timeout: 5000 });
+      } catch {
+        try {
+          await execAsync("which python", { timeout: 5000 });
+          pythonCmd = "python";
+        } catch {
+          return { tool: "run_python", success: false, output: "", error: "Python is not installed. Use install_packages with pip or ask user to install Python." };
+        }
+      }
+      const { stdout, stderr } = await execAsync(`${pythonCmd} "${tmpFile}"`, {
         cwd: WORKSPACE,
         timeout,
         maxBuffer: 1024 * 1024,
