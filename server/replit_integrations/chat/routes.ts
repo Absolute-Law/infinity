@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import OpenAI from "openai";
 import { chatStorage } from "./storage";
-import { executeTool, TOOL_DEFINITIONS, createProject } from "./tools";
+import { executeTool, TOOL_DEFINITIONS, createProject, packageProject } from "./tools";
 import { isAuthenticated } from "../auth";
 import * as fs from "fs/promises";
 import * as path from "path";
@@ -2055,6 +2055,10 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
 
         break;
       }
+
+      try {
+        await packageProject(safeName, userDir);
+      } catch (e) {}
 
       res.write(`data: ${JSON.stringify({ type: "done", projectName: safeName })}\n\n`);
       res.end();

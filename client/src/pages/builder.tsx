@@ -57,6 +57,28 @@ import {
   Layers,
 } from "lucide-react";
 
+function useDeviceType(): "mobile" | "tablet" | "desktop" {
+  const [device, setDevice] = useState<"mobile" | "tablet" | "desktop">(() => {
+    const w = window.innerWidth;
+    if (w < 768) return "mobile";
+    if (w <= 1024) return "tablet";
+    return "desktop";
+  });
+
+  useEffect(() => {
+    const handler = () => {
+      const w = window.innerWidth;
+      if (w < 768) setDevice("mobile");
+      else if (w <= 1024) setDevice("tablet");
+      else setDevice("desktop");
+    };
+    window.addEventListener("resize", handler);
+    return () => window.removeEventListener("resize", handler);
+  }, []);
+
+  return device;
+}
+
 const CATEGORIES = [
   { id: "all", icon: Compass, labelKey: "builder.catAll" },
   { id: "website", icon: Globe, labelKey: "builder.catWebsite" },
@@ -234,6 +256,11 @@ export default function BuilderPage() {
   const [autoTriggered, setAutoTriggered] = useState(false);
   const [showSidebar, setShowSidebar] = useState(() => window.innerWidth >= 768);
 
+  const [showNextSteps, setShowNextSteps] = useState(false);
+  const [downloadDevice, setDownloadDevice] = useState("");
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const deviceType = useDeviceType();
+
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
   const [planText, setPlanText] = useState("");
   const [planError, setPlanError] = useState("");
@@ -267,6 +294,10 @@ export default function BuilderPage() {
     }
     return () => clearInterval(interval);
   }, [isBuilding, isGeneratingPlan]);
+
+  useEffect(() => {
+    setIframeLoaded(false);
+  }, [generatedProject]);
 
   useEffect(() => {
     if (terminalRef.current) {
@@ -487,6 +518,9 @@ export default function BuilderPage() {
     setProjectName("");
     setGeneratedProject(null);
     setShowPreview(false);
+    setShowNextSteps(false);
+    setDownloadDevice("");
+    setIframeLoaded(false);
     setPlanText("");
     setPlanError("");
     setBuildToolCalls([]);
@@ -847,16 +881,126 @@ export default function BuilderPage() {
                         {showPreview ? <Minimize2 className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                         {t("builder.preview", "Preview")}
                       </Button>
-                      <Button size="sm" variant="ghost" asChild className="text-xs" data-testid="button-download-project">
-                        <a href={`/api/projects/${generatedProject}/download`} download>
-                          <Download className="w-3 h-3" />
-                          {t("builder.download", "Download")}
-                        </a>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-xs"
+                        data-testid="button-download-project"
+                        onClick={() => {
+                          const a = document.createElement("a");
+                          a.href = `/api/projects/${generatedProject}/download`;
+                          a.download = "";
+                          document.body.appendChild(a);
+                          a.click();
+                          document.body.removeChild(a);
+                          setShowNextSteps(true);
+                          setDownloadDevice(deviceType);
+                        }}
+                      >
+                        <Download className="w-3 h-3" />
+                        {t("builder.download", "تحميل")}
                       </Button>
                       <Button size="sm" variant="outline" onClick={handleStartOver} className="gap-1.5 text-xs" data-testid="button-create-another">
                         <Sparkles className="w-3 h-3" />
                         {t("builder.createAnother", "New")}
                       </Button>
+                    </div>
+                  </div>
+                )}
+
+                {showNextSteps && generatedProject && currentStep >= 4 && (
+                  <div
+                    className="border-t border-[hsl(0,0%,10%)] px-4 py-3"
+                    style={{ background: "hsl(0,0%,3%)" }}
+                    data-testid="container-next-steps"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-2">
+                        {downloadDevice === "mobile" ? (
+                          <Smartphone className="w-4 h-4 text-[hsl(199,89%,48%)]" />
+                        ) : downloadDevice === "tablet" ? (
+                          <Layers className="w-4 h-4 text-[hsl(199,89%,48%)]" />
+                        ) : (
+                          <Monitor className="w-4 h-4 text-[hsl(199,89%,48%)]" />
+                        )}
+                        <span className="text-sm font-semibold text-[hsl(0,0%,70%)]">
+                          {t("builder.nextSteps", "الخطوات التالية")}
+                        </span>
+                      </div>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => setShowNextSteps(false)}
+                        data-testid="button-dismiss-next-steps"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                    <div className="space-y-2">
+                      {downloadDevice === "desktop" ? (
+                        <>
+                          <div className="flex items-start gap-2">
+                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">1</span>
+                            <span className="text-xs text-[hsl(0,0%,55%)]">
+                              {t("builder.stepExtractZip", "فك ضغط الملف (Extract the ZIP file)")}
+                            </span>
+                          </div>
+                          <div className="flex items-start gap-2">
+                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">2</span>
+                            <span className="text-xs text-[hsl(0,0%,55%)]">
+                              {t("builder.stepOpenEditor", "افتح المجلد في محرر الأكواد مثل VS Code")}
+                            </span>
+                          </div>
+                          <div className="flex items-start gap-2">
+                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">3</span>
+                            <span className="text-xs text-[hsl(0,0%,55%)]">
+                              {t("builder.stepRunProject", "شغّل المشروع (npm install && npm start أو افتح index.html)")}
+                            </span>
+                          </div>
+                        </>
+                      ) : downloadDevice === "mobile" ? (
+                        <>
+                          <div className="flex items-start gap-2">
+                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">1</span>
+                            <span className="text-xs text-[hsl(0,0%,55%)]">
+                              {t("builder.stepOpenFiles", "افتح الملف من تطبيق الملفات (Open from Files app)")}
+                            </span>
+                          </div>
+                          <div className="flex items-start gap-2">
+                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">2</span>
+                            <span className="text-xs text-[hsl(0,0%,55%)]">
+                              {t("builder.stepExtractMobile", "استخدم تطبيق مثل \"Documents\" أو \"iZip\" لفك الضغط")}
+                            </span>
+                          </div>
+                          <div className="flex items-start gap-2">
+                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">3</span>
+                            <span className="text-xs text-[hsl(0,0%,55%)]">
+                              {t("builder.stepShareMobile", "شارك المشروع عبر AirDrop أو البريد لفتحه على الكمبيوتر")}
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-start gap-2">
+                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">1</span>
+                            <span className="text-xs text-[hsl(0,0%,55%)]">
+                              {t("builder.stepOpenFilesTablet", "افتح الملف من تطبيق الملفات (Open from Files app)")}
+                            </span>
+                          </div>
+                          <div className="flex items-start gap-2">
+                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">2</span>
+                            <span className="text-xs text-[hsl(0,0%,55%)]">
+                              {t("builder.stepExtractTablet", "فك الضغط باستخدام تطبيق ملفات مدمج")}
+                            </span>
+                          </div>
+                          <div className="flex items-start gap-2">
+                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">3</span>
+                            <span className="text-xs text-[hsl(0,0%,55%)]">
+                              {t("builder.stepShareTablet", "شارك المشروع لفتحه على الكمبيوتر للتطوير")}
+                            </span>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 )}
@@ -875,13 +1019,25 @@ export default function BuilderPage() {
                       <X className="w-3.5 h-3.5" />
                     </Button>
                   </div>
-                  <iframe
-                    src={`/api/projects/${generatedProject}/preview`}
-                    className="flex-1 bg-white min-h-[300px]"
-                    sandbox="allow-scripts allow-same-origin"
-                    title={`${generatedProject} preview`}
-                    data-testid="iframe-live-preview"
-                  />
+                  <div className="relative flex-1 min-h-[300px]">
+                    {!iframeLoaded && (
+                      <div className="absolute inset-0 flex items-center justify-center z-10" style={{ background: "hsl(0,0%,5%)" }} data-testid="preview-loading-overlay">
+                        <div className="flex flex-col items-center gap-2">
+                          <Loader2 className="w-6 h-6 text-[hsl(199,89%,48%)] animate-spin" />
+                          <span className="text-xs text-[hsl(0,0%,40%)]">{t("builder.loadingPreview", "جاري تحميل المعاينة...")}</span>
+                        </div>
+                      </div>
+                    )}
+                    <iframe
+                      src={`/api/projects/${generatedProject}/preview`}
+                      className="w-full h-full bg-white"
+                      style={{ minHeight: "300px" }}
+                      sandbox="allow-scripts allow-same-origin"
+                      title={`${generatedProject} preview`}
+                      onLoad={() => setIframeLoaded(true)}
+                      data-testid="iframe-live-preview"
+                    />
+                  </div>
                 </div>
               )}
             </div>

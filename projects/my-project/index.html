@@ -3,135 +3,182 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>موجة العبارات - تواصل بصري مبتكر</title>
+    <title>نبضات - تواصل عاطفي مبتكر</title>
     <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
-    <div class="ocean-container">
-        <!-- خلفية المحيط المتحركة -->
-        <div class="ocean-waves"></div>
-        
-        <!-- رأس التطبيق -->
-        <header class="app-header">
-            <div class="header-content">
-                <div class="logo">
-                    <i class="fas fa-water"></i>
-                    <h1>موجة العبارات</h1>
+    <div id="app">
+        <!-- شاشة الترحيب -->
+        <div id="welcome-screen" class="screen active">
+            <div class="welcome-container">
+                <div class="heart-pulse">
+                    <i class="fas fa-heart"></i>
                 </div>
-                <div class="stats">
-                    <div class="stat-item">
-                        <i class="fas fa-users"></i>
-                        <span id="online-users">127</span>
-                    </div>
-                    <div class="stat-item">
-                        <i class="fas fa-comment-dots"></i>
-                        <span id="total-waves">3,245</span>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <!-- منطقة إرسال الموجات -->
-        <div class="send-wave-container">
-            <div class="wave-input-group">
-                <input type="text" 
-                       id="waveInput" 
-                       class="wave-input" 
-                       placeholder="اكتب عبارتك وارسلها كموجة..."
-                       maxlength="100">
-                <button id="sendWaveBtn" class="send-wave-btn">
-                    <i class="fas fa-paper-plane"></i>
-                    أرسل الموجة
+                <h1 class="app-title">نبضات</h1>
+                <p class="app-subtitle">تواصل عاطفي من خلال النبضات</p>
+                <div class="pulse-animation"></div>
+                <button id="start-btn" class="btn btn-primary">
+                    <i class="fas fa-play"></i>
+                    ابدأ الرحلة
                 </button>
             </div>
-            <div class="wave-options">
-                <div class="color-picker">
-                    <label>لون الموجة:</label>
-                    <div class="color-options">
-                        <span class="color-option active" data-color="#3498db" style="background: #3498db;"></span>
-                        <span class="color-option" data-color="#e74c3c" style="background: #e74c3c;"></span>
-                        <span class="color-option" data-color="#2ecc71" style="background: #2ecc71;"></span>
-                        <span class="color-option" data-color="#f39c12" style="background: #f39c12;"></span>
-                        <span class="color-option" data-color="#9b59b6" style="background: #9b59b6;"></span>
+        </div>
+
+        <!-- شاشة تسجيل الدخول -->
+        <div id="login-screen" class="screen">
+            <div class="login-container">
+                <h2>إنشاء نبضتك الخاصة</h2>
+                <form id="user-form">
+                    <div class="form-group">
+                        <label for="username">اسمك أو لقبك</label>
+                        <input type="text" id="username" placeholder="اكتب اسمك هنا..." required>
+                    </div>
+                    <div class="form-group">
+                        <label for="mood">حالتك المزاجية الآن</label>
+                        <select id="mood" required>
+                            <option value="">اختر حالتك...</option>
+                            <option value="happy">سعيد 😊</option>
+                            <option value="excited">متحمس 🎉</option>
+                            <option value="calm">هادئ ☮️</option>
+                            <option value="thoughtful">مفكر 🤔</option>
+                            <option value="energetic">نشيط ⚡</option>
+                            <option value="peaceful">مسالم 🕊️</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="pulse-pattern">نمط نبضتك المفضل</label>
+                        <div class="pulse-patterns">
+                            <div class="pattern-option" data-pattern="steady">
+                                <div class="pattern-demo steady"></div>
+                                <span>ثابت</span>
+                            </div>
+                            <div class="pattern-option" data-pattern="rhythmic">
+                                <div class="pattern-demo rhythmic"></div>
+                                <span>إيقاعي</span>
+                            </div>
+                            <div class="pattern-option" data-pattern="gentle">
+                                <div class="pattern-demo gentle"></div>
+                                <span>لطيف</span>
+                            </div>
+                            <div class="pattern-option" data-pattern="strong">
+                                <div class="pattern-demo strong"></div>
+                                <span>قوي</span>
+                            </div>
+                        </div>
+                        <input type="hidden" id="selected-pattern" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-heart"></i>
+                        انضم إلى عالم النبضات
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- الشاشة الرئيسية -->
+        <div id="main-screen" class="screen">
+            <header class="app-header">
+                <div class="user-info">
+                    <div class="user-avatar" id="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="username" id="display-username"></span>
+                        <div class="user-mood" id="display-mood"></div>
                     </div>
                 </div>
-                <div class="wave-style">
-                    <label>نمط الموجة:</label>
-                    <select id="waveStyle">
-                        <option value="gentle">موجة هادئة</option>
-                        <option value="strong">موجة قوية</option>
-                        <option value="ripple">تموجات دائرية</option>
-                    </select>
+                <div class="header-actions">
+                    <button class="btn-icon" id="discover-btn">
+                        <i class="fas fa-compass"></i>
+                    </button>
+                    <button class="btn-icon" id="settings-btn">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- منطقة إرسال النبضات -->
+            <div class="pulse-sender">
+                <div class="pulse-button-container">
+                    <button id="pulse-btn" class="pulse-main-btn">
+                        <i class="fas fa-heart"></i>
+                        <span>أرسل نبضة</span>
+                    </button>
+                    <div class="pulse-intensity">
+                        <label>شدة النبضة</label>
+                        <input type="range" id="intensity-slider" min="1" max="10" value="5">
+                        <div class="intensity-display">
+                            <span id="intensity-value">5</span>
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="pulse-message">
+                    <input type="text" id="pulse-message" placeholder="رسالتك أو شعورك... (اختياري)">
+                </div>
+            </div>
+
+            <!-- خلية النبضات - عرض مباشر -->
+            <div class="pulse-hive">
+                <h3>خلية النبضات الحية</h3>
+                <div id="pulse-stream" class="pulse-stream">
+                    <!-- سيتم ملؤها ديناميكياً -->
+                </div>
+            </div>
+
+            <!-- قائمة المستخدمين النشطين -->
+            <div class="active-users">
+                <h3>نابضون الآن</h3>
+                <div id="users-list" class="users-list">
+                    <!-- سيتم ملؤها ديناميكياً -->
                 </div>
             </div>
         </div>
 
-        <!-- منطقة العرض الرئيسية -->
-        <main class="waves-container" id="wavesContainer">
-            <!-- الموجات ستظهر هنا ديناميكياً -->
-        </main>
-
-        <!-- شريط جانبي للموجات المميزة -->
-        <aside class="featured-waves">
-            <h3>أجمل الموجات</h3>
-            <div id="featuredWavesList" class="featured-waves-list">
-                <!-- الموجات المميزة -->
-            </div>
-        </aside>
-
-        <!-- نافذة تفاصيل الموجة -->
-        <div id="waveDetailModal" class="modal">
+        <!-- نافذة الرد على النبضة -->
+        <div id="pulse-response-modal" class="modal">
             <div class="modal-content">
-                <span class="close">&times;</span>
-                <div class="wave-detail-content">
-                    <div class="wave-detail-text"></div>
-                    <div class="wave-detail-meta">
-                        <span class="wave-time"></span>
-                        <span class="wave-author"></span>
+                <div class="modal-header">
+                    <h3>الرد على نبضة</h3>
+                    <button class="close-btn" id="close-modal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="original-pulse">
+                    <div class="pulse-header">
+                        <span class="pulse-author" id="response-author"></span>
+                        <span class="pulse-time" id="response-time"></span>
                     </div>
-                    <div class="wave-actions">
-                        <button class="like-btn">
-                            <i class="fas fa-heart"></i>
-                            <span class="like-count">0</span>
+                    <div class="pulse-content" id="response-content"></div>
+                </div>
+                <div class="response-form">
+                    <textarea id="response-text" placeholder="اكتب ردك أو شعورك..."></textarea>
+                    <div class="response-actions">
+                        <button id="send-response" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i>
+                            أرسل الرد
                         </button>
-                        <button class="share-btn">
-                            <i class="fas fa-share"></i>
-                            مشاركة
+                        <button id="pulse-back" class="btn btn-secondary">
+                            <i class="fas fa-heart"></i>
+                            نبضة رداً
                         </button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- زر المساعدة -->
-        <button class="help-btn" id="helpBtn">
-            <i class="fas fa-question"></i>
-        </button>
-
-        <!-- نافذة المساعدة -->
-        <div id="helpModal" class="modal">
-            <div class="modal-content help-content">
-                <span class="close">&times;</span>
-                <h2>كيفية استخدام موجة العبارات</h2>
-                <div class="help-sections">
-                    <div class="help-section">
-                        <h3><i class="fas fa-water"></i> ما هي الموجة؟</h3>
-                        <p>موجة هي عبارة أو فكرة تطفو على الشاشة مثل الموج في البحر، تتحرك بلطف وتختفي تدريجياً.</p>
-                    </div>
-                    <div class="help-section">
-                        <h3><i class="fas fa-pen"></i> كيف أرسل موجة؟</h3>
-                        <p>اكتب عبارتك في حقل الإدخال، اختر اللون والنمط، ثم اضغط على "أرسل الموجة".</p>
-                    </div>
-                    <div class="help-section">
-                        <h3><i class="fas fa-star"></i> الموجات المميزة</h3>
-                        <p>الموجات التي تحصل على أكثر من 5 تفاعلات تظهر في الشريط الجانبي كموجات مميزة.</p>
-                    </div>
-                </div>
-            </div>
+        <!-- إشعارات -->
+        <div id="notifications" class="notifications">
+            <!-- سيتم ملؤها ديناميكياً -->
         </div>
     </div>
+
+    <!-- صوت النبضة -->
+    <audio id="heartbeat-sound" preload="auto">
+        <source src="https://www.soundjay.com/misc/sounds/heartbeat-01a.mp3" type="audio/mpeg">
+    </audio>
 
     <script src="app.js"></script>
 </body>
