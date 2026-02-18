@@ -232,7 +232,7 @@ export default function BuilderPage() {
   const [generatedProject, setGeneratedProject] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [autoTriggered, setAutoTriggered] = useState(false);
-  const [showSidebar, setShowSidebar] = useState(true);
+  const [showSidebar, setShowSidebar] = useState(() => window.innerWidth >= 768);
 
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
   const [planText, setPlanText] = useState("");
@@ -549,7 +549,14 @@ export default function BuilderPage() {
         <div className="flex flex-1 overflow-hidden">
           {showSidebar && (
             <div
-              className="w-56 shrink-0 border-e border-[hsl(0,0%,10%)] overflow-hidden flex flex-col"
+              className="fixed inset-0 bg-black/50 z-40 md:hidden"
+              onClick={() => setShowSidebar(false)}
+              data-testid="sidebar-backdrop"
+            />
+          )}
+          {showSidebar && (
+            <div
+              className="fixed inset-y-0 start-0 z-50 w-56 md:relative md:z-auto shrink-0 border-e border-[hsl(0,0%,10%)] overflow-hidden flex flex-col"
               style={{ background: "hsl(0,0%,4%)" }}
               data-testid="sidebar-progress"
             >
@@ -660,7 +667,7 @@ export default function BuilderPage() {
           )}
 
           <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,10%)] shrink-0" style={{ background: "hsl(0,0%,5%)" }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,10%)] shrink-0" style={{ background: "hsl(0,0%,5%)" }}>
               <div className="flex items-center gap-2">
                 <Button
                   size="icon"
@@ -709,11 +716,11 @@ export default function BuilderPage() {
               </div>
             </div>
 
-            <div className="flex flex-1 overflow-hidden">
-              <div className={`flex-1 flex flex-col overflow-hidden ${showPreview ? "w-1/2" : ""}`}>
+            <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+              <div className={`flex-1 flex flex-col overflow-hidden ${showPreview ? "md:w-1/2" : ""}`}>
                 <div
                   ref={terminalRef}
-                  className="flex-1 overflow-y-auto p-3 font-mono text-[11px] leading-relaxed"
+                  className="flex-1 overflow-y-auto p-3 font-mono text-xs md:text-[11px] leading-relaxed"
                   style={{ background: "hsl(0,0%,2%)" }}
                   data-testid="terminal-main"
                 >
@@ -807,9 +814,9 @@ export default function BuilderPage() {
                 </div>
 
                 {currentStep === 2 && planText && !isGeneratingPlan && !planError && (
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[hsl(0,0%,10%)]" style={{ background: "hsl(0,0%,4%)" }}>
-                    <span className="text-[11px] text-[hsl(0,0%,40%)]">{t("builder.reviewPlan", "Review the plan above")}</span>
-                    <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-t border-[hsl(0,0%,10%)]" style={{ background: "hsl(0,0%,4%)" }}>
+                    <span className="text-[11px] text-[hsl(0,0%,40%)] hidden sm:inline">{t("builder.reviewPlan", "Review the plan above")}</span>
+                    <div className="flex items-center gap-2 flex-wrap">
                       <Button variant="outline" size="sm" onClick={handleStartOver} className="text-[11px]" data-testid="button-reject-plan">
                         {t("builder.reject", "Reject")}
                       </Button>
@@ -822,14 +829,14 @@ export default function BuilderPage() {
                 )}
 
                 {currentStep >= 4 && generatedProject && (
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[hsl(0,0%,10%)]" style={{ background: "hsl(0,0%,4%)" }}>
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                      <span className="text-[11px] text-[hsl(0,0%,55%)]">
-                        {t("builder.projectReady", "Project Generated!")} — {generatedProject}
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-t border-[hsl(0,0%,10%)]" style={{ background: "hsl(0,0%,4%)" }}>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                      <span className="text-[11px] text-[hsl(0,0%,55%)] truncate">
+                        <span className="hidden sm:inline">{t("builder.projectReady", "Project Generated!")} — </span>{generatedProject}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <Button
                         size="sm"
                         variant="ghost"
@@ -838,17 +845,17 @@ export default function BuilderPage() {
                         data-testid="button-toggle-preview"
                       >
                         {showPreview ? <Minimize2 className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                        {t("builder.preview", "Preview")}
+                        <span className="hidden sm:inline">{t("builder.preview", "Preview")}</span>
                       </Button>
                       <Button size="sm" variant="ghost" asChild className="text-[11px]" data-testid="button-download-project">
                         <a href={`/api/projects/${generatedProject}/download`} download>
                           <Download className="w-3 h-3" />
-                          {t("builder.download", "Download")}
+                          <span className="hidden sm:inline">{t("builder.download", "Download")}</span>
                         </a>
                       </Button>
                       <Button size="sm" variant="outline" onClick={handleStartOver} className="gap-1.5 text-[11px]" data-testid="button-create-another">
                         <Sparkles className="w-3 h-3" />
-                        {t("builder.createAnother", "New")}
+                        <span className="hidden sm:inline">{t("builder.createAnother", "New")}</span>
                       </Button>
                     </div>
                   </div>
@@ -856,7 +863,7 @@ export default function BuilderPage() {
               </div>
 
               {showPreview && generatedProject && (
-                <div className="w-1/2 border-s border-[hsl(0,0%,10%)] flex flex-col" data-testid="container-live-preview">
+                <div className="w-full md:w-1/2 max-h-[50vh] md:max-h-none border-t md:border-t-0 md:border-s border-[hsl(0,0%,10%)] flex flex-col" data-testid="container-live-preview">
                   <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,10%)]" style={{ background: "hsl(0,0%,5%)" }}>
                     <div className="flex items-center gap-2">
                       <Monitor className="w-3.5 h-3.5 text-[hsl(199,89%,48%)]" />
@@ -882,7 +889,7 @@ export default function BuilderPage() {
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto">
-          <div className="max-w-5xl mx-auto px-6 py-8 space-y-6">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
             <div className="text-center space-y-3 pt-8 pb-4 relative" data-testid="container-hero">
               <div
                 className="absolute inset-0 pointer-events-none"
@@ -934,7 +941,7 @@ export default function BuilderPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-8 sm:gap-14 py-4" data-testid="container-arch-diagram">
+            <div className="flex items-center justify-center gap-4 sm:gap-8 md:gap-14 py-4 flex-wrap" data-testid="container-arch-diagram">
               {[
                 { icon: Code2, label: t("builder.frontend", "Frontend"), color: "hsl(199,89%,48%)" },
                 { icon: Server, label: t("builder.backend", "Backend"), color: "hsl(199,70%,42%)" },
