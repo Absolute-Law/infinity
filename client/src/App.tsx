@@ -45,6 +45,7 @@ import HomePage from "@/pages/home";
 import InfinityEnginePage from "@/pages/infinity-engine";
 import TerminalPage from "@/pages/terminal";
 import KnowledgeBasePage from "@/pages/knowledge-base";
+import InventionsPage from "@/pages/inventions";
 
 function Router() {
   return (
@@ -77,6 +78,7 @@ function Router() {
       <Route path="/infinity-engine" component={InfinityEnginePage} />
       <Route path="/terminal" component={TerminalPage} />
       <Route path="/knowledge-base" component={KnowledgeBasePage} />
+      <Route path="/inventions" component={InventionsPage} />
       <Route component={NotFound} />
     </Switch>
   );

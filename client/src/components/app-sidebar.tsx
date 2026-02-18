@@ -84,6 +84,7 @@ const navGroups: NavGroup[] = [
       { titleKey: "nav.agent", url: "/agent", icon: Bot },
       { titleKey: "nav.infinityEngine", url: "/infinity-engine", icon: Brain },
       { titleKey: "rag.title", url: "/knowledge-base", icon: BookOpen },
+      { titleKey: "nav.inventions", url: "/inventions", icon: Zap },
     ],
   },
   {
@@ -122,7 +123,7 @@ function CollapsibleGroup({
   expanded: boolean;
   onToggle: () => void;
   location: string;
-  t: (key: string, fallback?: string) => string;
+  t: any;
   incidentCount: number;
   isAdmin: boolean;
 }) {

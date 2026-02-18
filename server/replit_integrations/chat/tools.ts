@@ -7,6 +7,7 @@ import archiver from "archiver";
 import { db } from "../../db";
 import { sql, desc, eq, ilike, or } from "drizzle-orm";
 import { evolutionRecords, knowledgeNodes, healingRecords, actionLogs } from "@shared/schema";
+import { iceOmega } from "../../ice-omega-engine";
 
 const execAsync = promisify(exec);
 
@@ -1343,6 +1344,12 @@ export async function findFiles(pattern: string, directory: string = "."): Promi
 }
 
 export async function selfEvolve(domain: string, userId?: string): Promise<ToolResult> {
+  let iceInsight = "";
+  try {
+    const decomp = iceOmega.quantumDecompose(domain);
+    iceInsight = ` [ICE Quantum: ${decomp.collapsedPath.name}, confidence: ${Math.round(decomp.confidence * 100)}%]`;
+  } catch {}
+
   try {
     const thirtyDays = new Date(Date.now() - 30 * 86400000);
     const sevenDays = new Date(Date.now() - 7 * 86400000);
@@ -1404,9 +1411,9 @@ export async function selfEvolve(domain: string, userId?: string): Promise<ToolR
       improvements.push(`Over-reliance on ${topTools[0].name} (${topTools[0].count}/${totalActions}) — diversify tool usage`);
     if (improvements.length === 0) improvements.push(`Performance optimal — maintaining current capabilities`);
 
-    const capabilityGain = improvements.length > 1
+    const capabilityGain = (improvements.length > 1
       ? `Identified ${improvements.length} evolution opportunities in ${domain}`
-      : `System performing optimally in ${domain}`;
+      : `System performing optimally in ${domain}`) + iceInsight;
 
     const [record] = await db.insert(evolutionRecords).values({
       userId: userId || "system",

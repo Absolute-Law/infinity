@@ -36,7 +36,157 @@ import {
   Shield,
   Sparkles,
 } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import AdminSuperpowers from "@/components/admin-superpowers";
+
+interface IceInvention {
+  id: string;
+  name: string;
+  nameAr: string;
+  category: string;
+  status: string;
+  version: string;
+  metrics: {
+    activationCount: number;
+    successRate: number;
+    lastUsed: number;
+    totalProcessingMs: number;
+  };
+}
+
+interface IceHealth {
+  status: string;
+  uptime: number;
+  inventions: { total: number; active: number; standby: number; disabled: number };
+  memory: { entries: number; maxSize: number };
+  swarm: { activeAgents: number };
+}
+
+function IceOmegaDashboard() {
+  const { t } = useTranslation();
+
+  const { data: inventions, isLoading: invLoading } = useQuery<IceInvention[]>({
+    queryKey: ["/api/ice-omega/inventions"],
+    refetchInterval: 10000,
+  });
+
+  const { data: health, isLoading: healthLoading } = useQuery<IceHealth>({
+    queryKey: ["/api/ice-omega/health"],
+    refetchInterval: 5000,
+  });
+
+  if (invLoading || healthLoading) {
+    return (
+      <div className="flex items-center justify-center py-12" data-testid="loading-ice-omega">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const h = health;
+  const categoryColors: Record<string, string> = {
+    cognitive: "text-cyan-500",
+    defense: "text-amber-500",
+    production: "text-emerald-500",
+    physical: "text-purple-500",
+  };
+
+  const categoryLabels: Record<string, string> = {
+    cognitive: "العقل المعرفي",
+    defense: "الدفاع والتحسين",
+    production: "المصانع الإنتاجية",
+    physical: "الجسد المادي",
+  };
+
+  const healthStats = [
+    { icon: Activity, label: t("admin.iceStatus", "حالة النظام"), value: h?.status === "operational" ? "تشغيلي" : h?.status || "-", color: "text-green-500", testId: "stat-ice-status" },
+    { icon: Zap, label: t("admin.iceInventions", "الاختراعات"), value: h?.inventions.total || 0, sub: `${h?.inventions.active || 0} نشط`, color: "text-cyan-500", testId: "stat-ice-inventions" },
+    { icon: Brain, label: t("admin.iceMemory", "الذاكرة"), value: h?.memory.entries || 0, sub: `من ${h?.memory.maxSize || 0}`, color: "text-indigo-500", testId: "stat-ice-memory" },
+    { icon: Users, label: t("admin.iceSwarm", "عملاء السرب"), value: h?.swarm.activeAgents || 0, color: "text-yellow-500", testId: "stat-ice-swarm" },
+  ];
+
+  const totalActivations = inventions?.reduce((s, i) => s + (i.metrics.activationCount || 0), 0) || 0;
+  const avgSuccess = inventions?.length ? Math.round(inventions.reduce((s, i) => s + (i.metrics.successRate || 0), 0) / inventions.length) : 0;
+
+  return (
+    <div className="space-y-6" data-testid="section-ice-omega">
+      <div className="border border-border rounded-lg" data-testid="stat-grid-ice">
+        <div className="grid grid-cols-2 sm:grid-cols-4">
+          {healthStats.map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.testId}
+                className={`px-4 py-3 ${idx > 0 ? "border-l border-border" : ""}`}
+                data-testid={item.testId}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground">{item.label}</p>
+                    <p className="text-2xl font-bold tabular-nums">{item.value}</p>
+                    {"sub" in item && item.sub && <p className="text-[10px] text-muted-foreground">{item.sub}</p>}
+                  </div>
+                  <div className={`p-2 rounded-md bg-muted ${item.color}`}>
+                    <Icon className="w-4 h-4" />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <Card className="px-4 py-3" data-testid="stat-ice-total-activations">
+          <p className="text-xs text-muted-foreground">إجمالي التنشيطات</p>
+          <p className="text-xl font-bold tabular-nums">{totalActivations}</p>
+        </Card>
+        <Card className="px-4 py-3" data-testid="stat-ice-avg-success">
+          <p className="text-xs text-muted-foreground">متوسط النجاح</p>
+          <p className="text-xl font-bold tabular-nums">{avgSuccess}%</p>
+        </Card>
+        <Card className="px-4 py-3" data-testid="stat-ice-uptime">
+          <p className="text-xs text-muted-foreground">وقت التشغيل</p>
+          <p className="text-xl font-bold tabular-nums">{h ? Math.round(h.uptime / 60) : 0} د</p>
+        </Card>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="text-base font-semibold flex items-center gap-2">
+          <Zap className="w-4 h-4 text-primary" />
+          الاختراعات الـ 27
+        </h3>
+        <div className="border border-border rounded-lg divide-y divide-border">
+          {inventions?.map((inv, idx) => (
+            <div
+              key={inv.id}
+              className="flex items-center justify-between gap-3 px-4 py-2.5 hover-elevate"
+              data-testid={`row-invention-${inv.id}`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="text-xs text-muted-foreground font-mono w-6 shrink-0">#{String(idx + 1).padStart(2, "0")}</span>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">{inv.nameAr || inv.name}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{inv.name}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Badge variant="outline" className={`text-[10px] ${categoryColors[inv.category] || ""}`}>
+                  {categoryLabels[inv.category] || inv.category}
+                </Badge>
+                <span className="flex items-center gap-1">
+                  <span className={`w-1.5 h-1.5 rounded-full ${inv.status === "active" ? "bg-green-500" : inv.status === "standby" ? "bg-yellow-500" : "bg-red-500"}`} />
+                  <span className="text-[10px] text-muted-foreground">{inv.metrics.activationCount || 0}x</span>
+                </span>
+                <span className="text-[10px] text-muted-foreground tabular-nums">{Math.round(inv.metrics.successRate || 0)}%</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface AdminUser {
   id: string;
@@ -339,6 +489,9 @@ export default function AdminPage() {
             <TabsTrigger value="superpowers" data-testid="tab-superpowers" className="gap-1.5">
               <Sparkles className="w-3.5 h-3.5" />{t("admin.tabSuperpowers", "Superpowers")}
             </TabsTrigger>
+            <TabsTrigger value="ice-omega" data-testid="tab-ice-omega" className="gap-1.5">
+              <Zap className="w-3.5 h-3.5" />{t("admin.tabIceOmega", "ICE Omega")}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6 mt-4">
@@ -508,6 +661,10 @@ export default function AdminPage() {
 
           <TabsContent value="superpowers" className="mt-4">
             <AdminSuperpowers />
+          </TabsContent>
+
+          <TabsContent value="ice-omega" className="space-y-6 mt-4">
+            <IceOmegaDashboard />
           </TabsContent>
         </Tabs>
       </div>

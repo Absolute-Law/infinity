@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import OpenAI from "openai";
 import { infinityEngine } from "./infinity-engine";
+import { iceOmega } from "./ice-omega-engine";
 import { startWorker, stopWorker, isWorkerRunning, listFiles, readAllFiles, getWorkspaceSize } from "./infinity-worker";
 import { db } from "./db";
 import { infinityJobs, executionSteps, executionReplays, agentConfigs, infinityAgents, agentLogs, qualityGates, riskReports, ethicalViolations, systemSettings } from "@shared/schema";
@@ -209,6 +210,10 @@ export function registerInfinityRoutes(app: Express): void {
       priority: priority || "MEDIUM",
       status: "QUEUED",
     }).returning();
+
+    try {
+      iceOmega.quantumDecompose(instruction);
+    } catch {}
 
     res.status(201).json(job);
   });

@@ -11,6 +11,7 @@ import { registerChatRoutes } from "./replit_integrations/chat";
 import { setupAuth, registerAuthRoutes, isAuthenticated, isApproved, getSession } from "./replit_integrations/auth";
 import { registerInfinityRoutes } from "./infinity-routes";
 import { setupTerminalWebSocket } from "./terminal";
+import { iceOmega } from "./ice-omega-engine";
 import { InfinityModel } from "./infinity-model";
 import { ragEngine } from "./rag-engine";
 import OpenAI from "openai";
@@ -249,6 +250,121 @@ for(let i=0;i<15;i++){const s=document.createElement('div');s.className='snowfla
     } catch (err: any) {
       console.error("[InfinityModel Quick] Error:", err?.message);
       res.status(500).json({ error: err?.message || "Unknown error" });
+    }
+  });
+
+  app.get("/api/ice-omega/inventions", isAuthenticated, async (_req, res) => {
+    try {
+      const inventions = iceOmega.getAllInventions();
+      res.json(inventions);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Failed to get inventions" });
+    }
+  });
+
+  app.get("/api/ice-omega/health", isAuthenticated, async (_req, res) => {
+    try {
+      const health = iceOmega.getSystemHealth();
+      res.json(health);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Failed to get system health" });
+    }
+  });
+
+  app.get("/api/ice-omega/identity", isAuthenticated, async (_req, res) => {
+    try {
+      const identity = iceOmega.getEntityIdentity();
+      res.json(identity);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Failed to get entity identity" });
+    }
+  });
+
+  app.post("/api/ice-omega/quantum-decompose", isAuthenticated, async (req, res) => {
+    try {
+      const { prompt } = req.body;
+      if (!prompt || typeof prompt !== "string") {
+        return res.status(400).json({ error: "prompt is required and must be a string" });
+      }
+      const result = iceOmega.quantumDecompose(prompt);
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Failed to decompose task" });
+    }
+  });
+
+  app.post("/api/ice-omega/ethics-check", isAuthenticated, async (req, res) => {
+    try {
+      const { actionType, details } = req.body;
+      if (!actionType || typeof actionType !== "string") {
+        return res.status(400).json({ error: "actionType is required and must be a string" });
+      }
+      const result = iceOmega.evaluateEthics(actionType, details || {});
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Failed to evaluate ethics" });
+    }
+  });
+
+  app.post("/api/ice-omega/swarm/spawn", isAuthenticated, async (req, res) => {
+    try {
+      const { roles } = req.body;
+      if (!roles || !Array.isArray(roles) || roles.length === 0) {
+        return res.status(400).json({ error: "roles is required and must be a non-empty array of strings" });
+      }
+      const agents = iceOmega.spawnSwarm(roles);
+      res.json(agents);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Failed to spawn swarm agents" });
+    }
+  });
+
+  app.post("/api/ice-omega/swarm/execute", isAuthenticated, async (req, res) => {
+    try {
+      const { mission } = req.body;
+      if (!mission || typeof mission !== "string") {
+        return res.status(400).json({ error: "mission is required and must be a string" });
+      }
+      const result = iceOmega.executeSwarmMission(mission);
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Failed to execute swarm mission" });
+    }
+  });
+
+  app.post("/api/ice-omega/compress-context", isAuthenticated, async (req, res) => {
+    try {
+      const { messages } = req.body;
+      if (!messages || !Array.isArray(messages) || messages.length === 0) {
+        return res.status(400).json({ error: "messages is required and must be a non-empty array" });
+      }
+      const result = iceOmega.compressContext(messages);
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Failed to compress context" });
+    }
+  });
+
+  app.post("/api/ice-omega/synthesize", isAuthenticated, async (req, res) => {
+    try {
+      const { targetDomain, sourceDomain, problem } = req.body;
+      if (!targetDomain || !sourceDomain || !problem) {
+        return res.status(400).json({ error: "targetDomain, sourceDomain, and problem are all required" });
+      }
+      const result = iceOmega.synthesizeKnowledge(targetDomain, sourceDomain, problem);
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Failed to synthesize knowledge" });
+    }
+  });
+
+  app.get("/api/ice-omega/inventions/:category", isAuthenticated, async (req, res) => {
+    try {
+      const { category } = req.params;
+      const inventions = iceOmega.getInventionsByCategory(category as string);
+      res.json(inventions);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Failed to get inventions by category" });
     }
   });
 

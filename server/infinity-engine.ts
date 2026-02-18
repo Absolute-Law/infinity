@@ -2,6 +2,7 @@ import { createHash, createHmac } from "crypto";
 import { db } from "./db";
 import { auditLogs, memoryEntries, incidents, policies } from "@shared/schema";
 import { eq, desc, sql, and, gte } from "drizzle-orm";
+import { iceOmega } from "./ice-omega-engine";
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -540,6 +541,13 @@ export class InfinitySupremeEngine {
       alternatives.push("Rephrase your request to focus on constructive outcomes");
     }
 
+    try {
+      const ethicsResult = iceOmega.evaluateEthics("command_execution", { command: input, context: "infinity_pipeline" });
+      if (!ethicsResult.allowed) {
+        violations.push({ name: "ICE_ETHICS", policyId: "ice-omega-ethics", severity: "MEDIUM", pattern: ethicsResult.reason });
+      }
+    } catch {}
+
     if (violations.length > 0) {
       this.logAudit("SAFETY_VIOLATION", "SUPERVISOR", input.substring(0, 500), `Violations: ${violations.map(v => v.name).join(", ")}`);
     }
@@ -766,6 +774,11 @@ export class InfinitySupremeEngine {
       };
     }
 
+    let iceDecomposition: any = null;
+    try {
+      iceDecomposition = iceOmega.quantumDecompose(instruction);
+    } catch {}
+
     const routing = this.routeToEngine(instruction);
     const dag = this.buildDAG(instruction);
     const simulation = this.simulate(dag.steps);
@@ -844,7 +857,8 @@ export class InfinitySupremeEngine {
       `Reviewer: ${taskResults.reviewer ? "PASS" : "FAIL"} (score: ${qualityScore}/100)`,
       `Security: ${taskResults.security ? "PASS" : "FAIL"} (risk: ${riskScore}/100)`,
       `Meta: ${decision}`,
-    ].join("\n");
+      iceDecomposition ? `ICE Omega: ${iceDecomposition.superpositionPaths.length} paths analyzed, confidence: ${Math.round(iceDecomposition.confidence * 100)}%` : "",
+    ].filter(Boolean).join("\n");
 
     await this.logAudit("PIPELINE_END", "SUPERVISOR", instruction.substring(0, 200), summary);
 
