@@ -3,126 +3,355 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>صوتي - تواصل صوتي ممتع</title>
+    <title>صدى - التواصل الصوتي التفاعلي</title>
     <link rel="stylesheet" href="styles.css">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
-    <div class="app-container">
-        <!-- شريط التنقل العلوي -->
-        <header class="header">
-            <div class="logo">
-                <i class="fas fa-microphone-alt"></i>
-                <span>صوتي</span>
-            </div>
-            <div class="user-info">
-                <span class="username">أنا</span>
-                <div class="avatar">
-                    <i class="fas fa-user"></i>
+    <div id="app">
+        <!-- شاشة الترحيب -->
+        <div id="welcomeScreen" class="screen active">
+            <div class="welcome-container">
+                <div class="logo">
+                    <i class="fas fa-waveform-lines"></i>
+                    <h1>صدى</h1>
+                    <p>حيث تتجلى أصواتكم في عالم من التفاعل</p>
                 </div>
-            </div>
-        </header>
-
-        <!-- منطقة الدردشة -->
-        <main class="chat-container">
-            <div class="messages-area" id="messagesArea">
-                <!-- الرسائل ستظهر هنا -->
-            </div>
-            
-            <!-- منطقة الإدخال -->
-            <div class="input-area">
-                <div class="input-container">
-                    <button class="voice-btn" id="voiceBtn">
-                        <i class="fas fa-microphone"></i>
-                    </button>
-                    
-                    <div class="text-input-container">
-                        <input type="text" id="messageInput" placeholder="اكتب رسالتك أو استخدم الصوت..." />
-                        <button class="emoji-btn" id="emojiBtn">
-                            <i class="fas fa-smile"></i>
-                        </button>
-                    </div>
-                    
-                    <button class="send-btn" id="sendBtn">
-                        <i class="fas fa-paper-plane"></i>
+                
+                <div class="user-setup">
+                    <input type="text" id="usernameInput" placeholder="أدخل اسمك المستعار..." maxlength="20">
+                    <button id="startBtn" class="btn-primary">
+                        <i class="fas fa-play"></i>
+                        ابدأ الرحلة
                     </button>
                 </div>
                 
-                <!-- أزرار المؤثرات -->
-                <div class="effects-bar">
-                    <button class="effect-btn" data-effect="applause">
-                        <i class="fas fa-hands"></i>
-                    </button>
-                    <button class="effect-btn" data-effect="laugh">
-                        <i class="fas fa-laugh"></i>
-                    </button>
-                    <button class="effect-btn" data-effect="love">
-                        <i class="fas fa-heart"></i>
-                    </button>
-                    <button class="effect-btn" data-effect="surprise">
-                        <i class="fas fa-surprise"></i>
-                    </button>
-                    <button class="effect-btn" data-effect="temp-photo">
-                        <i class="fas fa-camera"></i>
-                    </button>
+                <div class="features-preview">
+                    <div class="feature">
+                        <i class="fas fa-microphone"></i>
+                        <span>رسائل صوتية سريعة</span>
+                    </div>
+                    <div class="feature">
+                        <i class="fas fa-gamepad"></i>
+                        <span>تحديات صوتية تفاعلية</span>
+                    </div>
+                    <div class="feature">
+                        <i class="fas fa-users"></i>
+                        <span>غرف صوتية عامة</span>
+                    </div>
                 </div>
             </div>
-        </main>
+        </div>
 
-        <!-- شاشة التسجيل الصوتي -->
-        <div class="voice-recorder" id="voiceRecorder">
-            <div class="recorder-content">
-                <div class="recording-indicator">
-                    <div class="pulse-circle"></div>
-                    <i class="fas fa-microphone"></i>
+        <!-- الشاشة الرئيسية -->
+        <div id="mainScreen" class="screen">
+            <header class="main-header">
+                <div class="header-content">
+                    <div class="app-title">
+                        <i class="fas fa-waveform-lines"></i>
+                        <span>صدى</span>
+                    </div>
+                    <div class="user-info">
+                        <span id="currentUser" class="username"></span>
+                        <button id="logoutBtn" class="btn-icon">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </div>
                 </div>
-                <p class="recording-text">جاري التسجيل...</p>
-                <div class="recording-timer" id="recordingTimer">00:00</div>
-                <button class="stop-recording" id="stopRecording">
-                    <i class="fas fa-stop"></i>
+            </header>
+
+            <main class="main-content">
+                <!-- قسم الغرف الصوتية -->
+                <section class="rooms-section">
+                    <div class="section-header">
+                        <h2>الغرف الصوتية</h2>
+                        <button id="createRoomBtn" class="btn-secondary">
+                            <i class="fas fa-plus"></i>
+                            إنشاء غرفة
+                        </button>
+                    </div>
+                    
+                    <div id="roomsList" class="rooms-list">
+                        <!-- سيتم ملؤه ديناميكياً -->
+                    </div>
+                </section>
+
+                <!-- قسم التحديات الصوتية -->
+                <section class="challenges-section">
+                    <div class="section-header">
+                        <h2>التحديات الصوتية</h2>
+                        <button id="randomChallengeBtn" class="btn-secondary">
+                            <i class="fas fa-random"></i>
+                            تحدي عشوائي
+                        </button>
+                    </div>
+                    
+                    <div id="currentChallenge" class="current-challenge">
+                        <div class="challenge-card">
+                            <div class="challenge-icon">
+                                <i class="fas fa-gamepad"></i>
+                            </div>
+                            <div class="challenge-content">
+                                <h3 id="challengeTitle">ابدأ تحدياً صوتياً!</h3>
+                                <p id="challengeDescription">اختر تحدياً من القائمة أو اضغط على زر التحدي العشوائي</p>
+                                <div id="challengeTimer" class="challenge-timer hidden">
+                                    <span class="timer-label">الوقت المتبقي:</span>
+                                    <span id="timerDisplay" class="timer-display">00:30</span>
+                                </div>
+                            </div>
+                            <div class="challenge-actions">
+                                <button id="startChallengeBtn" class="btn-primary">
+                                    <i class="fas fa-play"></i>
+                                    ابدأ
+                                </button>
+                                <button id="recordResponseBtn" class="btn-record hidden">
+                                    <i class="fas fa-microphone"></i>
+                                    سجل ردك
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="challenges-list">
+                        <div class="challenge-item" data-challenge="tongue-twister">
+                            <i class="fas fa-comments"></i>
+                            <span>لف الألسنة</span>
+                        </div>
+                        <div class="challenge-item" data-challenge="sound-imitation">
+                            <i class="fas fa-volume-up"></i>
+                            <span>تقليد الأصوات</span>
+                        </div>
+                        <div class="challenge-item" data-challenge="story-telling">
+                            <i class="fas fa-book-open"></i>
+                            <span>سرد القصص</span>
+                        </div>
+                        <div class="challenge-item" data-challenge="poetry">
+                            <i class="fas fa-feather"></i>
+                            <span>الشعر والإلقاء</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- قسم الرسائل الصوتية -->
+                <section class="messages-section">
+                    <div class="section-header">
+                        <h2>رسائلي الصوتية</h2>
+                        <button id="newMessageBtn" class="btn-primary">
+                            <i class="fas fa-plus"></i>
+                            رسالة جديدة
+                        </button>
+                    </div>
+                    
+                    <div id="messagesList" class="messages-list">
+                        <!-- سيتم ملؤه ديناميكياً -->
+                    </div>
+                </section>
+            </main>
+
+            <!-- مشغل الصوت -->
+            <div id="audioPlayer" class="audio-player hidden">
+                <div class="player-content">
+                    <div class="player-info">
+                        <span id="playerTitle">جاري التشغيل...</span>
+                        <span id="playerDuration" class="duration">00:00</span>
+                    </div>
+                    <div class="player-controls">
+                        <button id="playPauseBtn" class="player-btn">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <button id="stopBtn" class="player-btn">
+                            <i class="fas fa-stop"></i>
+                        </button>
+                        <div class="progress-container">
+                            <div id="progressBar" class="progress-bar">
+                                <div id="progressFill" class="progress-fill"></div>
+                            </div>
+                            <span id="currentTime" class="time">00:00</span>
+                        </div>
+                        <button id="closePlayerBtn" class="player-btn close-btn">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- شاشة تسجيل الصوت -->
+            <div id="recordingScreen" class="recording-overlay hidden">
+                <div class="recording-container">
+                    <div class="recording-header">
+                        <h3 id="recordingTitle">تسجيل رسالة صوتية</h3>
+                        <button id="closeRecordingBtn" class="btn-icon">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="recording-visualizer">
+                        <div id="visualizer" class="visualizer">
+                            <div class="waveform">
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                            </div>
+                        </div>
+                        <div id="recordingStatus" class="recording-status">
+                            <span>اضغط على زر التسجيل للبدء</span>
+                        </div>
+                        <div id="recordingTimer" class="recording-timer hidden">
+                            <span>00:00</span>
+                        </div>
+                    </div>
+                    
+                    <div class="recording-controls">
+                        <button id="recordBtn" class="record-btn">
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                        <button id="stopRecordingBtn" class="stop-btn hidden">
+                            <i class="fas fa-stop"></i>
+                        </button>
+                        <button id="playRecordingBtn" class="play-btn hidden">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <button id="sendRecordingBtn" class="send-btn hidden">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                    
+                    <div id="recordingInfo" class="recording-info hidden">
+                        <input type="text" id="messageTitle" placeholder="عنوان الرسالة (اختياري)...">
+                        <textarea id="messageDescription" placeholder="وصف الرسالة (اختياري)..." rows="2"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شاشة الغرفة الصوتية -->
+        <div id="roomScreen" class="screen">
+            <header class="room-header">
+                <button id="backToMainBtn" class="btn-icon">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <div class="room-info">
+                    <h2 id="roomTitle">غرفة صوتية</h2>
+                    <span id="roomParticipants" class="participants-count">0 مشارك</span>
+                </div>
+                <button id="roomSettingsBtn" class="btn-icon">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </header>
+
+            <main class="room-content">
+                <div id="participantsList" class="participants-list">
+                    <!-- سيتم ملؤه ديناميكياً -->
+                </div>
+                
+                <div class="room-controls">
+                    <button id="muteBtn" class="control-btn">
+                        <i class="fas fa-microphone"></i>
+                        <span>كتم</span>
+                    </button>
+                    <button id="speakBtn" class="control-btn active">
+                        <i class="fas fa-hand-paper"></i>
+                        <span>طلب الكلام</span>
+                    </button>
+                    <button id="leaveRoomBtn" class="control-btn leave-btn">
+                        <i class="fas fa-phone-slash"></i>
+                        <span>مغادرة</span>
+                    </button>
+                </div>
+
+                <div class="room-messages">
+                    <div id="roomMessages" class="messages-container">
+                        <!-- سيتم ملؤه ديناميكياً -->
+                    </div>
+                    <div class="room-input-area">
+                        <input type="text" id="roomMessageInput" placeholder="اكتب رسالة...">
+                        <button id="sendRoomMessageBtn" class="btn-icon">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- نافذة إنشاء الغرفة -->
+        <div id="createRoomModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>إنشاء غرفة صوتية جديدة</h3>
+                    <button class="close-modal" data-modal="createRoomModal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="roomNameInput">اسم الغرفة:</label>
+                        <input type="text" id="roomNameInput" placeholder="مثال: غرفة النقاش المسائية">
+                    </div>
+                    <div class="form-group">
+                        <label for="roomDescriptionInput">وصف الغرفة:</label>
+                        <textarea id="roomDescriptionInput" placeholder="صف الغرفة وموضوع النقاش..." rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="roomMaxParticipants">الحد الأقصى للمشاركين:</label>
+                        <select id="roomMaxParticipants">
+                            <option value="5">5</option>
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="roomPrivateCheckbox">
+                            غرفة خاصة (تتطلب رابط دعوة)
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" data-modal="createRoomModal">إلغاء</button>
+                    <button id="createRoomSubmitBtn" class="btn-primary">إنشاء الغرفة</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- نافذة التحديات -->
+        <div id="challengeModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modalChallengeTitle">تحدي صوتي</h3>
+                    <button class="close-modal" data-modal="challengeModal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div id="modalChallengeContent">
+                        <!-- سيتم ملؤه ديناميكياً -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" data-modal="challengeModal">إغلاق</button>
+                    <button id="startModalChallengeBtn" class="btn-primary">ابدأ التحدي</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريط الإشعارات -->
+        <div id="notification" class="notification hidden">
+            <div class="notification-content">
+                <i id="notificationIcon" class="fas fa-info-circle"></i>
+                <span id="notificationText"></span>
+                <button id="closeNotificationBtn" class="close-notification">
+                    <i class="fas fa-times"></i>
                 </button>
             </div>
         </div>
-
-        <!-- نافذة الايموجي -->
-        <div class="emoji-picker" id="emojiPicker">
-            <div class="emoji-grid">
-                <span class="emoji">😊</span>
-                <span class="emoji">😂</span>
-                <span class="emoji">❤️</span>
-                <span class="emoji">👍</span>
-                <span class="emoji">🎉</span>
-                <span class="emoji">🔥</span>
-                <span class="emoji">💪</span>
-                <span class="emoji">🤔</span>
-                <span class="emoji">😍</span>
-                <span class="emoji">🙏</span>
-                <span class="emoji">✨</span>
-                <span class="emoji">💯</span>
-            </div>
-        </div>
-
-        <!-- معاينة الصورة المؤقتة -->
-        <div class="temp-photo-preview" id="tempPhotoPreview">
-            <div class="preview-content">
-                <canvas id="tempCanvas"></canvas>
-                <div class="preview-controls">
-                    <span class="time-left" id="timeLeft">10</span>
-                    <button class="send-photo-btn" id="sendPhotoBtn">
-                        <i class="fas fa-check"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
     </div>
-
-    <!-- تأثيرات صوتية مخفية -->
-    <audio id="applauseSound" preload="auto">
-        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT" type="audio/wav">
-    </audio>
-    <audio id="notificationSound" preload="auto">
-        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT" type="audio/wav">
-    </audio>
 
     <script src="app.js"></script>
 </body>

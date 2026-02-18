@@ -3,296 +3,131 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>همسة - رسائل صوتية تختفي</title>
+    <title>موجة العبارات - تواصل بصري مبتكر</title>
     <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
-    <div id="app">
-        <!-- شاشة التحميل -->
-        <div id="loadingScreen" class="loading-screen active">
-            <div class="loading-content">
+    <div class="ocean-container">
+        <!-- خلفية المحيط المتحركة -->
+        <div class="ocean-waves"></div>
+        
+        <!-- رأس التطبيق -->
+        <header class="app-header">
+            <div class="header-content">
                 <div class="logo">
-                    <i class="fas fa-microphone-alt"></i>
-                    <h1>همسة</h1>
-                    <p>رسائل صوتية تختفي</p>
+                    <i class="fas fa-water"></i>
+                    <h1>موجة العبارات</h1>
                 </div>
-                <div class="loading-spinner"></div>
-            </div>
-        </div>
-
-        <!-- شاشة التسجيل والدخول -->
-        <div id="authScreen" class="screen">
-            <div class="auth-container">
-                <div class="auth-header">
-                    <div class="app-logo">
-                        <i class="fas fa-microphone-alt"></i>
-                        <h1>همسة</h1>
+                <div class="stats">
+                    <div class="stat-item">
+                        <i class="fas fa-users"></i>
+                        <span id="online-users">127</span>
                     </div>
-                    <p class="app-description">
-                        شارك لحظاتك الصوتية مع الأصدقاء، وتختفي الرسائل بعد الاستماع
-                    </p>
-                </div>
-
-                <div class="auth-form">
-                    <div class="form-group">
-                        <label for="username">اسم المستخدم</label>
-                        <input type="text" id="username" placeholder="اختر اسم مستخدم فريد">
-                    </div>
-                    <div class="form-group">
-                        <label for="displayName">الاسم الظاهر</label>
-                        <input type="text" id="displayName" placeholder="اسمك كما سيظهر للآخرين">
-                    </div>
-                    <button id="startApp" class="btn btn-primary">
-                        <i class="fas fa-arrow-left"></i>
-                        ابدأ الرحلة
-                    </button>
-                </div>
-
-                <div class="auth-features">
-                    <div class="feature">
-                        <i class="fas fa-lock"></i>
-                        <span>خصوصية تامة</span>
-                    </div>
-                    <div class="feature">
-                        <i class="fas fa-clock"></i>
-                        <span>رسائل مؤقتة</span>
-                    </div>
-                    <div class="feature">
-                        <i class="fas fa-heart"></i>
-                        <span>تفاعل فوري</span>
+                    <div class="stat-item">
+                        <i class="fas fa-comment-dots"></i>
+                        <span id="total-waves">3,245</span>
                     </div>
                 </div>
             </div>
-        </div>
+        </header>
 
-        <!-- الشاشة الرئيسية -->
-        <div id="mainScreen" class="screen">
-            <!-- شريط التنقل العلوي -->
-            <header class="main-header">
-                <div class="header-left">
-                    <button id="profileButton" class="btn-icon">
-                        <i class="fas fa-user"></i>
-                    </button>
-                    <h2>همسة</h2>
-                </div>
-                <div class="header-right">
-                    <button id="newChatButton" class="btn-icon">
-                        <i class="fas fa-plus"></i>
-                    </button>
-                    <button id="settingsButton" class="btn-icon">
-                        <i class="fas fa-cog"></i>
-                    </button>
-                </div>
-            </header>
-
-            <!-- قائمة الدردشات -->
-            <div class="chats-container">
-                <div id="chatsList" class="chats-list">
-                    <!-- سيتم ملؤها بالدردشات من JavaScript -->
-                </div>
-
-                <!-- رسالة عندما لا توجد دردشات -->
-                <div id="noChats" class="no-chats">
-                    <div class="no-chats-icon">
-                        <i class="fas fa-microphone-slash"></i>
-                    </div>
-                    <h3>لا توجد همسات بعد</h3>
-                    <p>ابدأ محادثة جديدة وشارك لحظاتك الصوتية</p>
-                    <button id="startNewChat" class="btn btn-primary">
-                        <i class="fas fa-plus"></i>
-                        محادثة جديدة
-                    </button>
-                </div>
+        <!-- منطقة إرسال الموجات -->
+        <div class="send-wave-container">
+            <div class="wave-input-group">
+                <input type="text" 
+                       id="waveInput" 
+                       class="wave-input" 
+                       placeholder="اكتب عبارتك وارسلها كموجة..."
+                       maxlength="100">
+                <button id="sendWaveBtn" class="send-wave-btn">
+                    <i class="fas fa-paper-plane"></i>
+                    أرسل الموجة
+                </button>
             </div>
-
-            <!-- شريط التنقل السفلي -->
-            <nav class="bottom-nav">
-                <button class="nav-item active" data-tab="chats">
-                    <i class="fas fa-comment-dots"></i>
-                    <span>الهمسات</span>
-                </button>
-                <button class="nav-item" data-tab="friends">
-                    <i class="fas fa-users"></i>
-                    <span>الأصدقاء</span>
-                </button>
-                <button class="nav-item" data-tab="discover">
-                    <i class="fas fa-globe"></i>
-                    <span>اكتشف</span>
-                </button>
-                <button class="nav-item" data-tab="moments">
-                    <i class="fas fa-clock"></i>
-                    <span>لحظات</span>
-                </button>
-            </nav>
-        </div>
-
-        <!-- شاشة الدردشة -->
-        <div id="chatScreen" class="screen">
-            <header class="chat-header">
-                <button id="backButton" class="btn-icon">
-                    <i class="fas fa-arrow-right"></i>
-                </button>
-                <div class="chat-info">
-                    <img id="chatAvatar" src="" alt="" class="chat-avatar">
-                    <div class="chat-details">
-                        <h3 id="chatName"></h3>
-                        <p id="chatStatus"></p>
+            <div class="wave-options">
+                <div class="color-picker">
+                    <label>لون الموجة:</label>
+                    <div class="color-options">
+                        <span class="color-option active" data-color="#3498db" style="background: #3498db;"></span>
+                        <span class="color-option" data-color="#e74c3c" style="background: #e74c3c;"></span>
+                        <span class="color-option" data-color="#2ecc71" style="background: #2ecc71;"></span>
+                        <span class="color-option" data-color="#f39c12" style="background: #f39c12;"></span>
+                        <span class="color-option" data-color="#9b59b6" style="background: #9b59b6;"></span>
                     </div>
                 </div>
-                <button id="chatMenuButton" class="btn-icon">
-                    <i class="fas fa-ellipsis-v"></i>
-                </button>
-            </header>
-
-            <div class="messages-container">
-                <div id="messagesList" class="messages-list">
-                    <!-- سيتم ملؤها بالرسائل من JavaScript -->
-                </div>
-            </div>
-
-            <!-- مسجل الصوت -->
-            <div class="voice-recorder">
-                <button id="recordButton" class="record-btn">
-                    <i class="fas fa-microphone"></i>
-                </button>
-                <div id="recordingIndicator" class="recording-indicator hidden">
-                    <div class="recording-animation">
-                        <span class="recording-dot"></span>
-                        <span class="recording-text">يتم التسجيل...</span>
-                    </div>
-                    <div class="recording-timer">
-                        <span id="recordingTime">00:00</span>
-                    </div>
+                <div class="wave-style">
+                    <label>نمط الموجة:</label>
+                    <select id="waveStyle">
+                        <option value="gentle">موجة هادئة</option>
+                        <option value="strong">موجة قوية</option>
+                        <option value="ripple">تموجات دائرية</option>
+                    </select>
                 </div>
             </div>
         </div>
 
-        <!-- مشغل الصوت -->
-        <div id="audioPlayer" class="audio-player hidden">
-            <div class="player-content">
-                <div class="player-header">
-                    <span class="player-title">همسة جديدة</span>
-                    <button id="closePlayer" class="btn-icon">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                
-                <div class="player-body">
-                    <div class="player-avatar">
-                        <img id="playerAvatar" src="" alt="">
-                    </div>
-                    <div class="player-info">
-                        <h4 id="playerName"></h4>
-                        <p id="playerTime"></p>
-                    </div>
-                    
-                    <div class="player-controls">
-                        <button id="playPauseButton" class="btn-control">
-                            <i class="fas fa-play"></i>
-                        </button>
-                        <div class="progress-container">
-                            <div class="progress-bar">
-                                <div id="progressFill" class="progress-fill"></div>
-                            </div>
-                            <div class="time-display">
-                                <span id="currentTime">00:00</span>
-                                <span id="totalTime">00:00</span>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div id="disappearWarning" class="disappear-warning hidden">
-                        <i class="fas fa-exclamation-triangle"></i>
-                        <span>ستختفي الرسالة بعد الاستماع</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <!-- منطقة العرض الرئيسية -->
+        <main class="waves-container" id="wavesContainer">
+            <!-- الموجات ستظهر هنا ديناميكياً -->
+        </main>
 
-        <!-- نافذة إنشاء دردشة جديدة -->
-        <div id="newChatModal" class="modal hidden">
+        <!-- شريط جانبي للموجات المميزة -->
+        <aside class="featured-waves">
+            <h3>أجمل الموجات</h3>
+            <div id="featuredWavesList" class="featured-waves-list">
+                <!-- الموجات المميزة -->
+            </div>
+        </aside>
+
+        <!-- نافذة تفاصيل الموجة -->
+        <div id="waveDetailModal" class="modal">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h3>دردشة جديدة</h3>
-                    <button id="closeModal" class="btn-icon">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label>ابحث عن صديق</label>
-                        <input type="text" id="searchFriend" placeholder="اكتب اسم المستخدم...">
+                <span class="close">&times;</span>
+                <div class="wave-detail-content">
+                    <div class="wave-detail-text"></div>
+                    <div class="wave-detail-meta">
+                        <span class="wave-time"></span>
+                        <span class="wave-author"></span>
                     </div>
-                    <div id="searchResults" class="search-results">
-                        <!-- سيتم ملؤها بنتائج البحث -->
+                    <div class="wave-actions">
+                        <button class="like-btn">
+                            <i class="fas fa-heart"></i>
+                            <span class="like-count">0</span>
+                        </button>
+                        <button class="share-btn">
+                            <i class="fas fa-share"></i>
+                            مشاركة
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- شاشة الإعدادات -->
-        <div id="settingsScreen" class="screen">
-            <header class="settings-header">
-                <button id="settingsBackButton" class="btn-icon">
-                    <i class="fas fa-arrow-right"></i>
-                </button>
-                <h2>الإعدادات</h2>
-            </header>
+        <!-- زر المساعدة -->
+        <button class="help-btn" id="helpBtn">
+            <i class="fas fa-question"></i>
+        </button>
 
-            <div class="settings-container">
-                <div class="settings-section">
-                    <h3>الخصوصية</h3>
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <span>حذف الرسائل تلقائياً</span>
-                            <small>ستختفي الرسائل بعد الاستماع إليها</small>
-                        </div>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="autoDelete" checked>
-                            <span class="toggle-slider"></span>
-                        </label>
+        <!-- نافذة المساعدة -->
+        <div id="helpModal" class="modal">
+            <div class="modal-content help-content">
+                <span class="close">&times;</span>
+                <h2>كيفية استخدام موجة العبارات</h2>
+                <div class="help-sections">
+                    <div class="help-section">
+                        <h3><i class="fas fa-water"></i> ما هي الموجة؟</h3>
+                        <p>موجة هي عبارة أو فكرة تطفو على الشاشة مثل الموج في البحر، تتحرك بلطف وتختفي تدريجياً.</p>
                     </div>
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <span>حفظ الصوت في المعرض</span>
-                            <small>حفظ نسخة من الرسائل الصوتية</small>
-                        </div>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="saveToGallery">
-                            <span class="toggle-slider"></span>
-                        </label>
+                    <div class="help-section">
+                        <h3><i class="fas fa-pen"></i> كيف أرسل موجة؟</h3>
+                        <p>اكتب عبارتك في حقل الإدخال، اختر اللون والنمط، ثم اضغط على "أرسل الموجة".</p>
                     </div>
-                </div>
-
-                <div class="settings-section">
-                    <h3>الإشعارات</h3>
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <span>إشعارات الرسائل الجديدة</span>
-                        </div>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="messageNotifications" checked>
-                            <span class="toggle-slider"></span>
-                        </label>
+                    <div class="help-section">
+                        <h3><i class="fas fa-star"></i> الموجات المميزة</h3>
+                        <p>الموجات التي تحصل على أكثر من 5 تفاعلات تظهر في الشريط الجانبي كموجات مميزة.</p>
                     </div>
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <span>صوت الإشعارات</span>
-                        </div>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="notificationSound" checked>
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="settings-section">
-                    <button id="logoutButton" class="btn btn-danger btn-full">
-                        <i class="fas fa-sign-out-alt"></i>
-                        تسجيل الخروج
-                    </button>
                 </div>
             </div>
         </div>
