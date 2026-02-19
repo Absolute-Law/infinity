@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICE - منصة الذكاء المتقدم</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- خلفية ديناميكية -->
+        <div class="dynamic-background">
+            <div class="particle-system" id="particles"></div>
+            <div class="grid-overlay"></div>
+        </div>
+
+        <!-- قسم الشعار الرئيسي -->
+        <main class="logo-container">
+            <div class="logo-3d-wrapper">
+                <div class="ice-logo" id="iceLogo">
+                    <!-- الحرف I -->
+                    <div class="letter-i" data-letter="I">
+                        <div class="letter-face front">I</div>
+                        <div class="letter-face back">I</div>
+                        <div class="letter-face left">I</div>
+                        <div class="letter-face right">I</div>
+                        <div class="letter-face top">I</div>
+                        <div class="letter-face bottom">I</div>
+                    </div>
+                    
+                    <!-- الحرف C -->
+                    <div class="letter-c" data-letter="C">
+                        <div class="letter-face front">C</div>
+                        <div class="letter-face back">C</div>
+                        <div class="letter-face left">C</div>
+                        <div class="letter-face right">C</div>
+                        <div class="letter-face top">C</div>
+                        <div class="letter-face bottom">C</div>
+                    </div>
+                    
+                    <!-- الحرف E -->
+                    <div class="letter-e" data-letter="E">
+                        <div class="letter-face front">E</div>
+                        <div class="letter-face back">E</div>
+                        <div class="letter-face left">E</div>
+                        <div class="letter-face right">E</div>
+                        <div class="letter-face top">E</div>
+                        <div class="letter-face bottom">E</div>
+                    </div>
+                </div>
+                
+                <!-- تأثيرات الشعار -->
+                <div class="logo-effects">
+                    <div class="glow-effect"></div>
+                    <div class="particle-trail"></div>
+                    <div class="reflection-effect"></div>
+                </div>
+            </div>
+            
+            <!-- نص التحول -->
+            <div class="transformation-text">
+                <h1 class="main-title">ICE</h1>
+                <p class="subtitle">منصة الذكاء المتقدم</p>
+                <div class="transformation-stages">
+                    <div class="stage active" data-stage="1">
+                        <span class="stage-number">01</span>
+                        <span class="stage-text">دمج النماذج</span>
+                    </div>
+                    <div class="stage" data-stage="2">
+                        <span class="stage-number">02</span>
+                        <span class="stage-text">التعلم العميق</span>
+                    </div>
+                    <div class="stage" data-stage="3">
+                        <span class="stage-number">03</span>
+                        <span class="stage-text">الذكاء المتقدم</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- شريط التحكم -->
+        <div class="control-panel">
+            <button class="control-btn" id="playBtn">
+                <i class="fas fa-play"></i>
+            </button>
+            <button class="control-btn" id="pauseBtn">
+                <i class="fas fa-pause"></i>
+            </button>
+            <button class="control-btn" id="resetBtn">
+                <i class="fas fa-redo"></i>
+            </button>
+            <div class="speed-control">
+                <label for="speedRange">السرعة:</label>
+                <input type="range" id="speedRange" min="0.1" max="2" step="0.1" value="1">
+            </div>
+        </div>
+
+        <!-- معلومات التقنية -->
+        <div class="tech-info">
+            <div class="info-card">
+                <i class="fas fa-microchip"></i>
+                <h3>معالجة متقدمة</h3>
+                <p>تقنيات الذكاء الاصطناعي الحديثة</p>
+            </div>
+            <div class="info-card">
+                <i class="fas fa-network-wired"></i>
+                <h3>شبكات عصبية</h3>
+                <p>نماذج التعلم العميق المتقدمة</p>
+            </div>
+            <div class="info-card">
+                <i class="fas fa-brain"></i>
+                <h3>ذكاء متقدم</h3>
+                <p>دمج أنظمة متعددة للذكاء الاصطناعي</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- مكتبات Three.js للرسومات ثلاثية الأبعاد -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
