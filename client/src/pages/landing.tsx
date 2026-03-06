@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { MiniLogo } from "@/components/mini-logo";
+
 import {
   ArrowRight,
   Languages,
@@ -184,9 +184,8 @@ export default function LandingPage() {
         data-testid="landing-nav"
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-8 py-3 sm:py-5">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <MiniLogo size={28} />
-            <span className="text-sm sm:text-base font-bold tracking-[0.15em] sm:tracking-[0.2em] uppercase cyber-shimmer-text truncate">INFINITY</span>
+          <div className="flex items-center min-w-0">
+            <span className="text-sm sm:text-base font-bold tracking-[0.2em] sm:tracking-[0.25em] uppercase cyber-shimmer-text truncate" style={{ fontFamily: "'Oxanium', 'Orbitron', sans-serif" }}>INFINITY</span>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Button

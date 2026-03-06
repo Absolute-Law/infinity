@@ -45,7 +45,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Incident } from "@shared/schema";
 import { useState } from "react";
-import { MiniLogo } from "@/components/mini-logo";
+
 
 interface NavGroup {
   id: string;
@@ -251,9 +251,8 @@ export function AppSidebar() {
       <SidebarHeader className="p-3 space-y-2">
         <div className="flex items-center justify-between">
           <Link href="/">
-            <div className="flex items-center gap-2 cursor-pointer" data-testid="link-home">
-              <MiniLogo size={28} />
-              <span className="text-sm font-bold tracking-wider cyber-shimmer-text">{t("app.title")}</span>
+            <div className="flex items-center cursor-pointer" data-testid="link-home">
+              <span className="text-sm font-bold tracking-[0.2em] cyber-shimmer-text" style={{ fontFamily: "'Oxanium', 'Orbitron', sans-serif" }}>{t("app.title")}</span>
             </div>
           </Link>
           <Button size="icon" variant="ghost" className="text-sidebar-foreground/60" data-testid="button-sidebar-search">

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { MiniLogo } from "@/components/mini-logo";
+
 import {
   Search,
   Send,
@@ -595,7 +595,7 @@ export default function BuilderPage() {
               data-testid="sidebar-progress"
             >
               <div className="px-3 py-2 border-b border-[hsl(0,0%,10%)] flex items-center gap-2" style={{ background: "hsl(0,0%,5%)" }}>
-                <MiniLogo size={18} />
+                <span className="text-xs font-bold tracking-[0.15em] text-[hsl(43,85%,52%)]" style={{ fontFamily: "'Oxanium', 'Orbitron', sans-serif" }}>∞</span>
                 <span className="text-xs font-semibold text-[hsl(43,85%,52%)]">Infinity</span>
                 {(isBuilding || isGeneratingPlan) && (
                   <span className="text-xs font-mono text-[hsl(0,0%,40%)] ms-auto">{formatTime(elapsedTime)}</span>
@@ -1054,7 +1054,7 @@ export default function BuilderPage() {
                 }}
               />
               <div className="relative">
-                <MiniLogo size={64} />
+                <span className="text-5xl font-bold cyber-shimmer-text" style={{ fontFamily: "'Oxanium', 'Orbitron', sans-serif" }}>∞</span>
                 <h1 className="text-2xl sm:text-3xl font-bold text-foreground mt-3" data-testid="text-builder-title">
                   {t("builder.title", "What do you want to build?")}
                 </h1>

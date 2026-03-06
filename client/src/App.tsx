@@ -14,7 +14,7 @@ import { Languages, Download, LogOut, Loader2, ArrowLeft, ArrowRight } from "luc
 import { setLocale } from "@/lib/i18n";
 import { usePWA } from "@/hooks/use-pwa";
 import { useAuth } from "@/hooks/use-auth";
-import { MiniLogo } from "@/components/mini-logo";
+
 import LandingPage from "@/pages/landing";
 import PendingApproval from "@/pages/pending-approval";
 import NotFound from "@/pages/not-found";
@@ -190,9 +190,8 @@ function AuthenticatedApp() {
             <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
               <SidebarTrigger data-testid="button-sidebar-toggle" />
               <BackButton />
-              <Link href="/" className="flex items-center gap-1.5 cursor-pointer min-w-0" data-testid="link-header-home">
-                <MiniLogo size={24} />
-                <span className="text-xs sm:text-sm font-bold tracking-[0.1em] sm:tracking-[0.15em] font-serif cyber-shimmer-text truncate" data-testid="text-header-logo">INFINITY</span>
+              <Link href="/" className="flex items-center cursor-pointer min-w-0" data-testid="link-header-home">
+                <span className="text-sm sm:text-base font-bold tracking-[0.2em] sm:tracking-[0.25em] cyber-shimmer-text truncate" style={{ fontFamily: "'Oxanium', 'Orbitron', sans-serif", letterSpacing: "0.2em" }} data-testid="text-header-logo">INFINITY</span>
               </Link>
             </div>
             <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
