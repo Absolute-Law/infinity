@@ -13,7 +13,7 @@ const PROMPT = "\x1b[33m\u221E \u276F \x1b[0m";
 const WELCOME_BANNER = [
   "\x1b[33m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\x1b[0m",
   "\x1b[33m  \u221E  Infinity Platform Terminal\x1b[0m",
-  "\x1b[90m  Powered by Infinity Agent | All tools available\x1b[0m",
+  "\x1b[90m  Powered by The Entity | All tools available\x1b[0m",
   "\x1b[90m  Type commands or questions in any language\x1b[0m",
   "\x1b[33m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\x1b[0m",
 ].join("\r\n");

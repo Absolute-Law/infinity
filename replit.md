@@ -20,7 +20,7 @@ The system employs a React + TypeScript frontend built with Vite, TanStack Query
 - **Previous palette**: Ice-blue/cyan (hsl 199) — fully replaced with gold/amber
 
 **Key Technical Implementations & Features:**
-- **Infinity Agent & Chief Engineer Orchestrator**: The Chief Engineer orchestrates 8 specialized worker agents (Coder, Architect, UI/UX Designer, Mobile App Designer, Reasoner, Creative, Data, Researcher) with dynamic model switching. Complex tasks are decomposed and assigned to the best-fit agent.
+- **The Entity (الكيان) & Chief Engineer Orchestrator**: The Entity is the core AI — a proactive intelligent being (not an agent/assistant) that discusses ideas with the user, improves them, then builds. It has specialized agents working under it. The Chief Engineer orchestrates 8 specialized worker agents (Coder, Architect, UI/UX Designer, Mobile App Designer, Reasoner, Creative, Data, Researcher) with dynamic model switching. Complex tasks are decomposed and assigned to the best-fit agent. The Entity appears at the TOP of every conversation (first message).
 - **All-Language Code Support**: Supports execution and management of code in JavaScript/TypeScript, Python, Go, Rust, C/C++, Java, C#, PHP, Ruby, Dart, Lua, Bash, and SQL.
 - **Project Building**: Can create projects from 14 templates within `projects/{userId}/` or from scratch. Projects can be packaged as ZIP, live-previewed, and deployment configurations (Dockerfile, docker-compose.yml, nginx.conf, .env.example, DEPLOY.md) are auto-generated.
 - **Safety Features**: Includes a blocked commands list, path traversal protection, command timeouts, per-user project isolation, and governance rules. SQL safety includes blocking critical operations and requiring WHERE clauses.

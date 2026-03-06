@@ -978,33 +978,25 @@ export default function AgentPage() {
       <div className="flex-1 flex flex-col min-h-0" data-testid="agent-page">
         {!selectedConversation ? (
           <div className="flex-1 overflow-y-auto bg-background">
-            <div className="max-w-2xl mx-auto px-6 pt-16 pb-8">
-              <h1 className="text-2xl font-bold text-foreground mb-8" data-testid="text-infinity-title">
-                {t("agent.welcomeGreeting", "Hi{{name}}, what do you want to make?", { name: "" })}
-              </h1>
+            <div className="max-w-2xl mx-auto px-6 pt-6 pb-8">
+              <div className="flex gap-3 mb-6" data-testid="entity-greeting">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 border border-primary/30">
+                  <Sparkles className="w-5 h-5 text-primary" />
+                </div>
+                <div className="flex-1 rounded-xl bg-card border border-border px-4 py-3">
+                  <p className="text-sm font-semibold text-primary mb-1" data-testid="text-entity-name">
+                    {t("agent.title", "The Entity")}
+                  </p>
+                  <p className="text-sm text-foreground leading-relaxed" data-testid="text-entity-greeting">
+                    {t("agent.entityGreeting", "مرحباً! أنا الكيان — مهندس البرمجيات الخاص بك. اكتب فكرتك وسأناقشك فيها وأحسّنها، ثم أبني لك التطبيق كاملاً. لديّ ٢٨ أداة ووكلاء متخصصون لتنفيذ أي شيء.")}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground mt-2" data-testid="text-entity-desc">
+                    {t("agent.descriptionAdvanced")}
+                  </p>
+                </div>
+              </div>
 
               <div className="rounded-xl border border-primary/40 overflow-hidden" data-testid="home-prompt-panel">
-                <div className="flex border-b border-border">
-                  <button
-                    className="flex items-center gap-2 px-6 py-3 text-sm font-medium border-b-2 border-primary text-foreground"
-                    data-testid="tab-task"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                    {t("agent.tabTask", "Task")}
-                  </button>
-                  <button
-                    className="flex items-center gap-2 px-6 py-3 text-sm font-medium text-muted-foreground border-b-2 border-transparent"
-                    data-testid="tab-chat"
-                    onClick={async () => {
-                      await startEntitySystems();
-                      createConversation.mutate();
-                    }}
-                  >
-                    <PenLine className="w-4 h-4" />
-                    {t("agent.tabChat", "Chat")}
-                  </button>
-                </div>
-
                 <div className="p-4 space-y-3">
                   <Textarea
                     ref={textareaRef}
@@ -1193,39 +1185,37 @@ export default function AgentPage() {
             </div>
             <ScrollArea className="flex-1">
               <div className="max-w-3xl mx-auto p-6 space-y-6">
+                <div className="flex gap-3 mb-4" data-testid="entity-conv-greeting">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
+                    <Sparkles className="w-4 h-4 text-primary" />
+                  </div>
+                  <div className="max-w-[80%] rounded-xl px-4 py-3 bg-card border border-border">
+                    <p className="text-xs font-semibold text-primary mb-1">{t("agent.title", "The Entity")}</p>
+                    <p className="text-sm text-foreground leading-relaxed">
+                      {t("agent.entityGreeting", "مرحباً! أنا الكيان — مهندس البرمجيات الخاص بك. اكتب فكرتك وسأناقشك فيها وأحسّنها، ثم أبني لك التطبيق كاملاً. لديّ ٢٨ أداة ووكلاء متخصصون لتنفيذ أي شيء.")}
+                    </p>
+                  </div>
+                </div>
                 {allMessages.length === 0 && !isStreaming && (
-                  <div className="py-10 space-y-8">
-                    <div className="text-center">
-                      <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 flex items-center justify-center mb-4">
-                        <Sparkles className="w-6 h-6 text-primary" />
-                      </div>
-                      <p className="text-muted-foreground text-sm mb-1">
-                        {t("agent.startPrompt", "Send a message to start the conversation")}
-                      </p>
-                      <p className="text-muted-foreground/60 text-xs">
-                        {t("agent.tryExamples", "Or try one of these examples")}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto">
-                      {[
-                        { icon: Zap, text: t("agent.ex1", "Build me a Snake game with HTML/CSS/JS"), color: "text-emerald-400" },
-                        { icon: Globe, text: t("agent.ex2", "Create a portfolio website with modern design"), color: "text-blue-400" },
-                        { icon: Database, text: t("agent.ex3", "Build a to-do app with database storage"), color: "text-amber-400" },
-                        { icon: FileCode, text: t("agent.ex4", "Write a Python script that analyzes CSV data"), color: "text-purple-400" },
-                        { icon: Terminal, text: t("agent.ex5", "Create a REST API with Express.js"), color: "text-cyan-400" },
-                        { icon: Package, text: t("agent.ex6", "Build a calculator app with React"), color: "text-pink-400" },
-                      ].map(({ icon: Icon, text, color }) => (
-                        <button
-                          key={text}
-                          className="flex items-start gap-3 p-3 rounded-lg border border-border text-left text-sm hover-elevate active-elevate-2 transition-colors"
-                          onClick={() => { setInput(text); textareaRef.current?.focus(); }}
-                          data-testid={`button-example-prompt`}
-                        >
-                          <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${color}`} />
-                          <span className="text-foreground/80">{text}</span>
-                        </button>
-                      ))}
-                    </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto mt-4">
+                    {[
+                      { icon: Zap, text: t("agent.ex1", "Build me a Snake game with HTML/CSS/JS"), color: "text-emerald-400" },
+                      { icon: Globe, text: t("agent.ex2", "Create a portfolio website with modern design"), color: "text-blue-400" },
+                      { icon: Database, text: t("agent.ex3", "Build a to-do app with database storage"), color: "text-amber-400" },
+                      { icon: FileCode, text: t("agent.ex4", "Write a Python script that analyzes CSV data"), color: "text-purple-400" },
+                      { icon: Terminal, text: t("agent.ex5", "Create a REST API with Express.js"), color: "text-cyan-400" },
+                      { icon: Package, text: t("agent.ex6", "Build a calculator app with React"), color: "text-pink-400" },
+                    ].map(({ icon: Icon, text, color }) => (
+                      <button
+                        key={text}
+                        className="flex items-start gap-3 p-3 rounded-lg border border-border text-left text-sm hover-elevate active-elevate-2 transition-colors"
+                        onClick={() => { setInput(text); textareaRef.current?.focus(); }}
+                        data-testid={`button-example-prompt`}
+                      >
+                        <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${color}`} />
+                        <span className="text-foreground/80">{text}</span>
+                      </button>
+                    ))}
                   </div>
                 )}
                 {allMessages.map((msg) => (
@@ -1411,7 +1401,7 @@ export default function AgentPage() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder={t("agent.placeholder", "Message Infinity Agent...")}
+                    placeholder={t("agent.placeholder", "Message The Entity...")}
                     className="resize-none min-h-[44px] max-h-[200px] text-sm rounded-xl"
                     rows={1}
                     disabled={isStreaming}
