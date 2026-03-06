@@ -150,12 +150,12 @@ export default function HomePage() {
         />
       </div>
 
-      <div className="max-w-6xl mx-auto px-6 pt-8 pb-12 flex flex-col gap-6 relative z-10">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 pt-4 sm:pt-8 pb-8 sm:pb-12 flex flex-col gap-4 sm:gap-6 relative z-10">
 
         <div className="flex items-center gap-4 pt-4 pb-2">
           <div>
             <h1
-              className="text-2xl font-bold text-foreground tracking-tight"
+              className="text-lg sm:text-2xl font-bold text-foreground tracking-tight"
               data-testid="text-greeting"
             >
               {t("home.greeting", { name: firstName })}
@@ -176,8 +176,8 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div className="lg:col-span-2 flex flex-col gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-5">
+          <div className="lg:col-span-2 flex flex-col gap-3 sm:gap-5">
             <div
               className="rounded-md overflow-hidden border border-[hsl(0,0%,12%)]"
               style={{ boxShadow: "0 0 30px -5px hsla(43,76%,50%,0.06)" }}
@@ -265,7 +265,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-3 sm:gap-5">
             <div
               className="rounded-md border border-[hsl(0,0%,12%)] p-5 space-y-4"
               style={{
@@ -386,7 +386,7 @@ export default function HomePage() {
               ))}
             </div>
           ) : recentProjects.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               {recentProjects.map((project) => (
                 <button
                   key={project.name}

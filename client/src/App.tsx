@@ -186,16 +186,16 @@ function AuthenticatedApp() {
       <div className="flex w-full" style={{ height: "100dvh" }}>
         <AppSidebar />
         <div className="flex flex-col flex-1 min-w-0">
-          <header className="flex items-center justify-between gap-2 px-3 py-1.5 border-b sticky top-0 z-50 bg-background">
-            <div className="flex items-center gap-1.5">
+          <header className="flex items-center justify-between gap-2 px-2 sm:px-3 py-1.5 border-b sticky top-0 z-50 bg-background">
+            <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
               <SidebarTrigger data-testid="button-sidebar-toggle" />
               <BackButton />
-              <Link href="/" className="flex items-center gap-1.5 cursor-pointer" data-testid="link-header-home">
-                <MiniLogo size={28} />
-                <span className="text-sm font-bold tracking-[0.15em] font-serif cyber-shimmer-text" data-testid="text-header-logo">INFINITY PLATFORM</span>
+              <Link href="/" className="flex items-center gap-1.5 cursor-pointer min-w-0" data-testid="link-header-home">
+                <MiniLogo size={24} />
+                <span className="text-xs sm:text-sm font-bold tracking-[0.1em] sm:tracking-[0.15em] font-serif cyber-shimmer-text truncate" data-testid="text-header-logo">INFINITY</span>
               </Link>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
               <InstallButton />
               <LanguageToggle />
               <ThemeToggle />

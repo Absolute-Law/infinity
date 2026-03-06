@@ -184,12 +184,12 @@ export default function LandingPage() {
         }}
         data-testid="landing-nav"
       >
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-8 py-5">
-          <div className="flex items-center gap-3">
-            <MiniLogo size={36} />
-            <span className="text-base font-bold tracking-[0.2em] uppercase cyber-shimmer-text">INFINITY PLATFORM</span>
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-8 py-3 sm:py-5">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <MiniLogo size={28} />
+            <span className="text-sm sm:text-base font-bold tracking-[0.15em] sm:tracking-[0.2em] uppercase cyber-shimmer-text truncate">INFINITY</span>
           </div>
-          <div className="flex items-center flex-wrap gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Button
               variant="ghost"
               size="icon"
@@ -218,7 +218,7 @@ export default function LandingPage() {
       </nav>
 
       <section
-        className="relative z-10 flex flex-col items-center justify-center px-8"
+        className="relative z-10 flex flex-col items-center justify-center px-4 sm:px-8"
         style={{ minHeight: "100dvh" }}
         data-testid="landing-hero"
       >
@@ -267,9 +267,9 @@ export default function LandingPage() {
           </div>
         ))}
 
-        <div className="relative z-10 text-center space-y-10 max-w-5xl">
+        <div className="relative z-10 text-center space-y-6 sm:space-y-10 max-w-5xl w-full">
           <h1
-            className="text-6xl sm:text-7xl md:text-8xl font-black tracking-tight cyber-shimmer-text"
+            className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tight cyber-shimmer-text"
             data-testid="text-hero-title"
             style={{
               lineHeight: "1.05",
@@ -280,7 +280,7 @@ export default function LandingPage() {
           </h1>
 
           <p
-            className="text-sm sm:text-base md:text-lg font-medium tracking-[0.3em] uppercase text-white/35"
+            className="text-xs sm:text-sm md:text-base font-medium tracking-[0.15em] sm:tracking-[0.3em] uppercase text-white/35"
             data-testid="text-hero-subtitle"
             style={{
               animation: "subtitle-fade-in 1.2s ease-out both",
@@ -290,11 +290,11 @@ export default function LandingPage() {
             {t("app.subtitle", "Infinite . Control . Everywhere")}
           </p>
 
-          <p className="text-base sm:text-lg text-white/30 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-base md:text-lg text-white/30 max-w-2xl mx-auto leading-relaxed px-2">
             {t("landing.tagline", "Does Everything. Anything. Anytime. Anywhere.")}
           </p>
 
-          <div className="pt-8 flex flex-col sm:flex-row items-center justify-center gap-4" data-testid="hero-actions">
+          <div className="pt-4 sm:pt-8 flex flex-col sm:flex-row items-center justify-center gap-4" data-testid="hero-actions">
             <Button
               size="lg"
               className="rounded-full font-semibold text-base"
@@ -317,9 +317,9 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 py-28 px-8" data-testid="landing-stats">
+      <section className="relative z-10 py-16 sm:py-28 px-4 sm:px-8" data-testid="landing-stats">
         <div
-          className="max-w-6xl mx-auto flex flex-wrap items-center justify-center"
+          className="max-w-6xl mx-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center"
           style={{
             background: "rgba(255, 255, 255, 0.02)",
             border: "1px solid rgba(255, 255, 255, 0.05)",
@@ -331,35 +331,35 @@ export default function LandingPage() {
           {stats.map((s, i) => (
             <div
               key={i}
-              className="flex-1 min-w-[150px] text-center py-12 px-6"
+              className="flex-1 min-w-0 text-center py-6 sm:py-12 px-3 sm:px-6"
               style={{
-                borderRight: i < stats.length - 1 ? "1px solid rgba(255, 255, 255, 0.06)" : "none",
+                borderRight: i % 2 === 0 ? "1px solid rgba(255, 255, 255, 0.06)" : "none",
               }}
               data-testid={`stat-${i}`}
             >
-              <div className="text-4xl sm:text-5xl font-black cyber-shimmer-text mb-3">{s.value}</div>
-              <div className="text-xs text-white/35 uppercase tracking-[0.25em]">{s.label}</div>
+              <div className="text-2xl sm:text-4xl md:text-5xl font-black cyber-shimmer-text mb-1 sm:mb-3">{s.value}</div>
+              <div className="text-[10px] sm:text-xs text-white/35 uppercase tracking-[0.15em] sm:tracking-[0.25em]">{s.label}</div>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="relative z-10 py-32 px-8" data-testid="landing-features">
+      <section className="relative z-10 py-16 sm:py-32 px-4 sm:px-8" data-testid="landing-features">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-20">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-5">
+          <div className="text-center mb-10 sm:mb-20">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-white/90 mb-3 sm:mb-5">
               {t("landing.featuresTitle", "Unlimited Power. Zero Cost.")}
             </h2>
-            <p className="text-base sm:text-lg text-white/35 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-sm sm:text-base md:text-lg text-white/35 max-w-2xl mx-auto leading-relaxed px-2">
               {t("landing.featuresSubtitle", "Everything you need to build, execute, and manage complex projects.")}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {FEATURES.map((f) => (
               <div
                 key={f.key}
-                className="group p-8 rounded-md transition-all duration-300 cursor-default hover-elevate"
+                className="group p-5 sm:p-8 rounded-md transition-all duration-300 cursor-default hover-elevate"
                 style={{
                   background: "rgba(255, 255, 255, 0.03)",
                   border: "1px solid rgba(255, 255, 255, 0.06)",
@@ -386,19 +386,19 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 py-36 px-8" data-testid="landing-allinone">
+      <section className="relative z-10 py-16 sm:py-36 px-4 sm:px-8" data-testid="landing-allinone">
         <div className="max-w-6xl mx-auto text-center">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-6">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-white/90 mb-4 sm:mb-6">
             {t("landing.allInOneTitle", "All-in-One Platform")}
           </h2>
-          <p className="text-base text-white/35 max-w-xl mx-auto mb-20 leading-relaxed">
+          <p className="text-sm sm:text-base text-white/35 max-w-xl mx-auto mb-10 sm:mb-20 leading-relaxed px-2">
             {t("landing.allInOneDesc", "One engine to handle everything your project needs.")}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-8">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 md:gap-8">
             {CAPABILITY_KEYS.map((key, i) => (
               <span
                 key={i}
-                className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black cursor-default"
+                className="text-xl sm:text-3xl md:text-4xl lg:text-5xl font-black cursor-default"
                 style={{
                   color: i % 2 === 0 ? "rgba(212, 175, 55, 0.7)" : "rgba(255, 255, 255, 0.15)",
                 }}
@@ -411,18 +411,18 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 py-32 px-8" data-testid="landing-templates">
+      <section className="relative z-10 py-16 sm:py-32 px-4 sm:px-8" data-testid="landing-templates">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-14">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-5">
+          <div className="text-center mb-8 sm:mb-14">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-white/90 mb-3 sm:mb-5">
               {t("landing.templatesTitle", "Start From Templates")}
             </h2>
-            <p className="text-base text-white/35 max-w-xl mx-auto leading-relaxed">
+            <p className="text-sm sm:text-base text-white/35 max-w-xl mx-auto leading-relaxed px-2">
               {t("landing.templatesDesc", "Pre-built templates to accelerate your next project.")}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 mb-14">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-8 sm:mb-14">
             {TEMPLATE_CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
@@ -444,7 +444,7 @@ export default function LandingPage() {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {filteredTemplates.map((tmpl, i) => (
               <div
                 key={i}
@@ -476,7 +476,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 py-36 px-8" data-testid="landing-cta">
+      <section className="relative z-10 py-16 sm:py-36 px-4 sm:px-8" data-testid="landing-cta">
         <div className="max-w-3xl mx-auto text-center relative">
           <div
             className="absolute inset-0 pointer-events-none"
@@ -486,10 +486,10 @@ export default function LandingPage() {
             }}
           />
           <div className="relative z-10">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-white/90 mb-6">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-white/90 mb-4 sm:mb-6">
               {t("landing.ctaTitle", "Start Building Now")}
             </h2>
-            <p className="text-base sm:text-lg text-white/35 mb-12 leading-relaxed max-w-xl mx-auto">
+            <p className="text-sm sm:text-base md:text-lg text-white/35 mb-8 sm:mb-12 leading-relaxed max-w-xl mx-auto px-2">
               {t("landing.ctaDesc", "Sign in to access the full power of Infinity — real AI, real tools, real results.")}
             </p>
             <Button
@@ -515,7 +515,7 @@ export default function LandingPage() {
       </section>
 
       <footer
-        className="relative z-10 py-12 px-8"
+        className="relative z-10 py-8 sm:py-12 px-4 sm:px-8"
         style={{ borderTop: "1px solid rgba(255, 255, 255, 0.04)" }}
         data-testid="landing-footer"
       >
