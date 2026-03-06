@@ -162,23 +162,39 @@ function sendVoiceMessage(audioUrl, duration) {
     notificationSound.play();
 }
 
+// بناء عنصر رسالة بطريقة آمنة
+function buildMessageElement(className, iconClass, textContent, timeText) {
+    const messageElement = document.createElement('div');
+    messageElement.className = className;
+
+    const avatarDiv = document.createElement('div');
+    avatarDiv.className = 'message-avatar';
+    const icon = document.createElement('i');
+    icon.className = iconClass;
+    avatarDiv.appendChild(icon);
+
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'message-content';
+    const textDiv = document.createElement('div');
+    textDiv.className = 'message-text';
+    textDiv.textContent = textContent;
+    const timeDiv = document.createElement('div');
+    timeDiv.className = 'message-time';
+    timeDiv.textContent = timeText;
+    contentDiv.appendChild(textDiv);
+    contentDiv.appendChild(timeDiv);
+
+    messageElement.appendChild(avatarDiv);
+    messageElement.appendChild(contentDiv);
+    return messageElement;
+}
+
 // إرسال رسالة نصية
 function sendMessage() {
     const message = messageInput.value.trim();
     if (!message) return;
 
-    const messageElement = document.createElement('div');
-    messageElement.className = 'message sent';
-    
-    messageElement.innerHTML = `
-        <div class="message-avatar">
-            <i class="fas fa-user"></i>
-        </div>
-        <div class="message-content">
-            <div class="message-text">${message}</div>
-            <div class="message-time">${getCurrentTime()}</div>
-        </div>
-    `;
+    const messageElement = buildMessageElement('message sent', 'fas fa-user', message, getCurrentTime());
 
     messagesArea.appendChild(messageElement);
     messagesArea.scrollTop = messagesArea.scrollHeight;
@@ -195,18 +211,7 @@ function sendMessage() {
 
 // إضافة رسالة مستلمة
 function addReceivedMessage(content) {
-    const messageElement = document.createElement('div');
-    messageElement.className = 'message received';
-    
-    messageElement.innerHTML = `
-        <div class="message-avatar">
-            <i class="fas fa-robot"></i>
-        </div>
-        <div class="message-content">
-            <div class="message-text">${content}</div>
-            <div class="message-time">${getCurrentTime()}</div>
-        </div>
-    `;
+    const messageElement = buildMessageElement('message received', 'fas fa-robot', content, getCurrentTime());
 
     messagesArea.appendChild(messageElement);
     messagesArea.scrollTop = messagesArea.scrollHeight;
