@@ -42,7 +42,7 @@ The system employs a React + TypeScript frontend built with Vite, TanStack Query
 ## Cost Protection
 - **CostGuard System** (`server/cost-guard.ts`): Prevents any paid API calls. All OpenRouter calls are forced to use `:free` suffix. Daily call limit of 5,000 prevents runaway costs. Status visible at `/api/infinity/status`.
 - **SafeOpenRouterClient**: A proxy wrapper that intercepts every OpenRouter API call and forces `:free` suffix on any model that doesn't have it. Used in all three entry points: `infinity-routes.ts`, `chat/routes.ts`, and `routes.ts`.
-- **Worker Pipeline**: Uses Groq (free) as primary provider. Falls back to OpenRouter free-only models.
+- **Worker Pipeline**: Uses `callWithAllProviders()` multi-provider chain. Priority: Groq → Cerebras → Chutes → SambaNova → OpenRouter (free) → Google → HuggingFace → LocalAI.
 - **CRITICAL**: Never create an OpenRouter client directly — always use `createSafeOpenRouterClient()` from `cost-guard.ts`.
 
 ## External Dependencies

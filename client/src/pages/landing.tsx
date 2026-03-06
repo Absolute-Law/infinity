@@ -72,9 +72,9 @@ export default function LandingPage() {
   }, []);
 
   const stats = [
-    { value: "28+", label: t("landing.statTools", "AI Tools") },
-    { value: "21", label: t("landing.statModels", "Free Models") },
-    { value: "14", label: t("landing.statTemplates", "Templates") },
+    { value: "32+", label: t("landing.statTools", "AI Tools") },
+    { value: "32", label: t("landing.statModels", "Free Models") },
+    { value: "5", label: t("landing.statProviders", "AI Providers") },
     { value: "$0", label: t("landing.statCost", "API Cost") },
   ];
 

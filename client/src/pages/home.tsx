@@ -177,7 +177,7 @@ export default function HomePage() {
               <span className="text-[hsl(0,0%,18%)]">|</span>
               <div className="flex items-center gap-1.5">
                 <Server className="w-3.5 h-3.5 text-[hsl(0,0%,35%)]" />
-                <span className="text-xs text-[hsl(0,0%,40%)]">3 {t("home.providers", "providers")}</span>
+                <span className="text-xs text-[hsl(0,0%,40%)]">5 {t("home.providers", "providers")}</span>
               </div>
             </div>
           </div>
@@ -300,9 +300,11 @@ export default function HomePage() {
               <div className="pt-3 border-t border-[hsl(0,0%,10%)] space-y-2">
                 <span className="text-[10px] text-[hsl(0,0%,35%)] font-mono uppercase tracking-wider">{t("home.backends", "Backends")}</span>
                 {[
-                  { label: "Groq", status: "active", models: "8" },
-                  { label: "OpenRouter", status: "standby", models: "5" },
-                  { label: "Google AI", status: "standby", models: "2" },
+                  { label: "Groq", status: "active", models: "7" },
+                  { label: "Cerebras", status: "active", models: "4" },
+                  { label: "Chutes", status: "active", models: "4" },
+                  { label: "SambaNova", status: "active", models: "3" },
+                  { label: "OpenRouter", status: "active", models: "14" },
                 ].map((provider) => (
                   <div key={provider.label} className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -329,7 +331,7 @@ export default function HomePage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-[hsl(0,0%,40%)]">{t("home.tools", "Tools")}</span>
-                  <span className="text-xs text-[hsl(43,76%,50%)] font-mono">32</span>
+                  <span className="text-xs text-[hsl(43,76%,50%)] font-mono">32+</span>
                 </div>
               </div>
             </div>
