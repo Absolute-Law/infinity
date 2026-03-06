@@ -316,7 +316,7 @@ export function AppSidebar() {
         </Button>
 
         <div className="pt-1 border-t border-sidebar-border">
-          <p className="text-[10px] text-sidebar-foreground/30 text-center py-1">
+          <p className="text-[10px] text-sidebar-foreground/30 text-center py-1 font-serif tracking-wider">
             Infinity v2.0 · {t("app.subtitle")}
           </p>
         </div>

@@ -212,7 +212,7 @@ function FileTreeView({ node, depth = 0 }: { node: FileNode; depth?: number }) {
           data-testid={`file-tree-dir-${node.name}`}
         >
           <ChevronRight className={`w-3 h-3 text-[hsl(0,0%,40%)] transition-transform ${expanded ? "rotate-90" : ""}`} />
-          <Folder className="w-3.5 h-3.5 text-[hsl(199,89%,48%)]" />
+          <Folder className="w-3.5 h-3.5 text-[hsl(43,85%,52%)]" />
           <span className="text-[hsl(0,0%,70%)]">{node.name}</span>
         </button>
         {expanded && node.children?.map((child) => (
@@ -561,8 +561,8 @@ export default function BuilderPage() {
 
   const getEntryColor = (type: string, success?: boolean) => {
     switch (type) {
-      case "system": return "hsl(199,89%,48%)";
-      case "tool": return "hsl(199,70%,60%)";
+      case "system": return "hsl(43,85%,52%)";
+      case "tool": return "hsl(48,70%,58%)";
       case "result": return success ? "hsl(140,60%,50%)" : "hsl(0,55%,55%)";
       case "error": return "hsl(0,55%,55%)";
       case "info": return "hsl(0,0%,45%)";
@@ -596,7 +596,7 @@ export default function BuilderPage() {
             >
               <div className="px-3 py-2 border-b border-[hsl(0,0%,10%)] flex items-center gap-2" style={{ background: "hsl(0,0%,5%)" }}>
                 <MiniLogo size={18} />
-                <span className="text-xs font-semibold text-[hsl(199,89%,48%)]">Infinity</span>
+                <span className="text-xs font-semibold text-[hsl(43,85%,52%)]">Infinity</span>
                 {(isBuilding || isGeneratingPlan) && (
                   <span className="text-xs font-mono text-[hsl(0,0%,40%)] ms-auto">{formatTime(elapsedTime)}</span>
                 )}
@@ -616,7 +616,7 @@ export default function BuilderPage() {
                           key={step.id}
                           className={`flex items-center gap-2 px-2 py-2 rounded text-sm transition-all ${
                             isActive
-                              ? "bg-[hsl(199,89%,48%,0.08)] text-[hsl(199,89%,48%)]"
+                              ? "bg-[hsl(43,85%,52%,0.08)] text-[hsl(43,85%,52%)]"
                               : isCompleted
                               ? "text-[hsl(0,0%,50%)]"
                               : "text-[hsl(0,0%,25%)]"
@@ -626,7 +626,7 @@ export default function BuilderPage() {
                           {isCompleted ? (
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                           ) : isActive ? (
-                            <CircleDot className="w-3.5 h-3.5 text-[hsl(199,89%,48%)] shrink-0" />
+                            <CircleDot className="w-3.5 h-3.5 text-[hsl(43,85%,52%)] shrink-0" />
                           ) : (
                             <div className="w-3.5 h-3.5 rounded-full border border-[hsl(0,0%,20%)] shrink-0 flex items-center justify-center">
                               <span className="text-xs">{step.id}</span>
@@ -647,7 +647,7 @@ export default function BuilderPage() {
                         {t("builder.projectInfo", "Project")}
                       </span>
                       <div className="flex items-center gap-2">
-                        <FolderOpen className="w-3 h-3 text-[hsl(199,89%,48%)]" />
+                        <FolderOpen className="w-3 h-3 text-[hsl(43,85%,52%)]" />
                         <span className="text-xs text-[hsl(0,0%,65%)] truncate">{projectName}</span>
                       </div>
                       {selectedTemplate && (
@@ -668,7 +668,7 @@ export default function BuilderPage() {
                       </span>
                       <div className="grid grid-cols-3 gap-1">
                         <div className="text-center p-2 rounded" style={{ background: "hsl(0,0%,7%)" }}>
-                          <div className="text-sm font-bold text-[hsl(199,89%,48%)]">{buildToolCalls.length}</div>
+                          <div className="text-sm font-bold text-[hsl(43,85%,52%)]">{buildToolCalls.length}</div>
                           <div className="text-xs text-[hsl(0,0%,35%)]">{t("builder.total", "Total")}</div>
                         </div>
                         <div className="text-center p-2 rounded" style={{ background: "hsl(0,0%,7%)" }}>
@@ -712,15 +712,15 @@ export default function BuilderPage() {
                   {showSidebar ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
                 </Button>
                 <div className="flex items-center gap-1.5">
-                  <Terminal className="w-3.5 h-3.5 text-[hsl(199,89%,48%)]" />
+                  <Terminal className="w-3.5 h-3.5 text-[hsl(43,85%,52%)]" />
                   <span className="text-xs font-mono text-[hsl(0,0%,45%)]">
                     {currentStep === 2 ? t("builder.planPhase", "Planning") : currentStep === 3 ? t("builder.buildPhase", "Building") : t("builder.complete", "Complete")}
                   </span>
                 </div>
                 {(isBuilding || isGeneratingPlan) && (
                   <div className="flex items-center gap-1.5">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[hsl(199,89%,48%)] animate-pulse" />
-                    <span className="text-xs text-[hsl(199,89%,48%)] font-mono">{t("builder.live", "LIVE")}</span>
+                    <div className="w-1.5 h-1.5 rounded-full bg-[hsl(43,85%,52%)] animate-pulse" />
+                    <span className="text-xs text-[hsl(43,85%,52%)] font-mono">{t("builder.live", "LIVE")}</span>
                   </div>
                 )}
               </div>
@@ -779,7 +779,7 @@ export default function BuilderPage() {
                           <span>{planError}</span>
                           <button
                             onClick={() => startPlanGeneration(prompt, selectedTemplate || "empty", projectName)}
-                            className="text-[hsl(199,89%,48%)] underline ms-2"
+                            className="text-[hsl(43,85%,52%)] underline ms-2"
                             data-testid="button-retry-plan"
                           >
                             {t("builder.retry", "Retry")}
@@ -789,8 +789,8 @@ export default function BuilderPage() {
 
                       {(isGeneratingPlan || planText) && (
                         <div className="flex items-center gap-1 mt-1">
-                          <span className="text-[hsl(199,89%,48%)]">$</span>
-                          {isGeneratingPlan && <span className="terminal-cursor text-[hsl(199,89%,48%)]">_</span>}
+                          <span className="text-[hsl(43,85%,52%)]">$</span>
+                          {isGeneratingPlan && <span className="terminal-cursor text-[hsl(43,85%,52%)]">_</span>}
                         </div>
                       )}
                     </>
@@ -828,7 +828,7 @@ export default function BuilderPage() {
                           <span>{buildError}</span>
                           <button
                             onClick={startProjectBuild}
-                            className="text-[hsl(199,89%,48%)] underline ms-2"
+                            className="text-[hsl(43,85%,52%)] underline ms-2"
                             data-testid="button-retry-build"
                           >
                             {t("builder.retry", "Retry")}
@@ -838,8 +838,8 @@ export default function BuilderPage() {
 
                       {isBuilding && (
                         <div className="flex items-center gap-1 mt-1">
-                          <span className="text-[hsl(199,89%,48%)]">$</span>
-                          <span className="terminal-cursor text-[hsl(199,89%,48%)]">_</span>
+                          <span className="text-[hsl(43,85%,52%)]">$</span>
+                          <span className="terminal-cursor text-[hsl(43,85%,52%)]">_</span>
                           {buildProgress && <span className="text-[hsl(0,0%,30%)] ms-2">{buildProgress}</span>}
                         </div>
                       )}
@@ -917,11 +917,11 @@ export default function BuilderPage() {
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <div className="flex items-center gap-2">
                         {downloadDevice === "mobile" ? (
-                          <Smartphone className="w-4 h-4 text-[hsl(199,89%,48%)]" />
+                          <Smartphone className="w-4 h-4 text-[hsl(43,85%,52%)]" />
                         ) : downloadDevice === "tablet" ? (
-                          <Layers className="w-4 h-4 text-[hsl(199,89%,48%)]" />
+                          <Layers className="w-4 h-4 text-[hsl(43,85%,52%)]" />
                         ) : (
-                          <Monitor className="w-4 h-4 text-[hsl(199,89%,48%)]" />
+                          <Monitor className="w-4 h-4 text-[hsl(43,85%,52%)]" />
                         )}
                         <span className="text-sm font-semibold text-[hsl(0,0%,70%)]">
                           {t("builder.nextSteps", "الخطوات التالية")}
@@ -940,19 +940,19 @@ export default function BuilderPage() {
                       {downloadDevice === "desktop" ? (
                         <>
                           <div className="flex items-start gap-2">
-                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">1</span>
+                            <span className="text-xs font-bold text-[hsl(43,85%,52%)] mt-0.5">1</span>
                             <span className="text-xs text-[hsl(0,0%,55%)]">
                               {t("builder.stepExtractZip", "فك ضغط الملف (Extract the ZIP file)")}
                             </span>
                           </div>
                           <div className="flex items-start gap-2">
-                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">2</span>
+                            <span className="text-xs font-bold text-[hsl(43,85%,52%)] mt-0.5">2</span>
                             <span className="text-xs text-[hsl(0,0%,55%)]">
                               {t("builder.stepOpenEditor", "افتح المجلد في محرر الأكواد مثل VS Code")}
                             </span>
                           </div>
                           <div className="flex items-start gap-2">
-                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">3</span>
+                            <span className="text-xs font-bold text-[hsl(43,85%,52%)] mt-0.5">3</span>
                             <span className="text-xs text-[hsl(0,0%,55%)]">
                               {t("builder.stepRunProject", "شغّل المشروع (npm install && npm start أو افتح index.html)")}
                             </span>
@@ -961,19 +961,19 @@ export default function BuilderPage() {
                       ) : downloadDevice === "mobile" ? (
                         <>
                           <div className="flex items-start gap-2">
-                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">1</span>
+                            <span className="text-xs font-bold text-[hsl(43,85%,52%)] mt-0.5">1</span>
                             <span className="text-xs text-[hsl(0,0%,55%)]">
                               {t("builder.stepOpenFiles", "افتح الملف من تطبيق الملفات (Open from Files app)")}
                             </span>
                           </div>
                           <div className="flex items-start gap-2">
-                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">2</span>
+                            <span className="text-xs font-bold text-[hsl(43,85%,52%)] mt-0.5">2</span>
                             <span className="text-xs text-[hsl(0,0%,55%)]">
                               {t("builder.stepExtractMobile", "استخدم تطبيق مثل \"Documents\" أو \"iZip\" لفك الضغط")}
                             </span>
                           </div>
                           <div className="flex items-start gap-2">
-                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">3</span>
+                            <span className="text-xs font-bold text-[hsl(43,85%,52%)] mt-0.5">3</span>
                             <span className="text-xs text-[hsl(0,0%,55%)]">
                               {t("builder.stepShareMobile", "شارك المشروع عبر AirDrop أو البريد لفتحه على الكمبيوتر")}
                             </span>
@@ -982,19 +982,19 @@ export default function BuilderPage() {
                       ) : (
                         <>
                           <div className="flex items-start gap-2">
-                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">1</span>
+                            <span className="text-xs font-bold text-[hsl(43,85%,52%)] mt-0.5">1</span>
                             <span className="text-xs text-[hsl(0,0%,55%)]">
                               {t("builder.stepOpenFilesTablet", "افتح الملف من تطبيق الملفات (Open from Files app)")}
                             </span>
                           </div>
                           <div className="flex items-start gap-2">
-                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">2</span>
+                            <span className="text-xs font-bold text-[hsl(43,85%,52%)] mt-0.5">2</span>
                             <span className="text-xs text-[hsl(0,0%,55%)]">
                               {t("builder.stepExtractTablet", "فك الضغط باستخدام تطبيق ملفات مدمج")}
                             </span>
                           </div>
                           <div className="flex items-start gap-2">
-                            <span className="text-xs font-bold text-[hsl(199,89%,48%)] mt-0.5">3</span>
+                            <span className="text-xs font-bold text-[hsl(43,85%,52%)] mt-0.5">3</span>
                             <span className="text-xs text-[hsl(0,0%,55%)]">
                               {t("builder.stepShareTablet", "شارك المشروع لفتحه على الكمبيوتر للتطوير")}
                             </span>
@@ -1010,7 +1010,7 @@ export default function BuilderPage() {
                 <div className="w-full md:w-1/2 max-h-[50vh] md:max-h-none border-t md:border-t-0 md:border-s border-[hsl(0,0%,10%)] flex flex-col" data-testid="container-live-preview">
                   <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[hsl(0,0%,10%)]" style={{ background: "hsl(0,0%,5%)" }}>
                     <div className="flex items-center gap-2">
-                      <Monitor className="w-3.5 h-3.5 text-[hsl(199,89%,48%)]" />
+                      <Monitor className="w-3.5 h-3.5 text-[hsl(43,85%,52%)]" />
                       <span className="text-xs font-mono text-[hsl(0,0%,45%)]">
                         {t("builder.livePreview", "Live Preview")}
                       </span>
@@ -1023,7 +1023,7 @@ export default function BuilderPage() {
                     {!iframeLoaded && (
                       <div className="absolute inset-0 flex items-center justify-center z-10" style={{ background: "hsl(0,0%,5%)" }} data-testid="preview-loading-overlay">
                         <div className="flex flex-col items-center gap-2">
-                          <Loader2 className="w-6 h-6 text-[hsl(199,89%,48%)] animate-spin" />
+                          <Loader2 className="w-6 h-6 text-[hsl(43,85%,52%)] animate-spin" />
                           <span className="text-xs text-[hsl(0,0%,40%)]">{t("builder.loadingPreview", "جاري تحميل المعاينة...")}</span>
                         </div>
                       </div>
@@ -1050,7 +1050,7 @@ export default function BuilderPage() {
               <div
                 className="absolute inset-0 pointer-events-none"
                 style={{
-                  background: "radial-gradient(ellipse 600px 300px at 50% 40%, hsla(199,89%,48%,0.06) 0%, transparent 70%)",
+                  background: "radial-gradient(ellipse 600px 300px at 50% 40%, hsla(43,85%,52%,0.06) 0%, transparent 70%)",
                 }}
               />
               <div className="relative">
@@ -1067,14 +1067,14 @@ export default function BuilderPage() {
             <div className="max-w-3xl mx-auto" data-testid="container-prompt">
               <div
                 className="rounded-md overflow-hidden border border-[hsl(0,0%,12%)]"
-                style={{ boxShadow: "0 0 30px 2px hsla(199,89%,48%,0.08)" }}
+                style={{ boxShadow: "0 0 30px 2px hsla(43,85%,52%,0.08)" }}
               >
                 <div className="flex items-center gap-2 px-4 py-1.5 border-b border-[hsl(0,0%,12%)]" style={{ background: "hsl(0,0%,6%)" }}>
-                  <Terminal className="w-3.5 h-3.5 text-[hsl(199,89%,48%)]" />
+                  <Terminal className="w-3.5 h-3.5 text-[hsl(43,85%,52%)]" />
                   <span className="text-xs font-mono text-[hsl(0,0%,30%)]">{t("builder.command", "command")}</span>
                 </div>
                 <div className="flex items-center gap-3 px-3 py-3" style={{ background: "hsl(0,0%,2%)" }}>
-                  <span className="text-[hsl(199,89%,48%)] font-mono text-base ps-1">$</span>
+                  <span className="text-[hsl(43,85%,52%)] font-mono text-base ps-1">$</span>
                   <input
                     ref={inputRef}
                     type="text"
@@ -1099,9 +1099,9 @@ export default function BuilderPage() {
 
             <div className="flex items-center justify-center gap-4 sm:gap-8 md:gap-14 py-4 flex-wrap" data-testid="container-arch-diagram">
               {[
-                { icon: Code2, label: t("builder.frontend", "Frontend"), color: "hsl(199,89%,48%)" },
-                { icon: Server, label: t("builder.backend", "Backend"), color: "hsl(199,70%,42%)" },
-                { icon: Database, label: t("builder.database", "Database"), color: "hsl(199,50%,38%)" },
+                { icon: Code2, label: t("builder.frontend", "Frontend"), color: "hsl(43,85%,52%)" },
+                { icon: Server, label: t("builder.backend", "Backend"), color: "hsl(38,70%,42%)" },
+                { icon: Database, label: t("builder.database", "Database"), color: "hsl(33,50%,38%)" },
               ].map((item, idx) => (
                 <div key={idx} className="flex items-center gap-5 sm:gap-7">
                   <div className="flex flex-col items-center gap-2">
@@ -1158,9 +1158,9 @@ export default function BuilderPage() {
                     <Card
                       key={tmpl.id}
                       className={`cursor-pointer hover-elevate transition-all ${
-                        isSelected ? "ring-2 ring-[hsl(199,89%,48%)]" : ""
+                        isSelected ? "ring-2 ring-[hsl(43,85%,52%)]" : ""
                       }`}
-                      style={isSelected ? { boxShadow: "0 0 20px 2px hsla(199,89%,48%,0.1)" } : undefined}
+                      style={isSelected ? { boxShadow: "0 0 20px 2px hsla(43,85%,52%,0.1)" } : undefined}
                       onClick={() => {
                         setSelectedTemplate(tmpl.id);
                         if (inputRef.current) inputRef.current.focus();

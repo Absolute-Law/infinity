@@ -121,8 +121,8 @@ export function MiniLogo({ size = 32, ...rest }: { size?: number } & React.HTMLA
     logoRef.current = logo;
     infinityRef.current = inf;
 
-    const cyan: [number, number, number] = [56, 189, 248];
-    const teal: [number, number, number] = [45, 212, 191];
+    const cyan: [number, number, number] = [212, 175, 55];
+    const teal: [number, number, number] = [180, 130, 40];
 
     let start = performance.now();
     const MORPH_DURATION = 2500;

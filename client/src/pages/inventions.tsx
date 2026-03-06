@@ -46,7 +46,7 @@ interface HealthReport {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  cognitive: "hsl(199, 89%, 48%)",
+  cognitive: "hsl(43, 85%, 52%)",
   defense: "hsl(38, 92%, 50%)",
   production: "hsl(142, 71%, 45%)",
   physical: "hsl(270, 70%, 55%)",
@@ -106,7 +106,7 @@ export default function InventionsPage() {
           <div className="flex items-center gap-3 flex-wrap">
             <div
               className="w-10 h-10 rounded-md flex items-center justify-center"
-              style={{ background: "hsl(199, 89%, 48%)", opacity: 0.9 }}
+              style={{ background: "hsl(43, 85%, 52%)", opacity: 0.9 }}
             >
               <Zap className="w-5 h-5 text-white" />
             </div>
@@ -123,7 +123,7 @@ export default function InventionsPage() {
           <div className="flex items-center gap-3 flex-wrap">
             <Card className="flex-1 min-w-[120px]">
               <CardContent className="p-3 flex items-center gap-2.5">
-                <Hash className="w-4 h-4" style={{ color: "hsl(199, 89%, 48%)" }} />
+                <Hash className="w-4 h-4" style={{ color: "hsl(43, 85%, 52%)" }} />
                 <div>
                   <p className="text-lg font-bold" data-testid="text-total-inventions">
                     {inventions?.length || 27}
@@ -167,7 +167,7 @@ export default function InventionsPage() {
           {CATEGORIES.map((cat) => {
             const isActive = selectedCategory === cat.id;
             const CatIcon = cat.icon;
-            const color = cat.id === "all" ? "hsl(199, 89%, 48%)" : CATEGORY_COLORS[cat.id];
+            const color = cat.id === "all" ? "hsl(43, 85%, 52%)" : CATEGORY_COLORS[cat.id];
             return (
               <Button
                 key={cat.id}
@@ -205,7 +205,7 @@ export default function InventionsPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map((inv, index) => {
-              const catColor = CATEGORY_COLORS[inv.category] || "hsl(199, 89%, 48%)";
+              const catColor = CATEGORY_COLORS[inv.category] || "hsl(43, 85%, 52%)";
               const CatIcon = CATEGORY_ICONS[inv.category] || Brain;
               const statusColor = STATUS_COLORS[inv.status] || STATUS_COLORS.active;
               const statusLabel = STATUS_LABELS[inv.status] || inv.status;
@@ -329,7 +329,7 @@ export default function InventionsPage() {
         <Card data-testid="card-entity-identity">
           <CardContent className="p-4 space-y-2">
             <div className="flex items-center gap-2 mb-2">
-              <Zap className="w-4 h-4" style={{ color: "hsl(199, 89%, 48%)" }} />
+              <Zap className="w-4 h-4" style={{ color: "hsl(43, 85%, 52%)" }} />
               <span className="text-sm font-semibold">
                 {t("inventions.entityIdentity", "هوية الكيان")}
               </span>

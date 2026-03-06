@@ -13,6 +13,12 @@ Infinity AI is a production-grade, bilingual (Arabic/English) command-driven exe
 ## System Architecture
 The system employs a React + TypeScript frontend built with Vite, TanStack Query, Wouter routing, Shadcn UI, and Tailwind CSS. The backend is an Express.js REST API, utilizing PostgreSQL with Drizzle ORM for data management. Internationalization is handled by react-i18next, supporting en-US and ar-SA locales with automatic RTL layout switching. Security is enforced with HMAC-SHA256 signed execution tokens and nonce-based replay protection. The UI defaults to dark mode with an option for light mode.
 
+**Design System:**
+- **Color Palette**: Luxury Dark Gold theme — primary gold `hsl(43, 85%, 52%)` with deep amber accents on near-black backgrounds
+- **Typography**: Jost (body/UI), Bodoni Moda (display/serif headings), JetBrains Mono (code/terminal)
+- **Visual Style**: Glassmorphism with gold glow effects, animated gold shimmer text, premium dark-first aesthetic
+- **Previous palette**: Ice-blue/cyan (hsl 199) — fully replaced with gold/amber
+
 **Key Technical Implementations & Features:**
 - **Infinity Agent & Chief Engineer Orchestrator**: The Chief Engineer orchestrates 8 specialized worker agents (Coder, Architect, UI/UX Designer, Mobile App Designer, Reasoner, Creative, Data, Researcher) with dynamic model switching. Complex tasks are decomposed and assigned to the best-fit agent.
 - **All-Language Code Support**: Supports execution and management of code in JavaScript/TypeScript, Python, Go, Rust, C/C++, Java, C#, PHP, Ruby, Dart, Lua, Bash, and SQL.

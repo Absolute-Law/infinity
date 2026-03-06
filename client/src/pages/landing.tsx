@@ -37,12 +37,12 @@ const TEMPLATE_CATEGORIES = [
 ];
 
 const TEMPLATES = [
-  { nameKey: "landing.tplAIResearch", categoryId: "ai-apps", categoryKey: "landing.catAIApps", gradient: "linear-gradient(135deg, hsl(199 89% 30%), hsl(260 70% 25%))" },
-  { nameKey: "landing.tplSaaSDashboard", categoryId: "web-apps", categoryKey: "landing.catWebApps", gradient: "linear-gradient(135deg, hsl(190 75% 30%), hsl(199 89% 25%))" },
-  { nameKey: "landing.tplRESTAPI", categoryId: "apis", categoryKey: "landing.catAPIs", gradient: "linear-gradient(135deg, hsl(160 70% 25%), hsl(190 75% 30%))" },
-  { nameKey: "landing.tplDiscordBot", categoryId: "bots", categoryKey: "landing.catBots", gradient: "linear-gradient(135deg, hsl(260 70% 30%), hsl(290 60% 25%))" },
-  { nameKey: "landing.tplCodeGenerator", categoryId: "tools", categoryKey: "landing.catTools", gradient: "linear-gradient(135deg, hsl(199 89% 25%), hsl(190 75% 35%))" },
-  { nameKey: "landing.tplChatApp", categoryId: "ai-apps", categoryKey: "landing.catAIApps", gradient: "linear-gradient(135deg, hsl(220 80% 30%), hsl(199 89% 25%))" },
+  { nameKey: "landing.tplAIResearch", categoryId: "ai-apps", categoryKey: "landing.catAIApps", gradient: "linear-gradient(135deg, hsl(43 75% 30%), hsl(28 60% 25%))" },
+  { nameKey: "landing.tplSaaSDashboard", categoryId: "web-apps", categoryKey: "landing.catWebApps", gradient: "linear-gradient(135deg, hsl(38 65% 30%), hsl(43 75% 25%))" },
+  { nameKey: "landing.tplRESTAPI", categoryId: "apis", categoryKey: "landing.catAPIs", gradient: "linear-gradient(135deg, hsl(33 70% 25%), hsl(38 65% 30%))" },
+  { nameKey: "landing.tplDiscordBot", categoryId: "bots", categoryKey: "landing.catBots", gradient: "linear-gradient(135deg, hsl(28 60% 30%), hsl(20 55% 25%))" },
+  { nameKey: "landing.tplCodeGenerator", categoryId: "tools", categoryKey: "landing.catTools", gradient: "linear-gradient(135deg, hsl(43 75% 25%), hsl(38 65% 35%))" },
+  { nameKey: "landing.tplChatApp", categoryId: "ai-apps", categoryKey: "landing.catAIApps", gradient: "linear-gradient(135deg, hsl(45 80% 30%), hsl(43 75% 25%))" },
 ];
 
 const CODE_FLOATS = [
@@ -115,8 +115,8 @@ export default function LandingPage() {
           50% { opacity: 0.7; }
         }
         @keyframes title-glow {
-          0%, 100% { text-shadow: 0 0 40px rgba(56, 189, 248, 0.15); }
-          50% { text-shadow: 0 0 80px rgba(56, 189, 248, 0.3), 0 0 120px rgba(56, 189, 248, 0.1); }
+          0%, 100% { text-shadow: 0 0 40px rgba(212, 175, 55, 0.15); }
+          50% { text-shadow: 0 0 80px rgba(212, 175, 55, 0.3), 0 0 120px rgba(212, 175, 55, 0.1); }
         }
         @keyframes subtitle-fade-in {
           0% { opacity: 0; transform: translateY(12px); }
@@ -141,7 +141,7 @@ export default function LandingPage() {
             width: "600px",
             height: "600px",
             borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, transparent 70%)",
+            background: "radial-gradient(circle, rgba(212, 175, 55, 0.12) 0%, transparent 70%)",
             animation: "orb-float-1 25s ease-in-out infinite",
             filter: "blur(80px)",
           }}
@@ -154,7 +154,7 @@ export default function LandingPage() {
             width: "500px",
             height: "500px",
             borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(45, 212, 191, 0.1) 0%, transparent 70%)",
+            background: "radial-gradient(circle, rgba(180, 130, 40, 0.1) 0%, transparent 70%)",
             animation: "orb-float-2 30s ease-in-out infinite",
             filter: "blur(80px)",
           }}
@@ -167,7 +167,7 @@ export default function LandingPage() {
             width: "450px",
             height: "450px",
             borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(56, 189, 248, 0.08) 0%, transparent 70%)",
+            background: "radial-gradient(circle, rgba(212, 175, 55, 0.08) 0%, transparent 70%)",
             animation: "orb-float-3 22s ease-in-out infinite",
             filter: "blur(80px)",
           }}
@@ -180,7 +180,7 @@ export default function LandingPage() {
           background: scrolled ? "rgba(3, 3, 3, 0.92)" : "transparent",
           backdropFilter: scrolled ? "blur(20px)" : "none",
           WebkitBackdropFilter: scrolled ? "blur(20px)" : "none",
-          borderBottom: scrolled ? "1px solid rgba(56, 189, 248, 0.06)" : "1px solid transparent",
+          borderBottom: scrolled ? "1px solid rgba(212, 175, 55, 0.06)" : "1px solid transparent",
         }}
         data-testid="landing-nav"
       >
@@ -202,8 +202,8 @@ export default function LandingPage() {
             <Button
               className="rounded-full text-white font-semibold"
               style={{
-                background: "linear-gradient(135deg, rgba(56, 189, 248, 0.9), rgba(45, 212, 191, 0.8))",
-                border: "1px solid rgba(56, 189, 248, 0.3)",
+                background: "linear-gradient(135deg, rgba(212, 175, 55, 0.9), rgba(180, 130, 40, 0.8))",
+                border: "1px solid rgba(212, 175, 55, 0.3)",
               }}
               asChild
               data-testid="button-login"
@@ -225,7 +225,7 @@ export default function LandingPage() {
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
-            backgroundImage: "radial-gradient(circle, rgba(56, 189, 248, 0.08) 1px, transparent 1px)",
+            backgroundImage: "radial-gradient(circle, rgba(212, 175, 55, 0.08) 1px, transparent 1px)",
             backgroundSize: "40px 40px",
             zIndex: 1,
           }}
@@ -240,7 +240,7 @@ export default function LandingPage() {
               width: "900px",
               height: "900px",
               borderRadius: "50%",
-              background: "radial-gradient(circle, rgba(56, 189, 248, 0.08) 0%, rgba(56, 189, 248, 0.02) 40%, transparent 70%)",
+              background: "radial-gradient(circle, rgba(212, 175, 55, 0.08) 0%, rgba(212, 175, 55, 0.02) 40%, transparent 70%)",
               animation: "hero-pulse 6s ease-in-out infinite",
             }}
           />
@@ -254,7 +254,7 @@ export default function LandingPage() {
             style={{
               fontFamily: "var(--font-mono)",
               fontSize: "13px",
-              color: "rgba(56, 189, 248, 0.1)",
+              color: "rgba(212, 175, 55, 0.1)",
               top: cf.top,
               left: cf.left,
               right: cf.right,
@@ -299,9 +299,9 @@ export default function LandingPage() {
               size="lg"
               className="rounded-full font-semibold text-base"
               style={{
-                background: "linear-gradient(135deg, rgba(56, 189, 248, 0.95), rgba(45, 212, 191, 0.85))",
+                background: "linear-gradient(135deg, rgba(212, 175, 55, 0.95), rgba(180, 130, 40, 0.85))",
                 color: "#fff",
-                boxShadow: "0 0 50px rgba(56, 189, 248, 0.25), 0 0 100px rgba(56, 189, 248, 0.1)",
+                boxShadow: "0 0 50px rgba(212, 175, 55, 0.25), 0 0 100px rgba(212, 175, 55, 0.1)",
                 paddingLeft: "3.5rem",
                 paddingRight: "3.5rem",
               }}
@@ -371,12 +371,12 @@ export default function LandingPage() {
                 <div
                   className="w-14 h-14 rounded-md flex items-center justify-center mb-6"
                   style={{
-                    background: "rgba(56, 189, 248, 0.08)",
-                    border: "1px solid rgba(56, 189, 248, 0.15)",
-                    boxShadow: "0 0 30px rgba(56, 189, 248, 0.08)",
+                    background: "rgba(212, 175, 55, 0.08)",
+                    border: "1px solid rgba(212, 175, 55, 0.15)",
+                    boxShadow: "0 0 30px rgba(212, 175, 55, 0.08)",
                   }}
                 >
-                  <f.icon className="w-6 h-6" style={{ color: "rgba(56, 189, 248, 0.85)" }} />
+                  <f.icon className="w-6 h-6" style={{ color: "rgba(212, 175, 55, 0.85)" }} />
                 </div>
                 <h3 className="text-lg font-bold mb-3 text-white/90">{t(`landing.${f.key}Title`)}</h3>
                 <p className="text-sm leading-relaxed text-white/40">{t(`landing.${f.key}Desc`)}</p>
@@ -400,7 +400,7 @@ export default function LandingPage() {
                 key={i}
                 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black cursor-default"
                 style={{
-                  color: i % 2 === 0 ? "rgba(56, 189, 248, 0.7)" : "rgba(255, 255, 255, 0.15)",
+                  color: i % 2 === 0 ? "rgba(212, 175, 55, 0.7)" : "rgba(255, 255, 255, 0.15)",
                 }}
                 data-testid={`capability-${i}`}
               >
@@ -430,11 +430,11 @@ export default function LandingPage() {
                 className="px-5 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer"
                 style={{
                   background: activeCategory === cat.id
-                    ? "linear-gradient(135deg, rgba(56, 189, 248, 0.9), rgba(45, 212, 191, 0.8))"
+                    ? "linear-gradient(135deg, rgba(212, 175, 55, 0.9), rgba(180, 130, 40, 0.8))"
                     : "rgba(255, 255, 255, 0.04)",
                   color: activeCategory === cat.id ? "#fff" : "rgba(255, 255, 255, 0.5)",
                   border: activeCategory === cat.id
-                    ? "1px solid rgba(56, 189, 248, 0.3)"
+                    ? "1px solid rgba(212, 175, 55, 0.3)"
                     : "1px solid rgba(255, 255, 255, 0.08)",
                 }}
                 data-testid={`filter-${cat.id}`}
@@ -481,7 +481,7 @@ export default function LandingPage() {
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
-              background: "radial-gradient(ellipse at center, rgba(56, 189, 248, 0.08) 0%, transparent 70%)",
+              background: "radial-gradient(ellipse at center, rgba(212, 175, 55, 0.08) 0%, transparent 70%)",
               filter: "blur(40px)",
             }}
           />
@@ -496,9 +496,9 @@ export default function LandingPage() {
               size="lg"
               className="rounded-full font-semibold text-base"
               style={{
-                background: "linear-gradient(135deg, rgba(56, 189, 248, 0.95), rgba(45, 212, 191, 0.85))",
+                background: "linear-gradient(135deg, rgba(212, 175, 55, 0.95), rgba(180, 130, 40, 0.85))",
                 color: "#fff",
-                boxShadow: "0 0 60px rgba(56, 189, 248, 0.3), 0 0 120px rgba(56, 189, 248, 0.1)",
+                boxShadow: "0 0 60px rgba(212, 175, 55, 0.3), 0 0 120px rgba(212, 175, 55, 0.1)",
                 paddingLeft: "3.5rem",
                 paddingRight: "3.5rem",
               }}
@@ -521,7 +521,7 @@ export default function LandingPage() {
       >
         <div className="max-w-7xl mx-auto flex flex-wrap items-end justify-between gap-4 text-xs text-white/25">
           <div className="flex flex-col gap-1">
-            <span style={{ color: "rgba(56, 189, 248, 0.5)" }} className="font-semibold text-sm">{t("landing.ownedBy", "Owned by Absolute")}</span>
+            <span style={{ color: "rgba(212, 175, 55, 0.5)" }} className="font-semibold text-sm">{t("landing.ownedBy", "Owned by Absolute")}</span>
             <span>
               <a href="https://absoluteksa.com" target="_blank" rel="noopener noreferrer" className="hover:text-white/40 transition-colors" data-testid="link-website">absoluteksa.com</a>
               {" | "}
