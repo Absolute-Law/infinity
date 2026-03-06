@@ -186,7 +186,7 @@ function AuthenticatedApp() {
       <div className="flex w-full" style={{ height: "100dvh" }}>
         <AppSidebar />
         <div className="flex flex-col flex-1 min-w-0">
-          <header className="flex items-center justify-between gap-2 px-2 sm:px-3 py-1.5 border-b sticky top-0 z-50 bg-background">
+          <header className="flex items-center justify-between gap-2 px-2 sm:px-3 py-1.5 border-b sticky top-0 z-50 bg-background" style={{ paddingTop: "max(0.375rem, env(safe-area-inset-top))" }}>
             <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
               <SidebarTrigger data-testid="button-sidebar-toggle" />
               <BackButton />
