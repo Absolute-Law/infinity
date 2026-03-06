@@ -6,63 +6,25 @@ import { startWorker, stopWorker, isWorkerRunning, listFiles, readAllFiles, getW
 import { db } from "./db";
 import { infinityJobs, executionSteps, executionReplays, agentConfigs, infinityAgents, agentLogs, qualityGates, riskReports, ethicalViolations, systemSettings } from "@shared/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
-import { createSafeOpenRouterClient, checkDailyLimit, getCostGuardStatus } from "./cost-guard";
+import { initializeFreeProviders, callWithAllProviders, getCostGuardStatus, type FreeProvider } from "./cost-guard";
 
-const groqWorkerClient = new OpenAI({
-  baseURL: "https://api.groq.com/openai/v1",
-  apiKey: process.env.GROQ_API_KEY || "",
-});
-
-const openrouterFallbackClient = createSafeOpenRouterClient();
-
-const FREE_OPENROUTER_MODELS = [
-  "meta-llama/llama-3.3-70b-instruct:free",
-  "deepseek/deepseek-r1-0528:free",
-  "qwen/qwen3-coder:free",
-  "google/gemma-3-27b-it:free",
-  "openai/gpt-oss-120b:free",
-];
+const allFreeProviders: FreeProvider[] = initializeFreeProviders();
 
 async function invokeLLM(agentKey: string, model: string, systemPrompt: string, userPrompt: string): Promise<string> {
-  if (!checkDailyLimit()) {
-    return "⚠️ تم الوصول للحد اليومي المسموح من الاستدعاءات. يرجى المحاولة غداً.";
-  }
-
   const messages = [
     { role: "system" as const, content: systemPrompt },
     { role: "user" as const, content: userPrompt },
   ];
 
-  try {
-    const response = await groqWorkerClient.chat.completions.create({
-      model,
-      messages,
-      max_tokens: 4096,
-      temperature: 0.7,
-    });
-    return response.choices?.[0]?.message?.content || "";
-  } catch (groqErr) {
-    console.warn(`[Infinity LLM] Groq failed for ${model} (${agentKey}): ${(groqErr as Error).message}`);
-  }
-
-  if (openrouterFallbackClient) {
-    for (const freeModel of FREE_OPENROUTER_MODELS) {
-      try {
-        const response = await openrouterFallbackClient.chat.completions.create({
-          model: freeModel,
-          messages,
-          max_tokens: 4096,
-          temperature: 0.7,
-        });
-        console.log(`[Infinity LLM] OpenRouter free fallback success: ${freeModel}`);
-        return response.choices?.[0]?.message?.content || "";
-      } catch (orErr) {
-        console.warn(`[Infinity LLM] OpenRouter ${freeModel} failed`);
-      }
+  const result = await callWithAllProviders(allFreeProviders, messages, 4096, 0.7);
+  if (result) {
+    if (result.provider !== "Groq" || result.model !== model) {
+      console.log(`[Infinity LLM] ${agentKey} served by ${result.provider}/${result.model}`);
     }
+    return result.content;
   }
 
-  console.error(`[Infinity LLM] All providers failed for ${agentKey}`);
+  console.error(`[Infinity LLM] All ${allFreeProviders.length} providers failed for ${agentKey}`);
   return "";
 }
 

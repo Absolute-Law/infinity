@@ -46,12 +46,15 @@ The system employs a React + TypeScript frontend built with Vite, TanStack Query
 - **CRITICAL**: Never create an OpenRouter client directly — always use `createSafeOpenRouterClient()` from `cost-guard.ts`.
 
 ## External Dependencies
-- **LLMs (Multi-Provider)**:
-    - **Primary**: Groq (Llama 3.3 70B, Llama 4 Scout/Maverick, Kimi K2, Llama 3.1 8B, GPT-OSS 120B/20B, Qwen3 32B, Allam 2 7B, Mistral Small 3.1 24B).
-    - **Fallback 1**: OpenRouter (DeepSeek R1, Qwen3 Coder, Gemma 27B, Hermes 3 405B, Nemotron) — ALL models MUST end with `:free`.
-    - **Fallback 2**: Google AI Studio (Gemini 2.0/1.5 Flash).
-    - **Fallback 3**: HuggingFace Inference API (Llama 3.1 8B, Mistral 7B, Qwen 2.5 72B).
-    - **Fallback 4**: Local AI (LM Studio / Ollama via `LOCAL_AI_URL`).
+- **LLMs (8 Free Providers — Auto-Fallback Chain)**:
+    - **Primary**: Groq — Kimi K2, Llama 4 Scout/Maverick, GPT-OSS 120B, Qwen3 32B, Llama 3.1 8B, Allam 2 7B (500K tokens/day free)
+    - **Fallback 1**: Cerebras — Qwen3 32B, Llama 3.3 70B, Llama 4 Scout (1M tokens/day free, ~1800 t/s) [needs `CEREBRAS_API_KEY`]
+    - **Fallback 2**: Chutes.ai — DeepSeek R1, Qwen3 Coder 480B, Llama 3.1 70B (100% free, community GPU) [needs `CHUTES_API_KEY`]
+    - **Fallback 3**: SambaNova — Llama 3.3 70B, DeepSeek R1, Qwen 2.5 72B (200K tokens/day free) [needs `SAMBANOVA_API_KEY`]
+    - **Fallback 4**: OpenRouter — 30+ free models (Llama 4, Qwen3 Coder 480B, DeepSeek, Gemini 2.5 Pro, Trinity 400B) — ALL `:free` enforced
+    - **Fallback 5**: Google AI Studio — Gemini 2.0/1.5 Flash [needs `GOOGLE_AI_API_KEY`]
+    - **Fallback 6**: HuggingFace — Llama 3.1 8B, Mistral 7B, Qwen 2.5 72B [needs `HF_API_KEY`]
+    - **Fallback 7**: Local AI — LM Studio / Ollama [needs `LOCAL_AI_URL`]
 - **Translation**: Google Translate (unofficial API).
 - **Knowledge**: Wikipedia REST API.
 - **Search**: DuckDuckGo Instant Answer API.

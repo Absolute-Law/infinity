@@ -96,6 +96,21 @@ const localAIClient = process.env.LOCAL_AI_URL ? new OpenAI({
   apiKey: process.env.LOCAL_AI_API_KEY || "not-needed",
 }) : null;
 
+const cerebrasClient = process.env.CEREBRAS_API_KEY ? new OpenAI({
+  baseURL: "https://api.cerebras.ai/v1",
+  apiKey: process.env.CEREBRAS_API_KEY,
+}) : null;
+
+const chutesClient = process.env.CHUTES_API_KEY ? new OpenAI({
+  baseURL: "https://api.chutes.ai/v1",
+  apiKey: process.env.CHUTES_API_KEY,
+}) : null;
+
+const sambanovaClient = process.env.SAMBANOVA_API_KEY ? new OpenAI({
+  baseURL: "https://api.sambanova.ai/v1",
+  apiKey: process.env.SAMBANOVA_API_KEY,
+}) : null;
+
 const GROQ_MODELS = [
   "moonshotai/kimi-k2-instruct",
   "moonshotai/kimi-k2-instruct-0905",
@@ -118,18 +133,74 @@ async function tryExternalProviders(
   maxTokens: number = 4096,
   tools?: any[],
 ): Promise<{ response: any; provider: string; model: string } | null> {
+  if (cerebrasClient) {
+    const cerebrasModels = ["qwen-3-32b", "llama-3.3-70b", "llama-3.1-8b", "llama-4-scout-17b-16e"];
+    for (const model of cerebrasModels) {
+      try {
+        const params: any = { model, messages, max_tokens: maxTokens };
+        const resp = await cerebrasClient.chat.completions.create(params);
+        console.log(`[Cerebras] Success with ${model}`);
+        return { response: resp, provider: "Cerebras", model };
+      } catch (e: any) {
+        const st = e?.status || e?.statusCode;
+        console.warn(`[Cerebras] ${model} failed (${st})`);
+        if (st === 401 || st === 403) break;
+      }
+    }
+  }
+
+  if (chutesClient) {
+    const chutesModels = ["deepseek-ai/DeepSeek-R1", "Qwen/Qwen3-Coder-480B-A35B-Instruct", "meta-llama/Llama-3.1-70B-Instruct"];
+    for (const model of chutesModels) {
+      try {
+        const params: any = { model, messages, max_tokens: maxTokens };
+        const resp = await chutesClient.chat.completions.create(params);
+        console.log(`[Chutes] Success with ${model}`);
+        return { response: resp, provider: "Chutes", model };
+      } catch (e: any) {
+        const st = e?.status || e?.statusCode;
+        console.warn(`[Chutes] ${model} failed (${st})`);
+        if (st === 401 || st === 403) break;
+      }
+    }
+  }
+
+  if (sambanovaClient) {
+    const snModels = ["Meta-Llama-3.3-70B-Instruct", "DeepSeek-R1", "Qwen2.5-72B-Instruct"];
+    for (const model of snModels) {
+      try {
+        const params: any = { model, messages, max_tokens: maxTokens };
+        const resp = await sambanovaClient.chat.completions.create(params);
+        console.log(`[SambaNova] Success with ${model}`);
+        return { response: resp, provider: "SambaNova", model };
+      } catch (e: any) {
+        const st = e?.status || e?.statusCode;
+        console.warn(`[SambaNova] ${model} failed (${st})`);
+        if (st === 401 || st === 403) break;
+      }
+    }
+  }
+
   if (openrouterFallback) {
     const orModels = [
+      "meta-llama/llama-4-maverick:free",
+      "meta-llama/llama-4-scout:free",
       "meta-llama/llama-3.3-70b-instruct:free",
-      "deepseek/deepseek-r1-0528:free",
-      "qwen/qwen3-coder:free",
-      "mistralai/mistral-small-3.1-24b-instruct:free",
-      "google/gemma-3-27b-it:free",
-      "nousresearch/hermes-3-llama-3.1-405b:free",
+      "qwen/qwen3-coder-480b:free",
       "qwen/qwen3-235b-a22b-thinking-2507:free",
+      "deepseek/deepseek-chat-v3-0324:free",
+      "deepseek/deepseek-r1-zero:free",
+      "deepseek/deepseek-r1-0528:free",
+      "google/gemini-2.0-flash-exp:free",
+      "google/gemini-2.5-pro-exp-03-25:free",
+      "google/gemma-3-27b-it:free",
+      "mistralai/codestral-mamba:free",
+      "arcee-ai/trinity-large-preview:free",
+      "stepfun/step-3.5-flash:free",
+      "nvidia/nemotron-3-nano-30b-a3b:free",
+      "nousresearch/hermes-3-llama-3.1-405b:free",
       "openai/gpt-oss-120b:free",
-      "nvidia/nemotron-nano-9b-v2:free",
-      "meta-llama/llama-3.2-3b-instruct:free",
+      "openrouter/free",
     ];
     for (const orModel of orModels) {
       try {
@@ -294,13 +365,18 @@ async function smartCallWithRetry(
 }
 
 const AVAILABLE_MODELS = [
-  { id: "moonshotai/kimi-k2-instruct", name: "Kimi K2", provider: "Moonshot", vision: false, tools: true, description: "النموذج الرئيسي — تفكير عميق وسلسلة استدلال متقدمة | 131K سياق" },
-  { id: "meta-llama/llama-4-scout-17b-16e-instruct", name: "Llama 4 Scout 17B", provider: "Meta", vision: true, tools: true, description: "نموذج رؤية متعدد الوسائط — صور ونصوص وأدوات" },
-  { id: "meta-llama/llama-4-maverick-17b-128e-instruct", name: "Llama 4 Maverick 17B", provider: "Meta", vision: true, tools: true, description: "نموذج رؤية متقدم — متعدد الوسائط مع أدوات" },
-  { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B", provider: "OpenAI", vision: false, tools: true, description: "نموذج ضخم مفتوح المصدر — 120B معامل | أداء عالي" },
-  { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B", provider: "Meta", vision: false, tools: true, description: "نموذج خفيف — سريع ومتعدد اللغات" },
-  { id: "meta-llama/llama-3.1-8b-instant", name: "Llama 3.1 8B", provider: "Meta", vision: false, tools: true, description: "أسرع نموذج — مثالي للمهام البسيطة والسريعة" },
+  { id: "moonshotai/kimi-k2-instruct", name: "Kimi K2", provider: "Moonshot/Groq", vision: false, tools: true, description: "النموذج الرئيسي — تفكير عميق وسلسلة استدلال متقدمة | 131K سياق" },
+  { id: "meta-llama/llama-4-scout-17b-16e-instruct", name: "Llama 4 Scout 17B", provider: "Meta/Groq", vision: true, tools: true, description: "نموذج رؤية متعدد الوسائط — صور ونصوص وأدوات" },
+  { id: "meta-llama/llama-4-maverick-17b-128e-instruct", name: "Llama 4 Maverick 17B", provider: "Meta/Groq", vision: true, tools: true, description: "نموذج رؤية متقدم — متعدد الوسائط مع أدوات" },
+  { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B", provider: "OpenAI/Groq", vision: false, tools: true, description: "نموذج ضخم مفتوح المصدر — 120B معامل | أداء عالي" },
+  { id: "qwen/qwen3-32b", name: "Qwen3 32B", provider: "Alibaba/Groq", vision: false, tools: true, description: "نموذج تفكير متقدم — 32B معامل | أداء عالي في البرمجة" },
+  { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B", provider: "Meta/Groq", vision: false, tools: true, description: "نموذج خفيف وسريع — مثالي للمهام البسيطة" },
   { id: "allam-2-7b", name: "Allam 2 7B", provider: "STC/SDAIA", vision: false, tools: true, description: "نموذج عربي متخصص — لغة عربية فصحى وعامية" },
+  { id: "qwen/qwen3-coder-480b:free", name: "Qwen3 Coder 480B", provider: "OpenRouter", vision: false, tools: true, description: "أقوى نموذج برمجة مجاني — 480B MoE | 262K سياق" },
+  { id: "deepseek/deepseek-r1-zero:free", name: "DeepSeek R1 Zero", provider: "OpenRouter", vision: false, tools: false, description: "أفضل نموذج استدلال — تفكير عميق ومنطق رياضي" },
+  { id: "google/gemini-2.0-flash-exp:free", name: "Gemini 2.0 Flash", provider: "OpenRouter", vision: true, tools: true, description: "نموذج Google — 1M توكن سياق | رؤية متقدمة" },
+  { id: "arcee-ai/trinity-large-preview:free", name: "Trinity Large 400B", provider: "OpenRouter", vision: false, tools: false, description: "400B MoE — 128K سياق | أداء متفوق" },
+  { id: "mistralai/codestral-mamba:free", name: "Codestral Mamba 123B", provider: "OpenRouter", vision: false, tools: true, description: "نموذج برمجة — 123B | تصميم وكلاء ذكية" },
   { id: "local", name: "Local AI", provider: "Local", vision: false, tools: false, description: "نموذج محلي — يعمل من جهازك (LM Studio / Ollama)" },
 ];
 

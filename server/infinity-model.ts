@@ -215,6 +215,8 @@ class InfinityPipeline {
   private google: OpenAI | null;
   private local: OpenAI | null;
   private huggingface: OpenAI | null;
+  private cerebras: OpenAI | null;
+  private chutes: OpenAI | null;
   private router: InfinityRouter;
 
   constructor(groq: OpenAI, openrouter?: OpenAI | null, google?: OpenAI | null, local?: OpenAI | null, huggingface?: OpenAI | null) {
@@ -223,6 +225,12 @@ class InfinityPipeline {
     this.google = google || null;
     this.local = local || null;
     this.huggingface = huggingface || null;
+    this.cerebras = process.env.CEREBRAS_API_KEY
+      ? new OpenAI({ baseURL: "https://api.cerebras.ai/v1", apiKey: process.env.CEREBRAS_API_KEY })
+      : null;
+    this.chutes = process.env.CHUTES_API_KEY
+      ? new OpenAI({ baseURL: "https://api.chutes.ai/v1", apiKey: process.env.CHUTES_API_KEY })
+      : null;
     this.router = new InfinityRouter();
   }
 
@@ -466,14 +474,23 @@ class InfinityPipeline {
     console.log("[InfinityModel] Groq exhausted, trying OpenRouter...");
     if (this.openrouter) {
       const orModels = [
+        "meta-llama/llama-4-maverick:free",
+        "meta-llama/llama-4-scout:free",
         "meta-llama/llama-3.3-70b-instruct:free",
+        "qwen/qwen3-coder-480b:free",
+        "qwen/qwen3-235b-a22b-thinking-2507:free",
+        "deepseek/deepseek-chat-v3-0324:free",
+        "deepseek/deepseek-r1-zero:free",
         "deepseek/deepseek-r1-0528:free",
-        "qwen/qwen3-coder:free",
-        "mistralai/mistral-small-3.1-24b-instruct:free",
-        "google/gemma-3-27b-it:free",
+        "google/gemini-2.0-flash-exp:free",
+        "google/gemini-2.5-pro-exp-03-25:free",
+        "mistralai/codestral-mamba:free",
+        "arcee-ai/trinity-large-preview:free",
+        "stepfun/step-3.5-flash:free",
+        "nvidia/nemotron-3-nano-30b-a3b:free",
         "nousresearch/hermes-3-llama-3.1-405b:free",
         "openai/gpt-oss-120b:free",
-        "nvidia/nemotron-nano-9b-v2:free",
+        "openrouter/free",
       ];
       for (const model of orModels) {
         try {
@@ -518,7 +535,57 @@ class InfinityPipeline {
       }
     }
 
-    console.log("[InfinityModel] Google exhausted, trying Hugging Face...");
+    if (this.cerebras) {
+      console.log("[InfinityModel] Trying Cerebras...");
+      const cerebrasModels = ["qwen-3-32b", "llama-3.3-70b", "llama-3.1-8b", "llama-4-scout-17b-16e"];
+      for (const model of cerebrasModels) {
+        try {
+          const resp = await this.cerebras.chat.completions.create({
+            model,
+            messages: messages as any,
+            max_tokens: maxTokens,
+            temperature,
+          });
+          const content = resp.choices?.[0]?.message?.content || "";
+          const tokensUsed = resp.usage?.total_tokens || 0;
+          if (content) {
+            console.log(`[InfinityModel] Cerebras fallback success: ${model}`);
+            return { content, model, provider: "Cerebras", tokensUsed };
+          }
+        } catch (err: any) {
+          const status = err?.status || err?.statusCode;
+          console.warn(`[InfinityModel] Cerebras ${model} failed (${status})`);
+          if (status === 401 || status === 403) break;
+        }
+      }
+    }
+
+    if (this.chutes) {
+      console.log("[InfinityModel] Trying Chutes.ai...");
+      const chutesModels = ["deepseek-ai/DeepSeek-R1", "Qwen/Qwen3-Coder-480B-A35B-Instruct", "meta-llama/Llama-3.1-70B-Instruct"];
+      for (const model of chutesModels) {
+        try {
+          const resp = await this.chutes.chat.completions.create({
+            model,
+            messages: messages as any,
+            max_tokens: maxTokens,
+            temperature,
+          });
+          const content = resp.choices?.[0]?.message?.content || "";
+          const tokensUsed = resp.usage?.total_tokens || 0;
+          if (content) {
+            console.log(`[InfinityModel] Chutes fallback success: ${model}`);
+            return { content, model, provider: "Chutes", tokensUsed };
+          }
+        } catch (err: any) {
+          const status = err?.status || err?.statusCode;
+          console.warn(`[InfinityModel] Chutes ${model} failed (${status})`);
+          if (status === 401 || status === 403) break;
+        }
+      }
+    }
+
+    console.log("[InfinityModel] Trying Hugging Face...");
     if (this.huggingface) {
       const hfModels = ["meta-llama/Llama-3.1-8B-Instruct", "mistralai/Mistral-7B-Instruct-v0.3", "Qwen/Qwen2.5-72B-Instruct"];
       for (const model of hfModels) {
