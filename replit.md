@@ -39,10 +39,16 @@ The system employs a React + TypeScript frontend built with Vite, TanStack Query
 - **RAG Knowledge Base System**: Allows uploading documents for auto-chunking and keyword-indexing. The AI searches this knowledge base to inject relevant context and source citations into responses.
 - **Infinity Model (v3.0)**: A custom multi-layered AI orchestration engine with a 7-stage processing pipeline, 4 modes, 6 auto-detected domains, multi-model ensemble, bilingual domain prompts, and response quality scoring.
 
+## Cost Protection
+- **CostGuard System** (`server/cost-guard.ts`): Prevents any paid API calls. All OpenRouter calls are forced to use `:free` suffix. Daily call limit of 5,000 prevents runaway costs. Status visible at `/api/infinity/status`.
+- **SafeOpenRouterClient**: A proxy wrapper that intercepts every OpenRouter API call and forces `:free` suffix on any model that doesn't have it. Used in all three entry points: `infinity-routes.ts`, `chat/routes.ts`, and `routes.ts`.
+- **Worker Pipeline**: Uses Groq (free) as primary provider. Falls back to OpenRouter free-only models.
+- **CRITICAL**: Never create an OpenRouter client directly — always use `createSafeOpenRouterClient()` from `cost-guard.ts`.
+
 ## External Dependencies
 - **LLMs (Multi-Provider)**:
     - **Primary**: Groq (Llama 3.3 70B, Llama 4 Scout/Maverick, Kimi K2, Llama 3.1 8B, GPT-OSS 120B/20B, Qwen3 32B, Allam 2 7B, Mistral Small 3.1 24B).
-    - **Fallback 1**: OpenRouter (DeepSeek R1, Qwen3 Coder, Gemma 27B, Hermes 3 405B, Nemotron).
+    - **Fallback 1**: OpenRouter (DeepSeek R1, Qwen3 Coder, Gemma 27B, Hermes 3 405B, Nemotron) — ALL models MUST end with `:free`.
     - **Fallback 2**: Google AI Studio (Gemini 2.0/1.5 Flash).
     - **Fallback 3**: HuggingFace Inference API (Llama 3.1 8B, Mistral 7B, Qwen 2.5 72B).
     - **Fallback 4**: Local AI (LM Studio / Ollama via `LOCAL_AI_URL`).

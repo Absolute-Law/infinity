@@ -8,6 +8,7 @@ import * as path from "path";
 import { db } from "../../db";
 import { evolutionRecords, knowledgeNodes, healingRecords } from "@shared/schema";
 import { desc, sql } from "drizzle-orm";
+import { createSafeOpenRouterClient, checkDailyLimit } from "../../cost-guard";
 interface VoiceDef {
   id: string;
   name: string;
@@ -83,10 +84,7 @@ const groqClient = new OpenAI({
   apiKey: process.env.GROQ_API_KEY || "",
 });
 
-const openrouterFallback = (process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY) ? new OpenAI({
-  baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
-  apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
-}) : null;
+const openrouterFallback = createSafeOpenRouterClient();
 
 const googleAIClient = process.env.GOOGLE_AI_API_KEY ? new OpenAI({
   baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",

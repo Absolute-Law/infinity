@@ -6,16 +6,14 @@ import { startWorker, stopWorker, isWorkerRunning, listFiles, readAllFiles, getW
 import { db } from "./db";
 import { infinityJobs, executionSteps, executionReplays, agentConfigs, infinityAgents, agentLogs, qualityGates, riskReports, ethicalViolations, systemSettings } from "@shared/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
+import { createSafeOpenRouterClient, checkDailyLimit, getCostGuardStatus } from "./cost-guard";
 
 const groqWorkerClient = new OpenAI({
   baseURL: "https://api.groq.com/openai/v1",
   apiKey: process.env.GROQ_API_KEY || "",
 });
 
-const openrouterFallbackClient = process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY ? new OpenAI({
-  baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
-  apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
-}) : null;
+const openrouterFallbackClient = createSafeOpenRouterClient();
 
 const FREE_OPENROUTER_MODELS = [
   "meta-llama/llama-3.3-70b-instruct:free",
@@ -26,6 +24,10 @@ const FREE_OPENROUTER_MODELS = [
 ];
 
 async function invokeLLM(agentKey: string, model: string, systemPrompt: string, userPrompt: string): Promise<string> {
+  if (!checkDailyLimit()) {
+    return "⚠️ تم الوصول للحد اليومي المسموح من الاستدعاءات. يرجى المحاولة غداً.";
+  }
+
   const messages = [
     { role: "system" as const, content: systemPrompt },
     { role: "user" as const, content: userPrompt },
@@ -84,6 +86,7 @@ export function registerInfinityRoutes(app: Express): void {
     res.json({
       initialized: infinityEngine.isInitialized(),
       workerRunning: isWorkerRunning(),
+      costGuard: getCostGuardStatus(),
       engineStats: stats,
       auditChain: {
         ...chain,

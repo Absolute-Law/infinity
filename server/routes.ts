@@ -15,6 +15,7 @@ import { iceOmega } from "./ice-omega-engine";
 import { InfinityModel } from "./infinity-model";
 import { ragEngine } from "./rag-engine";
 import OpenAI from "openai";
+import { createSafeOpenRouterClient } from "./cost-guard";
 
 const HMAC_SECRET = process.env.SESSION_SECRET || "infinity-default-secret-change-me";
 const TOKEN_TTL_SECONDS = 300;
@@ -154,10 +155,7 @@ for(let i=0;i<15;i++){const s=document.createElement('div');s.className='snowfla
     baseURL: "https://api.groq.com/openai/v1",
     apiKey: process.env.GROQ_API_KEY || "",
   });
-  const orForModel = process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY ? new OpenAI({
-    baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
-    apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
-  }) : null;
+  const orForModel = createSafeOpenRouterClient();
   const googleForModel = process.env.GOOGLE_AI_API_KEY ? new OpenAI({
     baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
     apiKey: process.env.GOOGLE_AI_API_KEY,
