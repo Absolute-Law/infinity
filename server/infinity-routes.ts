@@ -7,27 +7,61 @@ import { db } from "./db";
 import { infinityJobs, executionSteps, executionReplays, agentConfigs, infinityAgents, agentLogs, qualityGates, riskReports, ethicalViolations, systemSettings } from "@shared/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
 
-const openrouter = new OpenAI({
-  baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
-  apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
+const groqWorkerClient = new OpenAI({
+  baseURL: "https://api.groq.com/openai/v1",
+  apiKey: process.env.GROQ_API_KEY || "",
 });
 
+const openrouterFallbackClient = process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY ? new OpenAI({
+  baseURL: process.env.AI_INTEGRATIONS_OPENROUTER_BASE_URL,
+  apiKey: process.env.AI_INTEGRATIONS_OPENROUTER_API_KEY,
+}) : null;
+
+const FREE_OPENROUTER_MODELS = [
+  "meta-llama/llama-3.3-70b-instruct:free",
+  "deepseek/deepseek-r1-0528:free",
+  "qwen/qwen3-coder:free",
+  "google/gemma-3-27b-it:free",
+  "openai/gpt-oss-120b:free",
+];
+
 async function invokeLLM(agentKey: string, model: string, systemPrompt: string, userPrompt: string): Promise<string> {
+  const messages = [
+    { role: "system" as const, content: systemPrompt },
+    { role: "user" as const, content: userPrompt },
+  ];
+
   try {
-    const response = await openrouter.chat.completions.create({
+    const response = await groqWorkerClient.chat.completions.create({
       model,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
+      messages,
       max_tokens: 4096,
       temperature: 0.7,
     });
     return response.choices?.[0]?.message?.content || "";
-  } catch (err) {
-    console.error(`[Infinity LLM] Error invoking ${model} for ${agentKey}:`, (err as Error).message);
-    return "";
+  } catch (groqErr) {
+    console.warn(`[Infinity LLM] Groq failed for ${model} (${agentKey}): ${(groqErr as Error).message}`);
   }
+
+  if (openrouterFallbackClient) {
+    for (const freeModel of FREE_OPENROUTER_MODELS) {
+      try {
+        const response = await openrouterFallbackClient.chat.completions.create({
+          model: freeModel,
+          messages,
+          max_tokens: 4096,
+          temperature: 0.7,
+        });
+        console.log(`[Infinity LLM] OpenRouter free fallback success: ${freeModel}`);
+        return response.choices?.[0]?.message?.content || "";
+      } catch (orErr) {
+        console.warn(`[Infinity LLM] OpenRouter ${freeModel} failed`);
+      }
+    }
+  }
+
+  console.error(`[Infinity LLM] All providers failed for ${agentKey}`);
+  return "";
 }
 
 export function registerInfinityRoutes(app: Express): void {

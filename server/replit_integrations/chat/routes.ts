@@ -128,7 +128,7 @@ async function tryExternalProviders(
       "mistralai/mistral-small-3.1-24b-instruct:free",
       "google/gemma-3-27b-it:free",
       "nousresearch/hermes-3-llama-3.1-405b:free",
-      "qwen/qwen3-235b-a22b-thinking-2507",
+      "qwen/qwen3-235b-a22b-thinking-2507:free",
       "openai/gpt-oss-120b:free",
       "nvidia/nemotron-nano-9b-v2:free",
       "meta-llama/llama-3.2-3b-instruct:free",
