@@ -1076,7 +1076,7 @@
     "private": "Private"
   },
   "terminal": {
-    "title": "Infinity AI Terminal",
+    "title": "Infinity Platform Terminal",
     "subtitle": "AI-powered terminal with full agent capabilities",
     "connected": "Connected",
     "connecting": "Connecting...",

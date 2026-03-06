@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MiniLogo } from "@/components/mini-logo";
+
 import {
   Send,
   Terminal,
@@ -60,7 +60,7 @@ export default function HomePage() {
 
   const terminalLines: TerminalLine[] = [
     { type: "cmd", text: "infinity --init", prefix: "$" },
-    { type: "gold", text: "Infinity AI Platform v2.0" },
+    { type: "gold", text: "Infinity Platform v2.0" },
     { type: "info", text: t("home.terminalAgents", "Loading Infinity Model... OK") },
     { type: "info", text: t("home.terminalModels", "Pipeline: 7 stages | Modes: 4 | Domains: 6") },
     { type: "info", text: "Backends: Groq (8 models) + OpenRouter + Google AI" },
@@ -153,13 +153,6 @@ export default function HomePage() {
       <div className="max-w-6xl mx-auto px-6 pt-8 pb-12 flex flex-col gap-6 relative z-10">
 
         <div className="flex items-center gap-4 pt-4 pb-2">
-          <div className="relative">
-            <div
-              className="absolute inset-0 rounded-full blur-xl opacity-20"
-              style={{ background: "hsl(43,76%,50%)" }}
-            />
-            <MiniLogo size={56} data-testid="entity-avatar-home" />
-          </div>
           <div>
             <h1
               className="text-2xl font-bold text-foreground tracking-tight"

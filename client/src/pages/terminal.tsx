@@ -12,7 +12,7 @@ const PROMPT = "\x1b[33m\u221E \u276F \x1b[0m";
 
 const WELCOME_BANNER = [
   "\x1b[33m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\x1b[0m",
-  "\x1b[33m  \u221E  Infinity AI Terminal\x1b[0m",
+  "\x1b[33m  \u221E  Infinity Platform Terminal\x1b[0m",
   "\x1b[90m  Powered by Infinity Agent | All tools available\x1b[0m",
   "\x1b[90m  Type commands or questions in any language\x1b[0m",
   "\x1b[33m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\x1b[0m",
@@ -325,7 +325,7 @@ export default function TerminalPage() {
           <TerminalIcon className="w-6 h-6" />
           <div>
             <h1 className="text-xl font-bold" data-testid="text-terminal-title">
-              {t("terminal.title", "Infinity AI Terminal")}
+              {t("terminal.title", "Infinity Platform Terminal")}
             </h1>
             <p className="text-sm text-muted-foreground">
               {t("terminal.subtitle", "AI-powered terminal with full agent capabilities")}

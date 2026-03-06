@@ -1,12 +1,12 @@
 {
-  "name": "Infinity AI — Infinity · Control · Everywhere",
-  "short_name": "Infinity AI",
-  "description": "Does everything, anytime, anywhere — 28 tools, 20 AI models, zero limits",
+  "name": "Infinity Platform — Infinite · Control · Everywhere",
+  "short_name": "Infinity Platform",
+  "description": "منصة ذكاء اصطناعي مستقلة — 32+ أداة، 32 نموذج مجاني، بدون تكاليف",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0f1219",
-  "theme_color": "#2dd4bf",
+  "theme_color": "#d4af37",
   "orientation": "any",
   "icons": [
     {

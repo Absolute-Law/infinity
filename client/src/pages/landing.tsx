@@ -187,7 +187,7 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-8 py-5">
           <div className="flex items-center gap-3">
             <MiniLogo size={36} />
-            <span className="text-base font-bold tracking-[0.2em] uppercase cyber-shimmer-text">INFINITY</span>
+            <span className="text-base font-bold tracking-[0.2em] uppercase cyber-shimmer-text">INFINITY PLATFORM</span>
           </div>
           <div className="flex items-center flex-wrap gap-3">
             <Button
@@ -269,14 +269,14 @@ export default function LandingPage() {
 
         <div className="relative z-10 text-center space-y-10 max-w-5xl">
           <h1
-            className="text-8xl sm:text-9xl font-black tracking-tight cyber-shimmer-text"
+            className="text-6xl sm:text-7xl md:text-8xl font-black tracking-tight cyber-shimmer-text"
             data-testid="text-hero-title"
             style={{
               lineHeight: "1.05",
               animation: "title-glow 4s ease-in-out infinite",
             }}
           >
-            INFINITY
+            INFINITY PLATFORM
           </h1>
 
           <p

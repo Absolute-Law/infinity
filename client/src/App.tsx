@@ -192,7 +192,7 @@ function AuthenticatedApp() {
               <BackButton />
               <Link href="/" className="flex items-center gap-1.5 cursor-pointer" data-testid="link-header-home">
                 <MiniLogo size={28} />
-                <span className="text-sm font-bold tracking-[0.15em] font-serif cyber-shimmer-text" data-testid="text-header-logo">INFINITY</span>
+                <span className="text-sm font-bold tracking-[0.15em] font-serif cyber-shimmer-text" data-testid="text-header-logo">INFINITY PLATFORM</span>
               </Link>
             </div>
             <div className="flex items-center gap-1">
