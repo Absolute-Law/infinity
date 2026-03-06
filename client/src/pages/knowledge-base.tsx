@@ -115,7 +115,7 @@ export default function KnowledgeBase() {
   const totalChunks = documents?.reduce((sum, doc) => sum + (doc.chunkCount || 0), 0) || 0;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6 overflow-y-auto" style={{ height: "calc(100dvh - 50px)" }}>
+    <div className="p-6 max-w-4xl mx-auto space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-xl font-bold flex items-center gap-2" data-testid="text-page-title">

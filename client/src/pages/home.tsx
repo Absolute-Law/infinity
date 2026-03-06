@@ -60,12 +60,13 @@ export default function HomePage() {
 
   const terminalLines: TerminalLine[] = [
     { type: "cmd", text: "infinity --init", prefix: "$" },
-    { type: "gold", text: "Infinity Platform v2.0" },
+    { type: "gold", text: "Infinity Platform v3.0" },
     { type: "info", text: t("home.terminalAgents", "Loading Infinity Model... OK") },
-    { type: "info", text: t("home.terminalModels", "Pipeline: 7 stages | Modes: 4 | Domains: 6") },
-    { type: "info", text: "Backends: Groq (8 models) + OpenRouter + Google AI" },
+    { type: "info", text: "Pipeline: 7 stages | Modes: 4 | Domains: 6" },
+    { type: "info", text: "Providers: Groq (7) + Cerebras (4) + Chutes (4) + SambaNova (3) + OpenRouter (14)" },
+    { type: "info", text: "Total: 32 free models | 1.7M+ tokens/day | $0 cost" },
     { type: "info", text: "Self-critique engine: Active | Ensemble: Ready" },
-    { type: "accent", text: "─────────────────────────────────────────────────────" },
+    { type: "accent", text: "──────────────────────────────────────────" },
     { type: "success", text: t("home.terminalWelcome", { name: firstName }) },
     { type: "dim", text: t("home.terminalAwaiting", "Ready. Awaiting command...") },
   ];
@@ -110,7 +111,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto relative" dir={isRTL ? "rtl" : "ltr"}>
+    <div className="h-full overflow-y-auto overflow-x-hidden relative" dir={isRTL ? "rtl" : "ltr"}>
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div
           className="absolute rounded-full blur-[120px] opacity-[0.04] animate-pulse"
@@ -277,7 +278,7 @@ export default function HomePage() {
               <div className="flex items-center gap-2.5">
                 <Cpu className="w-5 h-5 text-[hsl(43,76%,50%)]" />
                 <span className="text-sm font-semibold text-[hsl(0,0%,65%)]">Infinity Model</span>
-                <Badge variant="outline" className="text-[9px] px-2 py-0 h-5 border-[hsl(43,76%,50%,0.3)] text-[hsl(43,76%,50%)]">v2.0</Badge>
+                <Badge variant="outline" className="text-[9px] px-2 py-0 h-5 border-[hsl(43,76%,50%,0.3)] text-[hsl(43,76%,50%)]">v3.0</Badge>
               </div>
               
               <div className="space-y-2">
@@ -290,41 +291,41 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[hsl(0,0%,10%)] space-y-2">
+              <div className="pt-3 border-t border-[hsl(0,0%,10%)] space-y-1.5">
                 <span className="text-[10px] text-[hsl(0,0%,35%)] font-mono uppercase tracking-wider">{t("home.backends", "Backends")}</span>
                 {[
-                  { label: "Groq", status: "active", models: "7" },
-                  { label: "Cerebras", status: "active", models: "4" },
-                  { label: "Chutes", status: "active", models: "4" },
-                  { label: "SambaNova", status: "active", models: "3" },
-                  { label: "OpenRouter", status: "active", models: "14" },
+                  { label: "Groq", models: "7", tokens: "500K/day" },
+                  { label: "Cerebras", models: "4", tokens: "1M/day" },
+                  { label: "Chutes", models: "4", tokens: "Unlimited" },
+                  { label: "SambaNova", models: "3", tokens: "200K/day" },
+                  { label: "OpenRouter", models: "14", tokens: "Free" },
                 ].map((provider) => (
-                  <div key={provider.label} className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${provider.status === "active" ? "bg-emerald-500" : "bg-[hsl(0,0%,30%)]"}`} />
-                      <span className="text-xs text-[hsl(0,0%,50%)] font-mono">{provider.label}</span>
+                  <div key={provider.label} className="flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      <span className="text-[11px] text-[hsl(0,0%,50%)] font-mono">{provider.label}</span>
                     </div>
-                    <span className="text-[10px] text-[hsl(0,0%,35%)] font-mono">{provider.models} models</span>
+                    <span className="text-[10px] text-[hsl(0,0%,30%)] font-mono">{provider.models} · {provider.tokens}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="pt-3 border-t border-[hsl(0,0%,10%)] space-y-2.5">
+              <div className="pt-3 border-t border-[hsl(0,0%,10%)] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-[hsl(0,0%,40%)]">{t("home.modes", "Modes")}</span>
-                  <span className="text-xs text-[hsl(43,76%,50%)] font-mono">4</span>
+                  <span className="text-xs text-[hsl(0,0%,40%)]">{t("home.totalModels", "Total Models")}</span>
+                  <span className="text-xs text-[hsl(43,76%,50%)] font-mono font-bold">32</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-[hsl(0,0%,40%)]">{t("home.domains", "Domains")}</span>
-                  <span className="text-xs text-[hsl(43,76%,50%)] font-mono">6</span>
+                  <span className="text-xs text-[hsl(0,0%,40%)]">{t("home.dailyTokens", "Daily Tokens")}</span>
+                  <span className="text-xs text-[hsl(43,76%,50%)] font-mono font-bold">1.7M+</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-[hsl(0,0%,40%)]">{t("home.agents", "Agents")}</span>
-                  <span className="text-xs text-[hsl(43,76%,50%)] font-mono">8 / 8</span>
+                  <span className="text-xs text-[hsl(43,76%,50%)] font-mono">8</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-[hsl(0,0%,40%)]">{t("home.tools", "Tools")}</span>
-                  <span className="text-xs text-[hsl(43,76%,50%)] font-mono">32+</span>
+                  <span className="text-xs text-[hsl(0,0%,40%)]">{t("home.apiCost", "API Cost")}</span>
+                  <span className="text-xs text-emerald-500 font-mono font-bold">$0</span>
                 </div>
               </div>
             </div>

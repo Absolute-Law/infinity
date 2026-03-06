@@ -85,9 +85,8 @@ export default function LandingPage() {
   return (
     <div
       id="landing-scroll"
-      className="relative overflow-y-auto overflow-x-hidden"
+      className="relative min-h-full overflow-x-hidden"
       style={{
-        height: "100dvh",
         background: "#030303",
         scrollBehavior: "smooth",
       }}

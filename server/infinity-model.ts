@@ -1077,11 +1077,11 @@ export class InfinityModel {
         "Bilingual support (Arabic/English)",
         "Automatic domain detection",
         "Response quality scoring",
-        "Multi-provider fallback (Groq, OpenRouter, GoogleAI, HuggingFace)",
+        "5 free providers: Groq, Cerebras, Chutes, SambaNova, OpenRouter",
+        "32 free models | 1.7M+ daily tokens | $0 cost",
         "Streaming support",
         "Deep reasoning mode",
         "Quick response mode",
-        "HuggingFace Inference API integration",
       ],
       capabilitiesAr: [
         "توجيه ذكي متعدد النماذج",
@@ -1090,11 +1090,11 @@ export class InfinityModel {
         "دعم ثنائي اللغة (عربي/إنجليزي)",
         "اكتشاف تلقائي للمجال",
         "تقييم جودة الاستجابة",
-        "احتياطي متعدد المزودين (Groq، OpenRouter، GoogleAI، HuggingFace)",
+        "5 مزودات مجانية: Groq، Cerebras، Chutes، SambaNova، OpenRouter",
+        "32 نموذج مجاني | 1.7 مليون+ توكن يومياً | $0 تكلفة",
         "دعم البث المباشر",
         "وضع التفكير العميق",
         "وضع الاستجابة السريعة",
-        "تكامل واجهة HuggingFace للاستدلال",
       ],
     };
   }
