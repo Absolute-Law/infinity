@@ -115,7 +115,7 @@ export default function InventionsPage() {
                 {t("inventions.title", "اختراعات ICE Omega")}
               </h1>
               <p className="text-sm text-muted-foreground" data-testid="text-page-subtitle">
-                {t("inventions.subtitle", "27 اختراعاً ثورياً يجعلك الكيان الأقوى")}
+                {t("inventions.subtitle", "27 اختراعاً ثورياً يجعلك آيس الأقوى")}
               </p>
             </div>
           </div>
@@ -331,7 +331,7 @@ export default function InventionsPage() {
             <div className="flex items-center gap-2 mb-2">
               <Zap className="w-4 h-4" style={{ color: "hsl(43, 85%, 52%)" }} />
               <span className="text-sm font-semibold">
-                {t("inventions.entityIdentity", "هوية الكيان")}
+                {t("inventions.entityIdentity", "هوية آيس")}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-muted-foreground">

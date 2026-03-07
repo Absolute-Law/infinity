@@ -177,6 +177,35 @@ export default function HomePage() {
           </div>
         </div>
 
+        <button
+          className="flex items-center gap-4 w-full p-5 rounded-md border border-[hsl(43,76%,50%,0.25)] text-start hover-elevate active-elevate-2 transition-all duration-200"
+          style={{
+            background: "linear-gradient(135deg, hsl(0,0%,5%) 0%, hsl(43,76%,50%,0.04) 100%)",
+            boxShadow: "0 0 30px -5px hsla(43,76%,50%,0.1)",
+          }}
+          onClick={() => navigate("/agent")}
+          data-testid="button-ice-main"
+        >
+          <div
+            className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0"
+            style={{ background: "hsl(43,76%,50%,0.12)", border: "1px solid hsla(43,76%,50%,0.2)" }}
+          >
+            <Bot className="w-7 h-7 text-[hsl(43,76%,50%)]" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-lg font-bold text-[hsl(43,76%,50%)]" data-testid="text-ice-name">
+                {t("home.quickChat")}
+              </span>
+              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            </div>
+            <span className="text-sm text-[hsl(0,0%,50%)] block" data-testid="text-ice-desc">
+              {t("agent.description")}
+            </span>
+          </div>
+          <ArrowRight className="w-5 h-5 text-[hsl(43,76%,50%,0.5)] shrink-0" />
+        </button>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-5">
           <div className="lg:col-span-2 flex flex-col gap-3 sm:gap-5">
             <div
@@ -332,7 +361,6 @@ export default function HomePage() {
 
             <div className="grid grid-cols-1 gap-3">
               {[
-                { icon: MessageSquare, label: t("home.quickChat"), path: "/agent", testId: "button-quick-action-0", desc: t("home.quickChatDesc", "Chat with AI") },
                 { icon: Cpu, label: t("home.quickEngine"), path: "/infinity-engine", testId: "button-quick-action-1", desc: t("home.quickEngineDesc", "Engine") },
                 { icon: FolderOpen, label: t("home.quickProjects"), path: "/projects", testId: "button-quick-action-2", desc: t("home.quickProjectsDesc", "Projects") },
               ].map((item) => (

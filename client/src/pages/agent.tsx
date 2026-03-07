@@ -985,10 +985,10 @@ export default function AgentPage() {
                 </div>
                 <div className="flex-1 rounded-xl bg-card border border-border px-4 py-3">
                   <p className="text-sm font-semibold text-primary mb-1" data-testid="text-entity-name">
-                    {t("agent.title", "The Entity")}
+                    {t("agent.title", "ICE")}
                   </p>
                   <p className="text-sm text-foreground leading-relaxed" data-testid="text-entity-greeting">
-                    {t("agent.entityGreeting", "مرحباً! أنا الكيان — مهندس البرمجيات الخاص بك. اكتب فكرتك وسأناقشك فيها وأحسّنها، ثم أبني لك التطبيق كاملاً. لديّ ٢٨ أداة ووكلاء متخصصون لتنفيذ أي شيء.")}
+                    {t("agent.entityGreeting", "مرحباً! أنا آيس — مهندس البرمجيات الخاص بك. اكتب فكرتك وسأناقشك فيها وأحسّنها، ثم أبني لك التطبيق كاملاً. لديّ ٢٨ أداة ووكلاء متخصصون لتنفيذ أي شيء.")}
                   </p>
                   <p className="text-[11px] text-muted-foreground mt-2" data-testid="text-entity-desc">
                     {t("agent.descriptionAdvanced")}
@@ -1190,9 +1190,9 @@ export default function AgentPage() {
                     <Sparkles className="w-4 h-4 text-primary" />
                   </div>
                   <div className="max-w-[80%] rounded-xl px-4 py-3 bg-card border border-border">
-                    <p className="text-xs font-semibold text-primary mb-1">{t("agent.title", "The Entity")}</p>
+                    <p className="text-xs font-semibold text-primary mb-1">{t("agent.title", "ICE")}</p>
                     <p className="text-sm text-foreground leading-relaxed">
-                      {t("agent.entityGreeting", "مرحباً! أنا الكيان — مهندس البرمجيات الخاص بك. اكتب فكرتك وسأناقشك فيها وأحسّنها، ثم أبني لك التطبيق كاملاً. لديّ ٢٨ أداة ووكلاء متخصصون لتنفيذ أي شيء.")}
+                      {t("agent.entityGreeting", "مرحباً! أنا آيس — مهندس البرمجيات الخاص بك. اكتب فكرتك وسأناقشك فيها وأحسّنها، ثم أبني لك التطبيق كاملاً. لديّ ٢٨ أداة ووكلاء متخصصون لتنفيذ أي شيء.")}
                     </p>
                   </div>
                 </div>
@@ -1401,7 +1401,7 @@ export default function AgentPage() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder={t("agent.placeholder", "Message The Entity...")}
+                    placeholder={t("agent.placeholder", "Message ICE...")}
                     className="resize-none min-h-[44px] max-h-[200px] text-sm rounded-xl"
                     rows={1}
                     disabled={isStreaming}
