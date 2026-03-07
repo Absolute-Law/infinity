@@ -65,78 +65,13 @@ export default function Settings() {
   }
 
   function handleTestVoice() {
-    const lang = settings.voiceLang === "auto" ? currentLocale : settings.voiceLang;
-    const isArabic = lang.startsWith("ar");
-    const testText = isArabic
-      ? "مرحباً، أنا آيس، مهندسك الذكي. أنا جاهز لخدمتك."
-      : "Hello, I am ICE, your intelligent engineer. I am ready to serve you.";
-
-    const selectedVoiceDef = settings.voiceId
-      ? availableVoices.find(v => v.id === settings.voiceId)
-      : undefined;
-
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-
-      const trySpeak = () => {
-        const utterance = new SpeechSynthesisUtterance(testText);
-        utterance.lang = lang;
-        utterance.volume = 1.0;
-
-        const pitch = selectedVoiceDef?.pitch ?? (settings.voiceGender === "male" ? 0.85 : 1.1);
-        const rate = selectedVoiceDef?.rate ?? 1.0;
-        utterance.pitch = pitch;
-        utterance.rate = rate;
-
-        const browserVoices = window.speechSynthesis.getVoices();
-        const langPrefix = lang.split("-")[0];
-        const matchingVoices = browserVoices.filter(v => v.lang.startsWith(langPrefix));
-
-        if (matchingVoices.length > 0) {
-          if (isArabic) {
-            const saVoices = matchingVoices.filter(v => v.lang.toLowerCase() === "ar-sa");
-            utterance.voice = saVoices.length > 0 ? saVoices[0] : matchingVoices[0];
-          } else {
-            utterance.voice = matchingVoices[0];
-          }
-        }
-
-        utterance.onerror = () => {
-          fallbackToServerTTS(testText, lang, settings.voiceId);
-        };
-
-        window.speechSynthesis.speak(utterance);
-      };
-
-      const browserVoices = window.speechSynthesis.getVoices();
-      if (browserVoices.length === 0) {
-        window.speechSynthesis.onvoiceschanged = () => {
-          window.speechSynthesis.onvoiceschanged = null;
-          trySpeak();
-        };
-        setTimeout(() => {
-          if (window.speechSynthesis.getVoices().length === 0) {
-            fallbackToServerTTS(testText, lang, settings.voiceId);
-          }
-        }, 2000);
-      } else {
-        trySpeak();
-      }
-    } else {
-      fallbackToServerTTS(testText, lang, settings.voiceId);
-    }
-  }
-
-  function fallbackToServerTTS(text: string, lang: string, voiceId: string) {
-    const params = new URLSearchParams({ text, lang });
-    if (voiceId) params.set("voice", voiceId);
+    const testText = "مرحباً، أنا آيس، مهندسك الذكي. أنا جاهز لخدمتك.";
+    const params = new URLSearchParams({ text: testText, lang: "ar-SA" });
     const audio = new Audio(`/api/tts?${params.toString()}`);
     audio.play().catch(() => {
       toast({ title: t("common.error"), description: "TTS failed", variant: "destructive" });
     });
   }
-
-  const availableVoices = getAvailableVoices();
 
   return (
     <div className="h-full overflow-y-auto p-8">
