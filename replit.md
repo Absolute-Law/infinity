@@ -28,7 +28,7 @@ The system employs a React + TypeScript frontend built with Vite, TanStack Query
 - **Task Lifecycle**: Tasks transition through states: pending, planning, planned, confirming, executing, completed/failed/stopped/rejected/halted.
 - **Two-Phase Approval**: A critical workflow requiring plan approval (Phase A) and execution approval (Phase B) before execution.
 - **Risk Scoring**: Tasks are assigned a risk score from 0-100.
-- **UI/UX**: Bilingual UI (Arabic/English) with automatic RTL support, dark mode, and responsive design. Features a canvas-based animated infinity symbol as a widget avatar.
+- **Unified Desktop Interface**: Single-screen desktop-like layout. ICE chat is the center hub. Bottom dock bar for Engine/Projects/Terminal/Settings. Overlay panels replace separate pages. No more sidebar or multi-page routing. All operations visible in real-time.
 - **PWA Support**: Includes a manifest, service worker for network-first caching, and an install prompt.
 - **Authentication & Admin Approval**: Uses Replit Auth (OpenID Connect). The first user is admin; subsequent users require admin approval.
 - **Persistent Memory System**: Automatically summarizes conversations and records tool executions, injecting context into the AI's system prompt.
