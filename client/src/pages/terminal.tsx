@@ -46,8 +46,8 @@ export default function TerminalPage() {
       theme: {
         background: "#0a0a0a",
         foreground: "#e4e4e7",
-        cursor: "#38bdf8",
-        selectionBackground: "#38bdf833",
+        cursor: "#d4af37",
+        selectionBackground: "#d4af3733",
         black: "#09090b",
         red: "#ef4444",
         green: "#22c55e",

@@ -101,8 +101,8 @@ export default function Settings() {
     const lang = settings.voiceLang === "auto" ? currentLocale : settings.voiceLang;
     const isArabic = lang.startsWith("ar");
     const testText = isArabic
-      ? "مرحباً، أنا آيس، كيانك الذكي. أنا جاهز لخدمتك."
-      : "Hello, I am Infinity, your intelligent entity. I am ready to serve you.";
+      ? "مرحباً، أنا آيس، مهندسك الذكي. أنا جاهز لخدمتك."
+      : "Hello, I am ICE, your intelligent engineer. I am ready to serve you.";
 
     const selectedVoiceDef = settings.voiceId
       ? availableVoices.find(v => v.id === settings.voiceId)

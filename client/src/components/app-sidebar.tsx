@@ -104,8 +104,8 @@ const navGroups: NavGroup[] = [
     labelKey: "nav.learnGroup",
     icon: GraduationCap,
     items: [
-      { titleKey: "nav.learn", url: "#", icon: Lightbulb },
-      { titleKey: "nav.documentation", url: "#", icon: BookOpen },
+      { titleKey: "nav.learn", url: "/showcase", icon: Lightbulb },
+      { titleKey: "nav.documentation", url: "/usage", icon: BookOpen },
     ],
   },
 ];
