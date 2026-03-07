@@ -6,17 +6,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Settings as SettingsIcon, Globe, Mic, Shield, Volume2 } from "lucide-react";
-
-interface VoiceOption {
-  id: string;
-  name: string;
-  gender: string;
-  pitch?: number;
-  rate?: number;
-  style?: string;
-}
 
 interface InfinitySettings {
   voiceEnabled: boolean;
@@ -26,10 +18,7 @@ interface InfinitySettings {
   manualOnly: boolean;
   highRiskTyped: boolean;
   dualControl: boolean;
-  voiceGender: "male" | "female";
-  voiceLang: string;
   ttsEnabled: boolean;
-  voiceId: string;
 }
 
 const defaultSettings: InfinitySettings = {
@@ -40,10 +29,7 @@ const defaultSettings: InfinitySettings = {
   manualOnly: true,
   highRiskTyped: true,
   dualControl: true,
-  voiceGender: "female",
-  voiceLang: "auto",
   ttsEnabled: true,
-  voiceId: "",
 };
 
 function loadSettings(): InfinitySettings {
@@ -60,16 +46,7 @@ export default function Settings() {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const [settings, setSettings] = useState<InfinitySettings>(loadSettings);
-  const [voices, setVoices] = useState<Record<string, VoiceOption[]>>({});
-
   const currentLocale = i18n.language || "en-US";
-
-  useEffect(() => {
-    fetch("/api/tts/voices")
-      .then((r) => r.json())
-      .then((data) => setVoices(data))
-      .catch(() => {});
-  }, []);
 
   function handleLocaleChange(value: string) {
     setLocale(value);
@@ -85,16 +62,6 @@ export default function Settings() {
       title: t("common.success"),
       description: t("settings.saved"),
     });
-  }
-
-  function getAvailableVoices(): VoiceOption[] {
-    const lang = settings.voiceLang === "auto" ? currentLocale : settings.voiceLang;
-    const langVoices = voices[lang] || voices[lang.split("-")[0]] || [];
-    if (settings.voiceGender) {
-      const filtered = langVoices.filter((v) => v.gender === settings.voiceGender);
-      return filtered.length > 0 ? filtered : langVoices;
-    }
-    return langVoices;
   }
 
   function handleTestVoice() {
@@ -219,78 +186,16 @@ export default function Settings() {
               />
             </div>
             <div className="px-4 py-3 border-t border-border flex items-center justify-between gap-4">
-              <Label data-testid="label-voice-lang">
-                {t("settings.voice.voiceLang", "Voice Language")}
+              <Label data-testid="label-voice-active">
+                {t("settings.voice.activeVoice", "الصوت النشط")}
               </Label>
-              <Select value={settings.voiceLang} onValueChange={(v) => {
-                updateSetting("voiceLang", v);
-                updateSetting("voiceId", "");
-              }}>
-                <SelectTrigger className="w-48" data-testid="select-voice-lang-trigger">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="auto" data-testid="select-voice-lang-auto">
-                    {t("settings.voice.auto", "Auto-detect")}
-                  </SelectItem>
-                  <SelectItem value="ar-SA" data-testid="select-voice-lang-ar">
-                    العربية (ar-SA)
-                  </SelectItem>
-                  <SelectItem value="en-US" data-testid="select-voice-lang-en">
-                    English (en-US)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="px-4 py-3 border-t border-border flex items-center justify-between gap-4">
-              <Label data-testid="label-voice-gender">
-                {t("settings.voice.gender", "Voice Gender")}
-              </Label>
-              <Select value={settings.voiceGender} onValueChange={(v) => {
-                updateSetting("voiceGender", v as "male" | "female");
-                updateSetting("voiceId", "");
-              }}>
-                <SelectTrigger className="w-48" data-testid="select-voice-gender-trigger">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="female" data-testid="select-voice-female">
-                    {t("settings.voice.female", "Female")}
-                  </SelectItem>
-                  <SelectItem value="male" data-testid="select-voice-male">
-                    {t("settings.voice.male", "Male")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {availableVoices.length > 0 && (
-              <div className="px-4 py-3 border-t border-border flex items-center justify-between gap-4">
-                <Label data-testid="label-voice-id">
-                  {t("settings.voice.neuralVoice", "Neural Voice")}
-                </Label>
-                <Select
-                  value={settings.voiceId || "auto-select"}
-                  onValueChange={(v) => updateSetting("voiceId", v === "auto-select" ? "" : v)}
-                >
-                  <SelectTrigger className="w-48" data-testid="select-voice-id-trigger">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="auto-select" data-testid="select-voice-auto">
-                      {t("settings.voice.autoSelect", "Auto-select")}
-                    </SelectItem>
-                    {availableVoices.map((v) => (
-                      <SelectItem key={v.id} value={v.id} data-testid={`select-voice-${v.id}`}>
-                        {v.name} - {v.style || (v.gender === "male" ? t("settings.voice.male", "Male") : t("settings.voice.female", "Female"))}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="text-xs" data-testid="badge-active-voice">نورة — أنثى سعودية</Badge>
               </div>
-            )}
+            </div>
             <div className="px-4 py-3 border-t border-border">
               <div className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground" data-testid="text-voice-engine">
-                {t("settings.voice.engineInfo", "Powered by Web Speech API + Google TTS - 24 Arabic voices (12 male, 12 female) and 16 English voices with unique pitch and speed")}
+                {t("settings.voice.engineInfo", "Groq Orpheus TTS — نموذج canopylabs/orpheus-arabic-saudi — صوت نورة (أنثى سعودية) — صيغة WAV")}
               </div>
             </div>
             <div className="px-4 py-3 border-t border-border">
