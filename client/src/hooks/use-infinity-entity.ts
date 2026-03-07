@@ -108,8 +108,12 @@ function isAnotherTabSpeaking(): boolean {
   try {
     const activeTab = localStorage.getItem("infinity-tts-active-tab");
     const activeTime = parseInt(localStorage.getItem("infinity-tts-active-time") || "0", 10);
-    if (activeTab && activeTab !== TAB_ID && Date.now() - activeTime < 60000) {
+    if (activeTab && activeTab !== TAB_ID && Date.now() - activeTime < 15000) {
       return true;
+    }
+    if (activeTab && Date.now() - activeTime >= 15000) {
+      localStorage.removeItem("infinity-tts-active-tab");
+      localStorage.removeItem("infinity-tts-active-time");
     }
   } catch {}
   return false;

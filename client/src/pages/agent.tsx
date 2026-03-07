@@ -542,7 +542,11 @@ export default function AgentPage() {
         await startEntitySystems();
       }
       await entity.startCamera();
-      await new Promise(r => setTimeout(r, 500));
+      for (let i = 0; i < 10; i++) {
+        await new Promise(r => setTimeout(r, 300));
+        const v = entity.videoRef?.current;
+        if (v && v.videoWidth > 0 && v.videoHeight > 0) break;
+      }
     }
     const videoEl = entity.videoRef?.current;
     if (!videoEl || !canvasRef.current) {
