@@ -32,7 +32,7 @@ The system employs a React + TypeScript frontend built with Vite, TanStack Query
 - **PWA Support**: Includes a manifest, service worker for network-first caching, and an install prompt.
 - **Authentication & Admin Approval**: Uses Replit Auth (OpenID Connect). The first user is admin; subsequent users require admin approval.
 - **Persistent Memory System**: Automatically summarizes conversations and records tool executions, injecting context into the AI's system prompt.
-- **Infinity Entity (Proactive AI)**: Manages camera stream, continuous speech recognition, and Groq TTS (Laya-PlayAI Saudi female voice only), presented in a draggable floating panel.
+- **Infinity Entity (Proactive AI)**: Manages camera stream, continuous speech recognition, and Groq TTS (Orpheus Arabic Saudi — "نورة" female voice, model `canopylabs/orpheus-arabic-saudi`, WAV format, 200-char chunking), presented in a draggable floating panel.
 - **Landing Page**: Minimal black background with gold shimmer typography, featuring feature cards, stats, and a CTA.
 - **Admin Dashboard**: A comprehensive 4-tab dashboard with 25+ stat cards, real-time metrics, and user management.
 - **Admin Superpowers**: Includes 12 advanced features for system monitoring and management, such as Behavioral DNA Fingerprinting, Predictive Command Intelligence, Neural Threat Matrix, System Pulse Waveform, Temporal Drift Analyzer, Command Topology Map, Cognitive Load Heatmap, AI Forensics Timeline, Swarm Intelligence Monitor, Self-Evolution Engine, Knowledge Galaxy, and Autonomous Healing Matrix.

@@ -18,18 +18,17 @@ interface VoiceDef {
   style: string;
 }
 
-const LAYA_VOICE: VoiceDef = { id: "laya", name: "لايا", gender: "female", pitch: 1.0, rate: 1.0, style: "saudi" };
+const NOURA_VOICE: VoiceDef = { id: "noura", name: "نورة", gender: "female", pitch: 1.0, rate: 1.0, style: "saudi" };
 
 const ALL_VOICES: Record<string, VoiceDef[]> = {
-  "ar-SA": [LAYA_VOICE],
-  "ar": [LAYA_VOICE],
-  "en-US": [LAYA_VOICE],
-  "en": [LAYA_VOICE],
+  "ar-SA": [NOURA_VOICE],
+  "ar": [NOURA_VOICE],
+  "en-US": [NOURA_VOICE],
+  "en": [NOURA_VOICE],
 };
 
-function findVoiceDef(voiceId: string): VoiceDef | undefined {
-  if (voiceId === "laya") return LAYA_VOICE;
-  return LAYA_VOICE;
+function findVoiceDef(_voiceId: string): VoiceDef {
+  return NOURA_VOICE;
 }
 
 const groqClient = new OpenAI({
@@ -1878,34 +1877,97 @@ export function registerChatRoutes(app: Express): void {
       const groqKey = process.env.GROQ_API_KEY;
       if (!groqKey) return res.status(500).json({ error: "GROQ_API_KEY not configured" });
 
-      const ttsText = text.length > 4000 ? text.slice(0, 4000) : text;
+      const maxChunkLen = 190;
+      const chunks: string[] = [];
+      let remaining = text.slice(0, 3000);
+      while (remaining.length > 0) {
+        if (remaining.length <= maxChunkLen) {
+          chunks.push(remaining);
+          break;
+        }
+        let splitIdx = remaining.lastIndexOf(".", maxChunkLen);
+        if (splitIdx < 20) splitIdx = remaining.lastIndexOf("،", maxChunkLen);
+        if (splitIdx < 20) splitIdx = remaining.lastIndexOf(" ", maxChunkLen);
+        if (splitIdx < 20) splitIdx = maxChunkLen;
+        chunks.push(remaining.substring(0, splitIdx + 1).trim());
+        remaining = remaining.substring(splitIdx + 1).trim();
+      }
 
-      const groqRes = await fetch("https://api.groq.com/openai/v1/audio/speech", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${groqKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "playai-tts-arabic",
-          input: ttsText,
-          voice: "Laya-PlayAI",
-          response_format: "mp3",
-        }),
-      });
+      const pcmChunks: Buffer[] = [];
+      let sampleRate = 24000;
+      let numChannels = 1;
+      let bitsPerSample = 16;
 
-      if (!groqRes.ok) {
-        const errText = await groqRes.text().catch(() => "Unknown error");
-        console.error("Groq TTS error:", groqRes.status, errText);
+      for (const chunk of chunks) {
+        if (!chunk) continue;
+        const groqRes = await fetch("https://api.groq.com/openai/v1/audio/speech", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${groqKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "canopylabs/orpheus-arabic-saudi",
+            input: chunk,
+            voice: "noura",
+            response_format: "wav",
+          }),
+        });
+
+        if (!groqRes.ok) {
+          const errText = await groqRes.text().catch(() => "Unknown error");
+          console.error("Groq TTS error:", groqRes.status, errText);
+          continue;
+        }
+        const wavBuf = Buffer.from(await groqRes.arrayBuffer());
+        if (wavBuf.length < 44) continue;
+
+        if (pcmChunks.length === 0) {
+          numChannels = wavBuf.readUInt16LE(22);
+          sampleRate = wavBuf.readUInt32LE(24);
+          bitsPerSample = wavBuf.readUInt16LE(34);
+        }
+
+        let dataOffset = 12;
+        while (dataOffset < wavBuf.length - 8) {
+          const chunkId = wavBuf.toString("ascii", dataOffset, dataOffset + 4);
+          const chunkSize = wavBuf.readUInt32LE(dataOffset + 4);
+          if (chunkId === "data") {
+            pcmChunks.push(wavBuf.subarray(dataOffset + 8, dataOffset + 8 + chunkSize));
+            break;
+          }
+          dataOffset += 8 + chunkSize;
+        }
+      }
+
+      if (pcmChunks.length === 0) {
         return res.status(500).json({ error: "TTS generation failed" });
       }
 
-      const audioBuffer = Buffer.from(await groqRes.arrayBuffer());
-      res.setHeader("Content-Type", "audio/mpeg");
-      res.setHeader("Content-Length", audioBuffer.length);
+      const pcmData = Buffer.concat(pcmChunks);
+      const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+      const blockAlign = numChannels * (bitsPerSample / 8);
+      const wavHeader = Buffer.alloc(44);
+      wavHeader.write("RIFF", 0);
+      wavHeader.writeUInt32LE(36 + pcmData.length, 4);
+      wavHeader.write("WAVE", 8);
+      wavHeader.write("fmt ", 12);
+      wavHeader.writeUInt32LE(16, 16);
+      wavHeader.writeUInt16LE(1, 20);
+      wavHeader.writeUInt16LE(numChannels, 22);
+      wavHeader.writeUInt32LE(sampleRate, 24);
+      wavHeader.writeUInt32LE(byteRate, 28);
+      wavHeader.writeUInt16LE(blockAlign, 30);
+      wavHeader.writeUInt16LE(bitsPerSample, 32);
+      wavHeader.write("data", 36);
+      wavHeader.writeUInt32LE(pcmData.length, 40);
+
+      const combined = Buffer.concat([wavHeader, pcmData]);
+      res.setHeader("Content-Type", "audio/wav");
+      res.setHeader("Content-Length", combined.length);
       res.setHeader("Cache-Control", "public, max-age=3600");
-      res.setHeader("X-Voice-Name", encodeURIComponent("لايا"));
-      res.send(audioBuffer);
+      res.setHeader("X-Voice-Name", encodeURIComponent("نورة"));
+      res.send(combined);
     } catch (error: any) {
       console.error("TTS error:", error);
       res.status(500).json({ error: "TTS generation failed" });
