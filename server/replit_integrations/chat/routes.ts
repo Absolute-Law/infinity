@@ -613,7 +613,7 @@ const AGENT_REGISTRY: AgentProfile[] = [
     name: "Chief Engineer",
     nameAr: "المهندس الرئيسي",
     role: "Core entity — orchestrates all agents, has full tool access, oversees every operation",
-    roleAr: "الكيان الأساسي — ينسّق جميع الوكلاء، يملك صلاحية كاملة لكل الأدوات، يشرف على كل العمليات",
+    roleAr: "آيس — المهندس الرئيسي الذي ينسّق جميع الوكلاء، يملك صلاحية كاملة لكل الأدوات، يشرف على كل العمليات",
     primaryModel: "moonshotai/kimi-k2-instruct",
     fallbackModels: ["moonshotai/kimi-k2-instruct", "llama-3.1-8b-instant"],
     specialties: ["orchestrate", "supervise", "delegate", "verify", "approve", "manage", "coordinate", "oversee", "direct", "govern"],
