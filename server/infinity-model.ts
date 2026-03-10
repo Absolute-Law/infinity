@@ -726,7 +726,7 @@ Provide the improved response directly without preamble:`;
     const resp = await this.groq.chat.completions.create({
       model: "moonshotai/kimi-k2-instruct",
       messages: [
-        { role: "system", content: language === "ar" ? "أنت مساعد يحسّن الإجابات لتكون أكثر دقة واكتمالاً." : "You are a response improvement assistant. Make responses more accurate and complete." },
+        { role: "system", content: language === "ar" ? "أنتِ مساعدة تحسّنين الإجابات لتكون أكثر دقة واكتمالاً." : "You are a response improvement assistant. Make responses more accurate and complete." },
         { role: "user", content: refinementPrompt },
       ],
       max_tokens: maxTokens,

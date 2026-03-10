@@ -50,7 +50,7 @@ The system employs a React + TypeScript frontend built with Vite, TanStack Query
 - **Admin Dashboard**: A comprehensive 4-tab dashboard with 25+ stat cards, real-time metrics, and user management.
 - **Admin Superpowers**: Includes 12 advanced features for system monitoring and management, such as Behavioral DNA Fingerprinting, Predictive Command Intelligence, Neural Threat Matrix, System Pulse Waveform, Temporal Drift Analyzer, Command Topology Map, Cognitive Load Heatmap, AI Forensics Timeline, Swarm Intelligence Monitor, Self-Evolution Engine, Knowledge Galaxy, and Autonomous Healing Matrix.
 - **RAG Knowledge Base System**: Allows uploading documents for auto-chunking and keyword-indexing. The AI searches this knowledge base to inject relevant context and source citations into responses.
-- **Infinity Model (v3.0)**: A custom multi-layered AI orchestration engine with a 7-stage processing pipeline, 4 modes, 6 auto-detected domains, multi-model ensemble, bilingual domain prompts, and response quality scoring.
+- **Infinity Model (v3.0)**: A custom multi-layered AI orchestration engine with a 7-stage processing pipeline, 4 modes, 6 auto-detected domains, multi-model ensemble, bilingual domain prompts, and response quality scoring. All Arabic domain prompts are feminized (أنتِ) to match ICE's female identity, with King Hussam referenced in the general prompt. Honesty and trust law embedded in model prompts.
 
 ## Security
 - **Rate Limiting** (`express-rate-limit` in `server/index.ts`): Global (120 req/min), Chat (30/min per user), TTS (20/min), Auth (30/15min). Applied before all routes.
