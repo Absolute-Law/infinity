@@ -365,12 +365,18 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
   if (!visible) {
     return (
       <button
-        className="fixed bottom-6 right-6 z-[9999] w-16 h-16 rounded-full flex items-center justify-center shadow-lg hover-elevate transition-transform"
+        className="fixed bottom-4 start-4 z-[9999] w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95"
         onClick={onOpen}
         data-testid="button-open-widget"
-        style={{ zIndex: 9999, background: "transparent" }}
+        style={{
+          zIndex: 9999,
+          background: "hsla(200,80%,50%,0.2)",
+          backdropFilter: "blur(12px)",
+          boxShadow: "0 0 20px -5px hsla(200,80%,50%,0.25)",
+          border: "1.5px solid hsla(200,80%,50%,0.35)",
+        }}
       >
-        <MiniAnimatedLogo size={48} />
+        <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-[hsl(200,80%,50%)]" />
       </button>
     );
   }
