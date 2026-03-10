@@ -1,0 +1,13 @@
+{
+  "name": "ice-demo",
+  "version": "1.0.0",
+  "description": "مشروع اختبار لإظهار قدرات آيس الكاملة",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "dependencies": {
+    "express": "^4",
+    "cors": "^2"
+  }
+}

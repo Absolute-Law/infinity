@@ -1,376 +1,436 @@
-/* الأنسب العام والإعدادات الرئيسية */
+/* إعادة تعيين وإعدادات أساسية */
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Tajawal', sans-serif;
 }
 
 body {
-    background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
-    font-size: 16px;
-    height: 100vh;
-    overflow-x: hidden;
-    direction: rtl;
+    font-family: 'Arial', sans-serif;
+    line-height: 1.6;
     color: #333;
+    background-color: #f4f4f4;
 }
 
-/* الشاشة الرئيسية للتطبيق */
-#app {
-    height: 100vh;
-    position: relative;
-    overflow: hidden;
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
 }
 
-/* الشاشات - مخفي للبريد */
-.screen {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    padding: 20px;
-    top: 0;
-    right: 0;
-    background: white;
-    display: none;
-    flex-direction: column;
-    transition: transform 0.3s ease;
-}
-
-.screen.active {
-    display: flex;
-    transform: translateX(0);
-}
-
-.screen.enter {
-    transform: translateX(0);
-    animation: slideIn 0.3s ease forwards;
-}
-
-.screen.exit {
-    animation: slideOut 0.3s ease forwards;
-}
-
-@keyframes slideIn {
-    from { transform: translateX(100%); }
-    to { transform: translateX(0); }
-}
-
-@keyframes slideOut {
-    from { transform: translateX(0); }
-    to { transform: translateX(-100%); }
-}
-
-/* شاشة الترحيب */
-#welcome-screen {
-    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+/* الهيدر */
+.header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-}
-
-.welcome-container {
+    padding: 2rem 0;
     text-align: center;
-    width: 100%;
-    max-width: 400px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
 }
 
-.logo h1 {
-    font-size: 3.5rem;
-    margin-bottom: 10px;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+.title {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+    font-weight: bold;
 }
 
-.logo p {
+.subtitle {
     font-size: 1.2rem;
     opacity: 0.9;
-    margin-bottom: 30px;
 }
 
-.login-form {
+/* القسم الرئيسي */
+.main {
+    padding: 2rem 0;
+}
+
+/* نموذج المشاكل */
+.problem-form-section {
+    background: white;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
+}
+
+.problem-form-section h2 {
+    color: #333;
+    margin-bottom: 1.5rem;
+    border-bottom: 3px solid #667eea;
+    padding-bottom: 0.5rem;
+}
+
+.problem-form {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.form-group {
     display: flex;
     flex-direction: column;
-    gap: 15px;
-    width: 100%;
 }
 
-input {
-    padding: 12px 15px;
-    border: 2px solid rgba(255,255,255,0.3);
-    background: rgba(255,255,255,0.1);
-    border-radius: 12px;
-    color: white;
-    font-size: 1.1rem;
-    width: 100%;
+.form-group label {
+    margin-bottom: 0.5rem;
+    font-weight: bold;
+    color: #555;
 }
 
-input::placeholder {
-    color: rgba(255,255,255,0.7);
+.form-group input,
+.form-group select,
+.form-group textarea {
+    padding: 0.75rem;
+    border: 2px solid #ddd;
+    border-radius: 5px;
+    font-size: 1rem;
+    transition: border-color 0.3s ease;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+}
+
+/* الأزرار */
+.btn {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    display: inline-block;
+    text-align: center;
 }
 
 .btn-primary {
-    background: white;
-    color: #2575fc;
-    border: none;
-    padding: 14px;
-    border-radius: 12px;
-    font-size: 1.2rem;
-    font-weight: bold;
-    cursor: pointer;
-    transition: all 0.2s ease;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
 }
 
 .btn-primary:hover {
     transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
 }
 
-/* الشاشة الرئيسية */
-.app-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 0;
-    margin-bottom: 20px;
-    border-bottom: 1px solid #eee;
+.btn-success {
+    background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+    color: #333;
 }
 
-.app-header h1 {
-    color: #2575fc;
-    font-size: 1.8rem;
+.btn-warning {
+    background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+    color: #333;
 }
 
-.user-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+.btn-danger {
+    background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+    color: #333;
 }
 
-#current-user {
-    font-weight: bold;
-    color: #2575fc;
-}
-
-.btn-logout {
-    background: none;
-    border: 1px solid #ddd;
-    padding: 5px 10px;
-    border-radius: 20px;
-    cursor: pointer;
-}
-
-/* بطاقة السؤال */
-.question-card {
+/* قائمة المشاكل */
+.problems-list-section {
     background: white;
-    border-radius: 20px;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-    padding: 25px;
-    margin-bottom: 30px;
-    transition: transform 0.2s ease;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
 }
 
-.question-card:hover {
-    transform: translateY(-3px);
-}
-
-.question-header {
+.section-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 15px;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
 }
 
-.question-number {
-    color: #2575fc;
-    font-weight: bold;
+.section-header h2 {
+    color: #333;
+    border-bottom: 3px solid #667eea;
+    padding-bottom: 0.5rem;
 }
 
-.btn-refresh {
-    background: #f0f7ff;
-    border: 1px solid #d0e3ff;
-    color: #2575fc;
-    padding: 8px 15px;
-    border-radius: 10px;
+.filters select {
+    padding: 0.5rem;
+    border: 2px solid #ddd;
+    border-radius: 5px;
+    background: white;
+}
+
+.problems-list {
+    display: grid;
+    gap: 1rem;
+}
+
+.problem-card {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 1.5rem;
+    transition: all 0.3s ease;
     cursor: pointer;
-    transition: all 0.2s;
 }
 
-.btn-refresh:hover {
-    background: #d0e3ff;
+.problem-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    border-color: #667eea;
 }
 
-.question-text {
-    font-size: 1.4rem;
-    line-height: 1.6;
-    color: #444;
-    margin: 15px 0;
-    min-height: 80px;
-}
-
-.question-actions {
+.problem-header {
     display: flex;
-    gap: 10px;
-    margin-top: 20px;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    gap: 1rem;
 }
 
-.btn-answer, .btn-skip {
+.problem-title {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #333;
     flex: 1;
-    padding: 12px;
-    border-radius: 10px;
-    border: none;
-    font-size: 1.1rem;
-    cursor: pointer;
-    transition: all 0.2s;
 }
 
-.btn-answer {
-    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+.problem-status {
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    text-align: center;
+    min-width: 80px;
+}
+
+.status-open {
+    background: #dc3545;
     color: white;
 }
 
-.btn-skip {
-    background: #f0f0f0;
+.status-in-progress {
+    background: #ffc107;
+    color: #333;
+}
+
+.status-fixed {
+    background: #28a745;
+    color: white;
+}
+
+.status-closed {
+    background: #6c757d;
+    color: white;
+}
+
+.problem-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
     color: #666;
 }
 
-/* بطاقة الإجابات */
-.answers-section h3 {
-    color: #555;
-    margin-bottom: 15px;
-    font-size: 1.3rem;
-}
-
-.answers-container {
-    display: grid;
-    gap: 15px;
-}
-
-.answer-item {
-    background: #f8f9fa;
-    border-radius: 12px;
-    padding: 15px;
-    border-left: 4px solid #2575fc;
-}
-
-.answer-user {
-    font-weight: bold;
-    color: #2575fc;
-    margin-bottom: 5px;
-}
-
-.answer-text {
-    color: #555;
+.problem-description {
+    margin-bottom: 1rem;
     line-height: 1.5;
+    color: #555;
 }
 
-.answer-time {
-    color: #888;
-    font-size: 0.85rem;
-    text-align: left;
-    margin-top: 8px;
-}
-
-/* المنّتّي السفلي */
-.bottom-nav {
+.problem-actions {
     display: flex;
-    justify-content: space-around;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+/* الإحصائيات */
+.statistics-section {
     background: white;
-    padding: 12px 0;
-    box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
-    position: absolute;
-    bottom: 0;
-    width: 100%;
-    max-width: 100%;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.1);
 }
 
-.nav-item {
-    background: none;
-    border: none;
-    font-size: 1.1rem;
-    padding: 8px 15px;
-    border-radius: 15px;
-    cursor: pointer;
-    transition: all 0.2s;
-    color: #777;
+.statistics-section h2 {
+    color: #333;
+    margin-bottom: 1.5rem;
+    border-bottom: 3px solid #667eea;
+    padding-bottom: 0.5rem;
 }
 
-.nav-item.active {
-    background: #eef3ff;
-    color: #2575fc;
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+}
+
+.stat-card h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+    opacity: 0.9;
+}
+
+.stat-number {
+    font-size: 2rem;
     font-weight: bold;
 }
 
-/* الأزرار الأخرى */
-.btn-add-question {
-    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
-    color: white;
-    border: none;
-    width: 100%;
-    padding: 15px;
-    border-radius: 15px;
-    font-size: 1.1rem;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.btn-add-question:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-}
-
-/* نافذة إضافة السؤال */
+/* النافذة المنبثقة */
 .modal {
+    display: none;
     position: fixed;
+    z-index: 1000;
+    left: 0;
     top: 0;
-    right: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0,0,0,0.5);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 100;
-    display: none;
+    background-color: rgba(0,0,0,0.5);
+    backdrop-filter: blur(5px);
 }
 
 .modal-content {
-    background: white;
+    background-color: white;
+    margin: 5% auto;
+    padding: 2rem;
+    border-radius: 10px;
     width: 90%;
-    max-width: 500px;
-    border-radius: 20px;
-    padding: 25px;
-    box-shadow: 0 5px 25px rgba(0,0,0,0.2);
+    max-width: 600px;
+    max-height: 80vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
 }
 
-.modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-.btn-close {
-    background: none;
-    border: none;
-    font-size: 1.8rem;
+.close {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    font-size: 2rem;
+    font-weight: bold;
     cursor: pointer;
-    color: #888;
+    color: #999;
+    transition: color 0.3s ease;
 }
 
-.modal-actions {
-    display: flex;
-    gap: 15px;
-    margin-top: 25px;
+.close:hover {
+    color: #333;
 }
 
-/* إعدادات للأحجام */
-@media (max-width: 480px) {
-    .question-text {
-        font-size: 1.2rem;
+/* نموذج التعديل في النافذة المنبثقة */
+.edit-form {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.edit-form textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+/* رسائل التنبيه */
+.alert {
+    padding: 1rem;
+    border-radius: 5px;
+    margin-bottom: 1rem;
+    border: 1px solid transparent;
+}
+
+.alert-success {
+    background: #d4edda;
+    border-color: #c3e6cb;
+    color: #155724;
+}
+
+.alert-error {
+    background: #f8d7da;
+    border-color: #f5c6cb;
+    color: #721c24;
+}
+
+/* تصميم متجاوب */
+@media (max-width: 768px) {
+    .container {
+        padding: 0 15px;
     }
     
-    .logo h1 {
-        font-size: 2.8rem;
+    .title {
+        font-size: 2rem;
     }
+    
+    .subtitle {
+        font-size: 1rem;
+    }
+    
+    .section-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .problem-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .modal-content {
+        margin: 10% 5%;
+        width: 90%;
+        padding: 1.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .problem-form-section,
+    .problems-list-section,
+    .statistics-section {
+        padding: 1.5rem;
+    }
+    
+    .title {
+        font-size: 1.5rem;
+    }
+    
+    .btn {
+        padding: 0.6rem 1rem;
+        font-size: 0.9rem;
+    }
+}
+
+/* تحسينات بصرية إضافية */
+.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.pulse {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
 }

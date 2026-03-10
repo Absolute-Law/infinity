@@ -1,0 +1,13 @@
+{
+  "name": "saudi-voice-system",
+  "version": "1.0.0",
+  "description": "نظام صوتي متقدم للتحويل النص إلى كلام بصوت أنثى سعودي مع واجهة عربية متكاملة",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "dependencies": {
+    "express": "^4",
+    "cors": "^2"
+  }
+}

@@ -1,0 +1,176 @@
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #f0f0f0;
+}
+
+.container {
+    max-width: 800px;
+    margin: 40px auto;
+    background-color: #fff;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+.header {
+    background-color: #333;
+    color: #fff;
+    padding: 10px;
+    border-bottom: 1px solid #444;
+}
+
+.title {
+    margin: 0;
+}
+
+.subtitle {
+    font-size: 16px;
+    color: #666;
+}
+
+.conversion-type {
+    padding: 20px;
+}
+
+.conversion-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.option-card {
+    margin: 10px;
+    width: calc(33.33% - 20px);
+    text-align: center;
+    background-color: #f7f7f7;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.option-icon {
+    font-size: 24px;
+    margin-bottom: 10px;
+}
+
+.upload-section {
+    padding: 20px;
+}
+
+.upload-area {
+    border: 2px dashed #ccc;
+    padding: 20px;
+    text-align: center;
+    border-radius: 10px;
+}
+
+.upload-content {
+    cursor: pointer;
+}
+
+.uploaded-files {
+    margin-top: 10px;
+}
+
+.settings-section {
+    padding: 20px;
+}
+
+.settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.setting-group {
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    margin-bottom: 10px;
+}
+
+input, select {
+    width: 100%;
+    height: 40px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+.convert-section {
+    padding: 20px;
+    text-align: center;
+}
+
+.convert-btn {
+    background-color: #4CAF50;
+    color: #fff;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.convert-btn:hover {
+    background-color: #3e8e41;
+}
+
+.results-section {
+    padding: 20px;
+}
+
+.conversion-status {
+    text-align: center;
+}
+
+.status-icon {
+    font-size: 24px;
+    margin-bottom: 10px;
+}
+
+.download-section {
+    margin-top: 20px;
+}
+
+.download-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 10px;
+    background-color: #ccc;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 10px;
+    background-color: #4CAF50;
+    width: 0;
+}
+
+.progress-text {
+    position: relative;
+    top: -25px;
+    right: -20px;
+}
+
+.log-area {
+    padding: 20px;
+}
+
+.log-content {
+    background-color: #f0f0f0;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}

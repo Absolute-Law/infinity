@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محرك تحويل التطبيقات بين المنصات</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 class="title">محرك تحويل التطبيقات بين المنصات</h1>
+            <p class="subtitle">حوّل تطبيقاتك من ديسك توب إلى جوال أو من جوال إلى ويب بسهولة</p>
+        </header>
+
+        <main class="main-content">
+            <!-- قسم اختيار نوع التحويل -->
+            <section class="conversion-type">
+                <h2>اختر نوع التحويل</h2>
+                <div class="conversion-options">
+                    <div class="option-card" data-conversion="desktop-to-mobile">
+                        <div class="option-icon">🖥️➡️📱</div>
+                        <h3>من ديسك توب إلى جوال</h3>
+                        <p>حوّل تطبيقات سطح المكتب إلى تطبيقات جوال</p>
+                    </div>
+                    
+                    <div class="option-card" data-conversion="mobile-to-web">
+                        <div class="option-icon">📱➡️🌐</div>
+                        <h3>من جوال إلى ويب</h3>
+                        <p>حوّل تطبيقات الجوال إلى تطبيقات ويب</p>
+                    </div>
+                    
+                    <div class="option-card" data-conversion="mobile-to-desktop">
+                        <div class="option-icon">📱➡️🖥️</div>
+                        <h3>من جوال إلى ديسك توب</h3>
+                        <p>حوّل تطبيقات الجوال إلى تطبيقات سطح المكتب</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- قسم رفع الملفات -->
+            <section class="upload-section" id="uploadSection" style="display: none;">
+                <h2>ارفع ملفات التطبيق المصدر</h2>
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-content">
+                        <div class="upload-icon">📁</div>
+                        <p>اسحب وأفلت الملفات هنا أو انقر للاختيار</p>
+                        <input type="file" id="fileInput" multiple accept=".js,.ts,.html,.css,.json,.py,.java,.cpp,.c">
+                    </div>
+                </div>
+                
+                <div class="uploaded-files" id="uploadedFiles"></div>
+            </section>
+
+            <!-- قسم إعدادات التحويل -->
+            <section class="settings-section" id="settingsSection" style="display: none;">
+                <h2>إعدادات التحويل</h2>
+                <div class="settings-grid">
+                    <div class="setting-group">
+                        <label for="appName">اسم التطبيق:</label>
+                        <input type="text" id="appName" placeholder="أدخل اسم التطبيق">
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label for="packageName">اسم الحزمة:</label>
+                        <input type="text" id="packageName" placeholder="com.example.app">
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label for="version">الإصدار:</label>
+                        <input type="text" id="version" value="1.0.0">
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label for="targetPlatform">المنصة المستهدفة:</label>
+                        <select id="targetPlatform">
+                            <option value="">-- اختر المنصة --</option>
+                            <option value="android">أندرويد</option>
+                            <option value="ios">iOS</option>
+                            <option value="web">ويب</option>
+                            <option value="electron">إلكترون (ديسك توب)</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- قسم التحويل -->
+            <section class="convert-section" id="convertSection" style="display: none;">
+                <button class="convert-btn" id="convertBtn">
+                    <span class="btn-text">ابدأ التحويل</span>
+                    <span class="btn-loader" style="display: none;">⏳</span>
+                </button>
+            </section>
+
+            <!-- قسم النتائج -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <h2>نتائج التحويل</h2>
+                <div class="results-content">
+                    <div class="conversion-status" id="conversionStatus">
+                        <div class="status-icon">✅</div>
+                        <p>تم التحويل بنجاح!</p>
+                    </div>
+                    
+                    <div class="download-section">
+                        <h3>تحميل الملفات المحولة</h3>
+                        <div class="download-options" id="downloadOptions"></div>
+                    </div>
+                    
+                    <div class="project-structure">
+                        <h3>هيكل المشروع المحول</h3>
+                        <div class="file-tree" id="fileTree"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- شريط التقدم -->
+        <div class="progress-bar" id="progressBar" style="display: none;">
+            <div class="progress-fill" id="progressFill"></div>
+            <span class="progress-text" id="progressText">0%</span>
+        </div>
+
+        <!-- منطقة السجل -->
+        <div class="log-area" id="logArea" style="display: none;">
+            <h3>سجل التحويل</h3>
+            <div class="log-content" id="logContent"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

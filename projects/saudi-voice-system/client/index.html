@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام الصوت السعودي</title>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      background-color: #f0f0f0;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      flex-direction: column;
+    }
+    #container {
+      background-color: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    label {
+      display: block;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+    textarea {
+      width: 100%;
+      height: 150px;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+    }
+    select {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      margin-bottom: 20px;
+    }
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      font-size: 16px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    #audio-player {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <h2>نظام الصوت السعودي</h2>
+    <label for="text">النص:</label>
+    <textarea id="text" placeholder="اكتب النص هنا"></textarea>
+    <label for="voice">اختر الصوت:</label>
+    <select id="voice">
+      <option value="ar-XA-Standard-A">أنثى سعودي - قياسي</option>
+      <option value="ar-XA-Wavenet-A">أنثى سعودي - طبيعي</option>
+      <option value="ar-XA-Standard-B">ذكر سعودي - قياسي</option>
+    </select>
+    <button onclick="playAudio()">استمع</button>
+    <audio id="audio-player" controls></audio>
+  </div>
+
+  <script>
+    async function playAudio() {
+      const text = document.getElementById('text').value.trim();
+      const voice = document.getElementById('voice').value;
+      if (text === '') {
+        alert('الرجاء إدخال النص');
+        return;
+      }
+      try {
+        const response = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, voice })
+        });
+        const data = await response.json();
+        if (data.success) {
+          document.getElementById('audio-player').src = data.audioUrl;
+          document.getElementById('audio-player').play();
+        } else {
+          alert('فشل في إنشاء الصوت');
+        }
+      } catch (error) {
+        console.error('خطأ:', error);
+        alert('خطأ داخلي');
+      }
+    }
+  </script>
+</body>
+</html>

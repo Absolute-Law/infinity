@@ -3,182 +3,121 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>نبضات - تواصل عاطفي مبتكر</title>
+    <title>من يمكنه اصلاح المشاكل هنا في المنصة</title>
     <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
-    <div id="app">
-        <!-- شاشة الترحيب -->
-        <div id="welcome-screen" class="screen active">
-            <div class="welcome-container">
-                <div class="heart-pulse">
-                    <i class="fas fa-heart"></i>
-                </div>
-                <h1 class="app-title">نبضات</h1>
-                <p class="app-subtitle">تواصل عاطفي من خلال النبضات</p>
-                <div class="pulse-animation"></div>
-                <button id="start-btn" class="btn btn-primary">
-                    <i class="fas fa-play"></i>
-                    ابدأ الرحلة
-                </button>
-            </div>
+    <header class="header">
+        <div class="container">
+            <h1 class="title">من يمكنه اصلاح المشاكل هنا في المنصة</h1>
+            <p class="subtitle">منصة متكاملة لإدارة المشاكل التقنية وحلولها</p>
         </div>
+    </header>
 
-        <!-- شاشة تسجيل الدخول -->
-        <div id="login-screen" class="screen">
-            <div class="login-container">
-                <h2>إنشاء نبضتك الخاصة</h2>
-                <form id="user-form">
+    <main class="main">
+        <div class="container">
+            <!-- نموذج إضافة مشكلة جديدة -->
+            <section class="problem-form-section">
+                <h2>إضافة مشكلة جديدة</h2>
+                <form id="problemForm" class="problem-form">
                     <div class="form-group">
-                        <label for="username">اسمك أو لقبك</label>
-                        <input type="text" id="username" placeholder="اكتب اسمك هنا..." required>
+                        <label for="problemTitle">عنوان المشكلة:</label>
+                        <input type="text" id="problemTitle" name="problemTitle" required>
                     </div>
+                    
                     <div class="form-group">
-                        <label for="mood">حالتك المزاجية الآن</label>
-                        <select id="mood" required>
-                            <option value="">اختر حالتك...</option>
-                            <option value="happy">سعيد 😊</option>
-                            <option value="excited">متحمس 🎉</option>
-                            <option value="calm">هادئ ☮️</option>
-                            <option value="thoughtful">مفكر 🤔</option>
-                            <option value="energetic">نشيط ⚡</option>
-                            <option value="peaceful">مسالم 🕊️</option>
+                        <label for="problemDescription">وصف المشكلة:</label>
+                        <textarea id="problemDescription" name="problemDescription" rows="4" required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="problemCategory">فئة المشكلة:</label>
+                        <select id="problemCategory" name="problemCategory" required>
+                            <option value="">اختر الفئة</option>
+                            <option value="تقني">تقني</option>
+                            <option value="برمجي">برمجي</option>
+                            <option value="تصميم">تصميم</option>
+                            <option value="شبكات">شبكات</option>
+                            <option value="أمن">أمن</option>
+                            <option value="أخرى">أخرى</option>
                         </select>
                     </div>
+                    
                     <div class="form-group">
-                        <label for="pulse-pattern">نمط نبضتك المفضل</label>
-                        <div class="pulse-patterns">
-                            <div class="pattern-option" data-pattern="steady">
-                                <div class="pattern-demo steady"></div>
-                                <span>ثابت</span>
-                            </div>
-                            <div class="pattern-option" data-pattern="rhythmic">
-                                <div class="pattern-demo rhythmic"></div>
-                                <span>إيقاعي</span>
-                            </div>
-                            <div class="pattern-option" data-pattern="gentle">
-                                <div class="pattern-demo gentle"></div>
-                                <span>لطيف</span>
-                            </div>
-                            <div class="pattern-option" data-pattern="strong">
-                                <div class="pattern-demo strong"></div>
-                                <span>قوي</span>
-                            </div>
-                        </div>
-                        <input type="hidden" id="selected-pattern" required>
+                        <label for="problemPriority">الأولوية:</label>
+                        <select id="problemPriority" name="problemPriority" required>
+                            <option value="">اختر الأولوية</option>
+                            <option value="منخفضة">منخفضة</option>
+                            <option value="متوسطة">متوسطة</option>
+                            <option value="عالية">عالية</option>
+                            <option value="عاجلة">عاجلة</option>
+                        </select>
                     </div>
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-heart"></i>
-                        انضم إلى عالم النبضات
-                    </button>
+                    
+                    <div class="form-group">
+                        <label for="reporterName">اسم المبلغ:</label>
+                        <input type="text" id="reporterName" name="reporterName" required>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">إضافة المشكلة</button>
                 </form>
-            </div>
+            </section>
+
+            <!-- قائمة المشاكل -->
+            <section class="problems-list-section">
+                <div class="section-header">
+                    <h2>قائمة المشاكل</h2>
+                    <div class="filters">
+                        <label for="statusFilter">تصفية حسب الحالة:</label>
+                        <select id="statusFilter">
+                            <option value="الكل">الكل</option>
+                            <option value="مفتوحة">مفتوحة</option>
+                            <option value="قيد_الإصلاح">قيد الإصلاح</option>
+                            <option value="تم_الإصلاح">تم الإصلاح</option>
+                            <option value="مغلقة">مغلقة</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div id="problemsList" class="problems-list">
+                    <!-- سيتم ملؤها بالمشاكل عبر JavaScript -->
+                </div>
+            </section>
+
+            <!-- إحصائيات -->
+            <section class="statistics-section">
+                <h2>إحصائيات المشاكل</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>إجمالي المشاكل</h3>
+                        <p id="totalProblems" class="stat-number">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>مفتوحة</h3>
+                        <p id="openProblems" class="stat-number">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>تم الإصلاح</h3>
+                        <p id="fixedProblems" class="stat-number">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>نسبة الإصلاح</h3>
+                        <p id="fixRate" class="stat-number">0%</p>
+                    </div>
+                </div>
+            </section>
         </div>
+    </main>
 
-        <!-- الشاشة الرئيسية -->
-        <div id="main-screen" class="screen">
-            <header class="app-header">
-                <div class="user-info">
-                    <div class="user-avatar" id="user-avatar">
-                        <i class="fas fa-user"></i>
-                    </div>
-                    <div class="user-details">
-                        <span class="username" id="display-username"></span>
-                        <div class="user-mood" id="display-mood"></div>
-                    </div>
-                </div>
-                <div class="header-actions">
-                    <button class="btn-icon" id="discover-btn">
-                        <i class="fas fa-compass"></i>
-                    </button>
-                    <button class="btn-icon" id="settings-btn">
-                        <i class="fas fa-cog"></i>
-                    </button>
-                </div>
-            </header>
-
-            <!-- منطقة إرسال النبضات -->
-            <div class="pulse-sender">
-                <div class="pulse-button-container">
-                    <button id="pulse-btn" class="pulse-main-btn">
-                        <i class="fas fa-heart"></i>
-                        <span>أرسل نبضة</span>
-                    </button>
-                    <div class="pulse-intensity">
-                        <label>شدة النبضة</label>
-                        <input type="range" id="intensity-slider" min="1" max="10" value="5">
-                        <div class="intensity-display">
-                            <span id="intensity-value">5</span>
-                            <i class="fas fa-bolt"></i>
-                        </div>
-                    </div>
-                </div>
-                <div class="pulse-message">
-                    <input type="text" id="pulse-message" placeholder="رسالتك أو شعورك... (اختياري)">
-                </div>
+    <!-- نافذة منبثقة لتفاصيل المشكلة -->
+    <div id="problemModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modalContent">
+                <!-- سيتم ملؤها بالتفاصيل -->
             </div>
-
-            <!-- خلية النبضات - عرض مباشر -->
-            <div class="pulse-hive">
-                <h3>خلية النبضات الحية</h3>
-                <div id="pulse-stream" class="pulse-stream">
-                    <!-- سيتم ملؤها ديناميكياً -->
-                </div>
-            </div>
-
-            <!-- قائمة المستخدمين النشطين -->
-            <div class="active-users">
-                <h3>نابضون الآن</h3>
-                <div id="users-list" class="users-list">
-                    <!-- سيتم ملؤها ديناميكياً -->
-                </div>
-            </div>
-        </div>
-
-        <!-- نافذة الرد على النبضة -->
-        <div id="pulse-response-modal" class="modal">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3>الرد على نبضة</h3>
-                    <button class="close-btn" id="close-modal">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                <div class="original-pulse">
-                    <div class="pulse-header">
-                        <span class="pulse-author" id="response-author"></span>
-                        <span class="pulse-time" id="response-time"></span>
-                    </div>
-                    <div class="pulse-content" id="response-content"></div>
-                </div>
-                <div class="response-form">
-                    <textarea id="response-text" placeholder="اكتب ردك أو شعورك..."></textarea>
-                    <div class="response-actions">
-                        <button id="send-response" class="btn btn-primary">
-                            <i class="fas fa-paper-plane"></i>
-                            أرسل الرد
-                        </button>
-                        <button id="pulse-back" class="btn btn-secondary">
-                            <i class="fas fa-heart"></i>
-                            نبضة رداً
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- إشعارات -->
-        <div id="notifications" class="notifications">
-            <!-- سيتم ملؤها ديناميكياً -->
         </div>
     </div>
-
-    <!-- صوت النبضة -->
-    <audio id="heartbeat-sound" preload="auto">
-        <source src="https://www.soundjay.com/misc/sounds/heartbeat-01a.mp3" type="audio/mpeg">
-    </audio>
 
     <script src="app.js"></script>
 </body>
