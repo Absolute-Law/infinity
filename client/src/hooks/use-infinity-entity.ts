@@ -490,7 +490,37 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
       })
       .catch((err) => {
         if (!speakingRef.current) return;
-        console.warn("[Infinity TTS] Server TTS unavailable:", err.message);
+        console.warn("[Infinity TTS] Server TTS unavailable, trying browser fallback:", err.message);
+        if ("speechSynthesis" in window) {
+          try {
+            const utterance = new SpeechSynthesisUtterance(cleaned);
+            utterance.lang = currentLang.startsWith("ar") ? "ar-SA" : "en-US";
+            utterance.rate = 1.0;
+            utterance.pitch = 1.1;
+            const voices = window.speechSynthesis.getVoices();
+            const femaleVoice = voices.find(v =>
+              v.lang.startsWith(utterance.lang.slice(0, 2)) &&
+              (v.name.toLowerCase().includes("female") || v.name.toLowerCase().includes("woman") || v.name.includes("Samantha") || v.name.includes("Victoria") || v.name.includes("Zira"))
+            ) || voices.find(v => v.lang.startsWith(utterance.lang.slice(0, 2)));
+            if (femaleVoice) utterance.voice = femaleVoice;
+            utterance.onend = () => {
+              speakingRef.current = false;
+              setIsSpeaking(false);
+              notifyTtsStop();
+            };
+            utterance.onerror = () => {
+              speakingRef.current = false;
+              setIsSpeaking(false);
+              notifyTtsStop();
+            };
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utterance);
+            console.log("[Infinity TTS] Browser fallback speaking");
+            return;
+          } catch (browserErr) {
+            console.warn("[Infinity TTS] Browser fallback also failed:", browserErr);
+          }
+        }
         speakingRef.current = false;
         setIsSpeaking(false);
         notifyTtsStop();
