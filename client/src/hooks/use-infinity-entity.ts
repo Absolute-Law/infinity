@@ -505,11 +505,21 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
             utterance.rate = 1.0;
             utterance.pitch = 1.1;
             const voices = window.speechSynthesis.getVoices();
-            const femaleVoice = voices.find(v =>
-              v.lang.startsWith(utterance.lang.slice(0, 2)) &&
-              (v.name.toLowerCase().includes("female") || v.name.toLowerCase().includes("woman") || v.name.includes("Samantha") || v.name.includes("Victoria") || v.name.includes("Zira"))
-            ) || voices.find(v => v.lang.startsWith(utterance.lang.slice(0, 2)));
-            if (femaleVoice) utterance.voice = femaleVoice;
+            const MALE_NAMES = ["naayf", "hamed", "fahad", "sultan", "austin", "daniel", "troy", "david", "mark", "james", "guy", "richard", "george", "thomas", "fred", "male"];
+            const FEMALE_NAMES = ["female", "woman", "samantha", "victoria", "zira", "hoda", "layla", "salma", "fatima", "amina", "susan", "hazel", "karen", "fiona", "moira", "tessa", "kate", "alice"];
+            const lowerVoices = voices.filter(v => v.lang.startsWith(utterance.lang.slice(0, 2)));
+            const vName = (v: SpeechSynthesisVoice) => v.name.toLowerCase();
+            const femaleVoice = lowerVoices.find(v => !MALE_NAMES.some(m => vName(v).includes(m)) && FEMALE_NAMES.some(f => vName(v).includes(f)))
+              || lowerVoices.find(v => !MALE_NAMES.some(m => vName(v).includes(m)));
+            if (femaleVoice) {
+              utterance.voice = femaleVoice;
+            } else {
+              console.warn("[Infinity TTS] No female browser voice found, skipping browser fallback");
+              speakingRef.current = false;
+              setIsSpeaking(false);
+              notifyTtsStop();
+              return;
+            }
             utterance.onend = () => {
               speakingRef.current = false;
               setIsSpeaking(false);

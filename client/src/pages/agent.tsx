@@ -1158,7 +1158,7 @@ export default function AgentPage() {
 
       <div className="flex-1 flex flex-col min-h-0" data-testid="agent-page">
         <ScrollArea className="flex-1">
-          <div className="max-w-3xl mx-auto p-6 space-y-6">
+          <div className={`max-w-3xl mx-auto p-6 space-y-6 ${workflowBarOpen ? "pb-20" : ""}`}>
             <div className="flex gap-3 mb-4" data-testid="entity-greeting-unified">
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 border border-primary/30">
                 <Sparkles className="w-5 h-5 text-primary" />
@@ -1290,8 +1290,8 @@ export default function AgentPage() {
                   }
                 }}
                 placeholder={t("agent.placeholder", "Message ICE...")}
-                className="resize-none min-h-[120px] text-sm rounded-xl border-primary/20 focus-visible:ring-primary/30"
-                rows={4}
+                className="resize-none min-h-[60px] text-sm rounded-xl border-primary/20 focus-visible:ring-primary/30"
+                rows={2}
                 disabled={isStreaming}
               />
               <Button
@@ -1332,7 +1332,7 @@ export default function AgentPage() {
                 </button>
 
                 {entity.isTtsEnabled && (
-                  <Select value={entity.selectedVoiceId || "lulwa"} onValueChange={(v) => entity.setSelectedVoiceId(v)}>
+                  <Select value={entity.selectedVoiceId || "layla"} onValueChange={(v) => entity.setSelectedVoiceId(v)}>
                     <SelectTrigger className="w-[100px] text-[10px] h-7 border-primary/20 ms-1" data-testid="input-select-voice">
                       <SelectValue />
                     </SelectTrigger>
@@ -1503,7 +1503,7 @@ export default function AgentPage() {
 
                   {entity.isTtsEnabled && entity.availableVoices.length > 0 && (
                     <div className="px-2 py-1">
-                      <Select value={entity.selectedVoiceId || "lulwa"} onValueChange={(v) => entity.setSelectedVoiceId(v)}>
+                      <Select value={entity.selectedVoiceId || "layla"} onValueChange={(v) => entity.setSelectedVoiceId(v)}>
                         <SelectTrigger className="w-full text-[11px] h-8 border-primary/20" data-testid="select-tts-voice">
                           <Volume2 className="w-3 h-3 shrink-0 text-primary" />
                           <SelectValue />
@@ -1646,7 +1646,7 @@ export default function AgentPage() {
                   <button
                     onClick={() => entity.toggleTts()}
                     className={`p-1.5 rounded-md transition-colors ${entity.isTtsEnabled ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground"}`}
-                    title={entity.isTtsEnabled ? "Noura ON" : "Noura OFF"}
+                    title={entity.isTtsEnabled ? "Layla ON" : "Layla OFF"}
                     data-testid="workflow-toggle-tts"
                   >
                     {entity.isTtsEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
