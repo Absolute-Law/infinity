@@ -335,6 +335,28 @@ export async function createProject(name: string, template: string = "empty", de
       await fs.writeFile(path.join(projectPath, "src/main.jsx"), `import { createRoot } from "react-dom/client";\nimport App from "./App";\ncreateRoot(document.getElementById("root")).render(<App />);\n`);
       await fs.writeFile(path.join(projectPath, "index.html"), `<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${name}</title></head>\n<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>\n</html>`);
       await fs.writeFile(path.join(projectPath, "vite.config.js"), `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\nexport default defineConfig({ plugins: [react()] });\n`);
+    } else if (template === "vibeops") {
+      const pkg = { 
+        name, 
+        version: "0.1.0", 
+        private: true, 
+        packageManager: "pnpm@latest",
+        scripts: {
+          "dev": "turbo run dev --parallel",
+          "build": "turbo run build",
+          "infra:up": "docker compose up -d postgres redis ollama"
+        } 
+      };
+      await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));
+      await fs.writeFile(path.join(projectPath, "pnpm-workspace.yaml"), "packages:\n  - \"apps/*\"\n  - \"services/*\"\n  - \"packages/*\"");
+      await fs.writeFile(path.join(projectPath, "turbo.json"), JSON.stringify({
+        "$schema": "https://turbo.build/schema.json",
+        "tasks": { "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**"] }, "dev": { "cache": false } }
+      }, null, 2));
+      await fs.mkdir(path.join(projectPath, "services/orchestrator/src"), { recursive: true });
+      await fs.mkdir(path.join(projectPath, "services/agent-runner/src"), { recursive: true });
+      await fs.writeFile(path.join(projectPath, "services/orchestrator/src/index.ts"), "console.log('Orchestrator Init');");
+      await fs.writeFile(path.join(projectPath, "README.md"), `# ${name}\nVibeOps Studio Platform\n`);
     } else if (template === "ecommerce") {
       const pkg = { name, version: "1.0.0", description: description || `${name} e-commerce store`, scripts: { dev: "npx vite", build: "npx vite build" }, dependencies: { react: "^19", "react-dom": "^19" }, devDependencies: { vite: "^6", "@vitejs/plugin-react": "^4" } };
       await fs.writeFile(path.join(projectPath, "package.json"), JSON.stringify(pkg, null, 2));

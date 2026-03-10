@@ -37,6 +37,7 @@ const TEMPLATE_CATEGORIES = [
 ];
 
 const TEMPLATES = [
+  { nameKey: "landing.tplVibeOps", categoryId: "tools", categoryKey: "landing.catTools", gradient: "linear-gradient(135deg, hsl(43 85% 52%), hsl(30 80% 40%))" },
   { nameKey: "landing.tplAIResearch", categoryId: "ai-apps", categoryKey: "landing.catAIApps", gradient: "linear-gradient(135deg, hsl(43 75% 30%), hsl(28 60% 25%))" },
   { nameKey: "landing.tplSaaSDashboard", categoryId: "web-apps", categoryKey: "landing.catWebApps", gradient: "linear-gradient(135deg, hsl(38 65% 30%), hsl(43 75% 25%))" },
   { nameKey: "landing.tplRESTAPI", categoryId: "apis", categoryKey: "landing.catAPIs", gradient: "linear-gradient(135deg, hsl(33 70% 25%), hsl(38 65% 30%))" },
