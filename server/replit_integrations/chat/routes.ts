@@ -18,17 +18,39 @@ interface VoiceDef {
   style: string;
 }
 
-const NOURA_VOICE: VoiceDef = { id: "noura", name: "نورة", gender: "female", pitch: 1.0, rate: 1.0, style: "saudi" };
+const ARABIC_VOICES: VoiceDef[] = [
+  { id: "lulwa", name: "لؤلؤة", gender: "female", pitch: 1.0, rate: 1.0, style: "saudi" },
+  { id: "aisha", name: "عائشة", gender: "female", pitch: 1.0, rate: 1.0, style: "saudi" },
+  { id: "noura", name: "نورة", gender: "female", pitch: 1.0, rate: 1.0, style: "saudi" },
+  { id: "fahad", name: "فهد", gender: "male", pitch: 1.0, rate: 1.0, style: "saudi" },
+  { id: "sultan", name: "سلطان", gender: "male", pitch: 1.0, rate: 1.0, style: "saudi" },
+];
+
+const ENGLISH_VOICES: VoiceDef[] = [
+  { id: "diana", name: "Diana", gender: "female", pitch: 1.0, rate: 1.0, style: "natural" },
+  { id: "hannah", name: "Hannah", gender: "female", pitch: 1.0, rate: 1.0, style: "natural" },
+  { id: "autumn", name: "Autumn", gender: "female", pitch: 1.0, rate: 1.0, style: "natural" },
+  { id: "austin", name: "Austin", gender: "male", pitch: 1.0, rate: 1.0, style: "natural" },
+  { id: "daniel", name: "Daniel", gender: "male", pitch: 1.0, rate: 1.0, style: "natural" },
+  { id: "troy", name: "Troy", gender: "male", pitch: 1.0, rate: 1.0, style: "natural" },
+];
+
+const DEFAULT_VOICE_AR = "lulwa";
+const DEFAULT_VOICE_EN = "diana";
 
 const ALL_VOICES: Record<string, VoiceDef[]> = {
-  "ar-SA": [NOURA_VOICE],
-  "ar": [NOURA_VOICE],
-  "en-US": [NOURA_VOICE],
-  "en": [NOURA_VOICE],
+  "ar-SA": ARABIC_VOICES,
+  "ar": ARABIC_VOICES,
+  "en-US": ENGLISH_VOICES,
+  "en": ENGLISH_VOICES,
 };
 
-function findVoiceDef(_voiceId: string): VoiceDef {
-  return NOURA_VOICE;
+function findVoiceDef(voiceId: string): VoiceDef {
+  for (const voices of Object.values(ALL_VOICES)) {
+    const found = voices.find(v => v.id === voiceId);
+    if (found) return found;
+  }
+  return ARABIC_VOICES[0];
 }
 
 const groqClient = new OpenAI({
@@ -1882,6 +1904,24 @@ export function registerChatRoutes(app: Express): void {
 
       console.log(`[TTS] Generating speech for ${cleanText.length} chars`);
 
+      const requestedVoice = (req.query.voice as string) || "";
+      const lang = (req.query.lang as string) || "ar";
+      const isArabic = lang.startsWith("ar");
+      const validArVoices = ["lulwa", "aisha", "noura", "fahad", "sultan"];
+      const validEnVoices = ["diana", "hannah", "autumn", "austin", "daniel", "troy"];
+
+      let voice: string;
+      let model: string;
+      if (isArabic) {
+        voice = validArVoices.includes(requestedVoice) ? requestedVoice : DEFAULT_VOICE_AR;
+        model = "canopylabs/orpheus-arabic-saudi";
+      } else {
+        voice = validEnVoices.includes(requestedVoice) ? requestedVoice : DEFAULT_VOICE_EN;
+        model = "canopylabs/orpheus-v1-english";
+      }
+
+      console.log(`[TTS] Using model=${model}, voice=${voice}, lang=${lang}`);
+
       const groqRes = await fetch("https://api.groq.com/openai/v1/audio/speech", {
         method: "POST",
         headers: {
@@ -1889,9 +1929,9 @@ export function registerChatRoutes(app: Express): void {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "canopylabs/orpheus-arabic-saudi",
+          model,
           input: cleanText,
-          voice: "noura",
+          voice,
           response_format: "wav",
         }),
       });

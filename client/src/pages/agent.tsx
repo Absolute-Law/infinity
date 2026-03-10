@@ -1322,11 +1322,30 @@ export default function AgentPage() {
                     data-testid="feature-toggle-tts"
                   >
                     {entity.isTtsEnabled ? <Volume2 className="w-4 h-4 text-primary" /> : <VolumeX className="w-4 h-4 text-muted-foreground" />}
-                    <span>{t("agent.nouraVoice", "Noura Voice (نورة)")}</span>
+                    <span>{t("agent.ttsVoice", "Voice Output")}</span>
                     <Badge variant={entity.isTtsEnabled ? "default" : "outline"} className="text-[9px] px-1.5 py-0 ms-auto no-default-hover-elevate no-default-active-elevate">
                       {entity.isTtsEnabled ? t("common.on", "ON") : t("common.off", "OFF")}
                     </Badge>
                   </button>
+
+                  {entity.isTtsEnabled && entity.availableVoices.length > 0 && (
+                    <div className="px-2 py-1">
+                      <Select value={entity.selectedVoiceId || "lulwa"} onValueChange={(v) => entity.setSelectedVoiceId(v)}>
+                        <SelectTrigger className="w-full text-[11px] h-8 border-primary/20" data-testid="select-tts-voice">
+                          <Volume2 className="w-3 h-3 shrink-0 text-primary" />
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {entity.availableVoices.map((v) => (
+                            <SelectItem key={v.id} value={v.id}>
+                              <span className="text-xs">{v.name} ({v.lang})</span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
                   <button
                     onClick={() => entity.toggleMic()}
                     className={`flex items-center gap-2 w-full rounded-lg px-3 py-2.5 text-xs transition-all ${
