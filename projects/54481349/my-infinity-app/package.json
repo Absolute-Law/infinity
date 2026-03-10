@@ -1,0 +1,11 @@
+{
+  "name": "my-infinity-app",
+  "version": "1.0.0",
+  "description": "تطبيق Node.js بسيط يطبع رسالة ترحيبية",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {}
+}

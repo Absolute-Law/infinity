@@ -139,6 +139,7 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
   const recognitionRef = useRef<any>(null);
   const onVoiceInputRef = useRef(onVoiceInput);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
   const micOnRef = useRef(false);
   const silenceTimerRef = useRef<any>(null);
   const speakingRef = useRef(false);
@@ -399,6 +400,10 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
       audioRef.current.currentTime = 0;
       audioRef.current = null;
     }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -437,31 +442,59 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
     const ttsLang = currentLang.startsWith("ar") ? "ar" : "en";
     const voiceParam = userVoiceId ? `&voice=${encodeURIComponent(userVoiceId)}` : "";
     const url = `/api/tts?text=${encodeURIComponent(cleaned)}&lang=${ttsLang}${voiceParam}`;
-    const audio = new Audio(url);
-    audioRef.current = audio;
 
-    audio.onplay = () => {
-      console.log("[Infinity TTS] Server audio playing");
-      setIsSpeaking(true);
-    };
-    audio.onended = () => {
-      console.log("[Infinity TTS] Server audio ended");
-      speakingRef.current = false;
-      setIsSpeaking(false);
-      audioRef.current = null;
-      notifyTtsStop();
-    };
-    audio.onerror = (e) => {
-      console.warn("[Infinity TTS] Server audio error, trying browser fallback", e);
-      audioRef.current = null;
-      speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
-    };
+    console.log("[Infinity TTS] Fetching server audio...");
 
-    audio.play().catch((err) => {
-      console.warn("[Infinity TTS] Server audio play failed, trying browser fallback", err);
-      audioRef.current = null;
-      speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
-    });
+    fetch(url)
+      .then(response => {
+        if (!response.ok) throw new Error(`TTS server returned ${response.status}`);
+        return response.blob();
+      })
+      .then(blob => {
+        if (!speakingRef.current) return;
+        const blobUrl = URL.createObjectURL(blob);
+        audioUrlRef.current = blobUrl;
+        const audio = new Audio(blobUrl);
+        audioRef.current = audio;
+
+        audio.onplay = () => {
+          console.log("[Infinity TTS] Server audio playing (Noura)");
+          setIsSpeaking(true);
+        };
+        audio.onended = () => {
+          console.log("[Infinity TTS] Server audio ended");
+          speakingRef.current = false;
+          setIsSpeaking(false);
+          audioRef.current = null;
+          if (audioUrlRef.current === blobUrl) {
+            URL.revokeObjectURL(blobUrl);
+            audioUrlRef.current = null;
+          }
+          notifyTtsStop();
+        };
+        audio.onerror = () => {
+          if (!speakingRef.current) return;
+          console.warn("[Infinity TTS] Audio playback error, trying browser");
+          audioRef.current = null;
+          URL.revokeObjectURL(blobUrl);
+          if (audioUrlRef.current === blobUrl) audioUrlRef.current = null;
+          speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
+        };
+
+        audio.play().catch((err) => {
+          if (!speakingRef.current) return;
+          console.warn("[Infinity TTS] Audio play failed, trying browser", err);
+          audioRef.current = null;
+          URL.revokeObjectURL(blobUrl);
+          if (audioUrlRef.current === blobUrl) audioUrlRef.current = null;
+          speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
+        });
+      })
+      .catch((err) => {
+        if (!speakingRef.current) return;
+        console.warn("[Infinity TTS] Server fetch failed, trying browser", err);
+        speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
+      });
   }, [getLang, stopSpeaking, isTtsEnabled, selectedVoiceId]);
 
   const speakViaBrowserRef = useRef((cleaned: string, currentLang: string, userVoiceId: string) => {});
@@ -589,6 +622,10 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
+      }
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+        audioUrlRef.current = null;
       }
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();

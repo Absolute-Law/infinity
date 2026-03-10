@@ -40,6 +40,7 @@ const OPEN_ROUTES = [
   "/api/showcase",
   "/api/infinity/status",
   "/api/infinity-model/info",
+  "/api/tts/voices",
 ];
 
 export async function registerRoutes(

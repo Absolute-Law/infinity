@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import DOMPurify from "dompurify";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -77,8 +78,24 @@ import {
   FileText,
   ArrowLeft,
   PanelLeftOpen,
+  PanelRightOpen,
   Settings2,
   Crown,
+  Brain,
+  BookOpen,
+  Lightbulb,
+  Code2,
+  Shield,
+  ShieldCheck,
+  UserCog,
+  Activity,
+  Clock,
+  AlertTriangle,
+  ScrollText,
+  LayoutDashboard,
+  Volume2,
+  VolumeX,
+  ChevronUp,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import type { Conversation, Message } from "@shared/schema";
@@ -392,7 +409,7 @@ function SavedToolBlocks({ toolCalls, toolResults }: { toolCalls: any[]; toolRes
 }
 
 export default function AgentPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const { notify, requestPermission, isSupported, isGranted } = useNotifications();
   const searchStr = typeof window !== "undefined" ? window.location.search : "";
@@ -417,6 +434,9 @@ export default function AgentPage() {
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [shareUserId, setShareUserId] = useState("");
   const [convDrawerOpen, setConvDrawerOpen] = useState(false);
+  const [featuresDrawerOpen, setFeaturesDrawerOpen] = useState(false);
+  const [workflowBarOpen, setWorkflowBarOpen] = useState(false);
+  const [, navigate] = useLocation();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -848,6 +868,10 @@ export default function AgentPage() {
             </SheetContent>
           </Sheet>
 
+          <Button size="icon" variant="ghost" onClick={() => setFeaturesDrawerOpen(true)} data-testid="button-open-features" title={t("agent.allFeatures", "All Features")}>
+            <PanelRightOpen className="w-4 h-4" />
+          </Button>
+
           <div className="flex items-center gap-2 ml-auto">
             <Select value={selectedModel} onValueChange={setSelectedModel}>
               <SelectTrigger className="w-[160px] text-[11px]" data-testid="select-model">
@@ -1116,7 +1140,14 @@ export default function AgentPage() {
               <Textarea
                 ref={textareaRef}
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={(e) => {
+                  const prev = input;
+                  const val = e.target.value;
+                  setInput(val);
+                  if (!prev.trim() && val.trim() && !workflowBarOpen) {
+                    setWorkflowBarOpen(true);
+                  }
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
@@ -1151,6 +1182,271 @@ export default function AgentPage() {
           </div>
         </div>
       </div>
+
+      <Sheet open={featuresDrawerOpen} onOpenChange={setFeaturesDrawerOpen}>
+        <SheetContent side="right" className="w-80 sm:w-96 p-0 overflow-hidden">
+          <SheetHeader className="p-4 border-b border-border">
+            <SheetTitle className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-primary" />
+              {t("agent.allFeatures", "All Features")}
+            </SheetTitle>
+          </SheetHeader>
+          <ScrollArea className="h-[calc(100%-65px)]">
+            <div className="p-3 space-y-4">
+              {[
+                {
+                  titleAr: "إنشاء",
+                  titleEn: "Create",
+                  icon: Sparkles,
+                  items: [
+                    { labelAr: "بناء تطبيق", labelEn: "App Builder", path: "/builder", icon: Sparkles },
+                    { labelAr: "طرفية", labelEn: "Terminal", path: "/terminal", icon: Terminal },
+                    { labelAr: "محرك إنفينتي", labelEn: "Infinity Engine", path: "/infinity-engine", icon: Brain },
+                    { labelAr: "قاعدة المعرفة", labelEn: "Knowledge Base", path: "/knowledge-base", icon: BookOpen },
+                    { labelAr: "اختراعات", labelEn: "Inventions", path: "/inventions", icon: Zap },
+                    { labelAr: "صوتي", labelEn: "Voice", path: "/voice", icon: Mic },
+                  ],
+                },
+                {
+                  titleAr: "بناء",
+                  titleEn: "Build",
+                  icon: Code2,
+                  items: [
+                    { labelAr: "مشاريع", labelEn: "Projects", path: "/projects", icon: FolderOpen },
+                    { labelAr: "منشورة", labelEn: "Published", path: "/published", icon: Globe },
+                    { labelAr: "أطر عمل", labelEn: "Frameworks", path: "/frameworks", icon: Code2 },
+                    { labelAr: "معرض", labelEn: "Showcase", path: "/showcase", icon: Lightbulb },
+                    { labelAr: "إضافات", labelEn: "Plugins", path: "/plugins", icon: Package },
+                  ],
+                },
+                {
+                  titleAr: "مراقبة",
+                  titleEn: "Monitor",
+                  icon: LayoutDashboard,
+                  items: [
+                    { labelAr: "مركز القيادة", labelEn: "Command Center", path: "/dashboard", icon: LayoutDashboard },
+                    { labelAr: "تحليلات", labelEn: "Analytics", path: "/analytics", icon: BarChart3 },
+                    { labelAr: "لوحة AI", labelEn: "AI Dashboard", path: "/ai-dashboard", icon: Cpu },
+                    { labelAr: "سجلات", labelEn: "Audit Logs", path: "/audit", icon: ScrollText },
+                    { labelAr: "حوادث", labelEn: "Incidents", path: "/incidents", icon: AlertTriangle },
+                    { labelAr: "ذاكرة", labelEn: "Memory", path: "/memory", icon: Activity },
+                    { labelAr: "مهام مجدولة", labelEn: "Scheduled Tasks", path: "/scheduled-tasks", icon: Clock },
+                  ],
+                },
+                {
+                  titleAr: "تحكم",
+                  titleEn: "Control",
+                  icon: Settings2,
+                  items: [
+                    { labelAr: "إعدادات", labelEn: "Settings", path: "/settings", icon: Settings2 },
+                    { labelAr: "سياسات", labelEn: "Policies", path: "/policies", icon: ShieldCheck },
+                    { labelAr: "صلاحيات", labelEn: "Authority", path: "/authority", icon: Shield },
+                    { labelAr: "تكاملات", labelEn: "Integrations", path: "/integrations", icon: Zap },
+                    { labelAr: "إدارة", labelEn: "Admin", path: "/admin", icon: UserCog },
+                    { labelAr: "استخدام", labelEn: "Usage", path: "/usage", icon: BarChart3 },
+                  ],
+                },
+              ].map((section) => (
+                <div key={section.titleEn} data-testid={`features-section-${section.titleEn.toLowerCase()}`}>
+                  <div className="flex items-center gap-2 px-2 py-1.5 mb-1">
+                    <section.icon className="w-3.5 h-3.5 text-primary" />
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                      {t(`nav.${section.titleEn.toLowerCase()}`, i18n.language === "ar-SA" ? section.titleAr : section.titleEn)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1">
+                    {section.items.map((item) => (
+                      <button
+                        key={item.path}
+                        onClick={() => {
+                          setFeaturesDrawerOpen(false);
+                          navigate(item.path);
+                        }}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm transition-all hover:bg-primary/10 group text-start"
+                        data-testid={`feature-item-${item.path.slice(1)}`}
+                      >
+                        <item.icon className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+                        <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors truncate">
+                          {i18n.language === "ar-SA" ? item.labelAr : item.labelEn}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              <div data-testid="features-section-models">
+                <div className="flex items-center gap-2 px-2 py-1.5 mb-1">
+                  <Cpu className="w-3.5 h-3.5 text-primary" />
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                    {t("agent.availableModels", "Available Models")}
+                  </span>
+                </div>
+                <div className="space-y-1 px-1">
+                  {models?.map((m) => (
+                    <button
+                      key={m.id}
+                      onClick={() => {
+                        setSelectedModel(m.id);
+                        setFeaturesDrawerOpen(false);
+                      }}
+                      className={`flex items-center gap-2 w-full rounded-lg px-3 py-2 text-xs transition-all hover:bg-primary/10 ${
+                        selectedModel === m.id ? "bg-primary/15 border border-primary/20" : ""
+                      }`}
+                      data-testid={`feature-model-${m.id}`}
+                    >
+                      <Cpu className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                      <span className="truncate flex-1 text-start">{m.name}</span>
+                      {m.vision && <Eye className="w-3 h-3 text-blue-400 shrink-0" />}
+                      <Badge variant="outline" className="text-[9px] px-1 py-0 shrink-0 no-default-hover-elevate no-default-active-elevate">
+                        {m.provider}
+                      </Badge>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div data-testid="features-section-voice">
+                <div className="flex items-center gap-2 px-2 py-1.5 mb-1">
+                  <Volume2 className="w-3.5 h-3.5 text-primary" />
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                    {t("agent.voiceControl", "Voice Control")}
+                  </span>
+                </div>
+                <div className="space-y-1 px-1">
+                  <button
+                    onClick={() => entity.toggleTts()}
+                    className={`flex items-center gap-2 w-full rounded-lg px-3 py-2.5 text-xs transition-all ${
+                      entity.isTtsEnabled ? "bg-primary/15 border border-primary/20" : "hover:bg-muted"
+                    }`}
+                    data-testid="feature-toggle-tts"
+                  >
+                    {entity.isTtsEnabled ? <Volume2 className="w-4 h-4 text-primary" /> : <VolumeX className="w-4 h-4 text-muted-foreground" />}
+                    <span>{t("agent.nouraVoice", "Noura Voice (نورة)")}</span>
+                    <Badge variant={entity.isTtsEnabled ? "default" : "outline"} className="text-[9px] px-1.5 py-0 ms-auto no-default-hover-elevate no-default-active-elevate">
+                      {entity.isTtsEnabled ? t("common.on", "ON") : t("common.off", "OFF")}
+                    </Badge>
+                  </button>
+                  <button
+                    onClick={() => entity.toggleMic()}
+                    className={`flex items-center gap-2 w-full rounded-lg px-3 py-2.5 text-xs transition-all ${
+                      entity.isMicOn ? "bg-primary/15 border border-primary/20" : "hover:bg-muted"
+                    }`}
+                    data-testid="feature-toggle-mic"
+                  >
+                    {entity.isMicOn ? <Mic className="w-4 h-4 text-primary" /> : <MicOff className="w-4 h-4 text-muted-foreground" />}
+                    <span>{t("agent.voiceInput", "Voice Input")}</span>
+                    <Badge variant={entity.isMicOn ? "default" : "outline"} className="text-[9px] px-1.5 py-0 ms-auto no-default-hover-elevate no-default-active-elevate">
+                      {entity.isMicOn ? t("common.on", "ON") : t("common.off", "OFF")}
+                    </Badge>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </ScrollArea>
+        </SheetContent>
+      </Sheet>
+
+      {workflowBarOpen && (
+        <div
+          className="fixed bottom-0 left-0 right-0 z-50 border-t border-primary/20 transition-all duration-300 animate-in slide-in-from-bottom-4"
+          style={{
+            background: "linear-gradient(180deg, hsla(0,0%,5%,0.95) 0%, hsla(0,0%,3%,0.98) 100%)",
+            backdropFilter: "blur(20px)",
+          }}
+          data-testid="workflow-bar"
+        >
+          <div className="max-w-4xl mx-auto px-4 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: "hsla(43,76%,50%,0.15)", border: "1px solid hsla(43,76%,50%,0.3)" }}>
+                    <Cpu className="w-3 h-3 text-primary" />
+                  </div>
+                  <Select value={selectedModel} onValueChange={setSelectedModel}>
+                    <SelectTrigger className="w-[140px] text-[11px] h-7 border-primary/20" data-testid="workflow-select-model">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="auto">
+                        <div className="flex items-center gap-1.5">
+                          <Zap className="w-3 h-3 text-primary" />
+                          <span>{t("agent.autoSelect", "Auto Select")}</span>
+                        </div>
+                      </SelectItem>
+                      {models?.map((m) => (
+                        <SelectItem key={m.id} value={m.id}>
+                          <span className="text-xs">{m.name}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="h-4 w-px bg-border" />
+
+                {currentModel && selectedModel !== "auto" && (
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant="outline" className={`text-[9px] font-mono ${currentModel.provider === "NVIDIA" ? "border-green-500/30 text-green-500" : currentModel.provider === "Google" ? "border-blue-400/30 text-blue-400" : "border-indigo-400/30 text-indigo-400"} no-default-hover-elevate no-default-active-elevate`}>
+                      {currentModel.provider}
+                    </Badge>
+                    {currentModel.vision && <Badge variant="secondary" className="text-[9px] no-default-hover-elevate no-default-active-elevate">Vision</Badge>}
+                    {currentModel.tools && <Badge variant="secondary" className="text-[9px] no-default-hover-elevate no-default-active-elevate">Tools</Badge>}
+                  </div>
+                )}
+
+                {isStreaming && currentRound > 0 && (
+                  <>
+                    <div className="h-4 w-px bg-border" />
+                    <div className="flex items-center gap-2">
+                      <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
+                        <div className="h-full bg-primary rounded-full transition-all duration-500" style={{ width: `${Math.min(100, (currentRound / Math.max(1, maxRounds)) * 100)}%` }} />
+                      </div>
+                      <Badge variant="outline" className="text-[9px] font-mono no-default-hover-elevate no-default-active-elevate">{currentRound}/{maxRounds}</Badge>
+                    </div>
+                  </>
+                )}
+
+                {isStreaming && agentStatus && (
+                  <>
+                    <div className="h-4 w-px bg-border" />
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Loader2 className="w-3 h-3 animate-spin text-primary shrink-0" />
+                      <span className="text-[10px] text-muted-foreground truncate">{agentStatus}</span>
+                    </div>
+                  </>
+                )}
+
+                <div className="flex items-center gap-1.5 ms-auto">
+                  <button
+                    onClick={() => entity.toggleTts()}
+                    className={`p-1.5 rounded-md transition-colors ${entity.isTtsEnabled ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground"}`}
+                    title={entity.isTtsEnabled ? "Noura ON" : "Noura OFF"}
+                    data-testid="workflow-toggle-tts"
+                  >
+                    {entity.isTtsEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                  </button>
+                  <button
+                    onClick={() => entity.toggleMic()}
+                    className={`p-1.5 rounded-md transition-colors ${entity.isMicOn ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground"}`}
+                    data-testid="workflow-toggle-mic"
+                  >
+                    {entity.isMicOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setWorkflowBarOpen(false)}
+                className="p-1 rounded text-muted-foreground hover:text-foreground"
+                data-testid="button-close-workflow-bar"
+              >
+                <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
         <DialogContent>
