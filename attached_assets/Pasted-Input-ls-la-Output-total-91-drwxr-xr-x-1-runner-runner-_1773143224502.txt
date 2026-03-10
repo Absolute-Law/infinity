@@ -1,0 +1,81 @@
+Input
+ls -la
+Output
+total 91
+drwxr-xr-x 1 runner runner      0 Mar  6 07:45 .agents
+drwxr-xr-x 1 runner runner      0 Mar 10 11:07 attached_assets
+drwxr-xr-x 1 runner runner      0 Feb 10 13:34 backups
+drwxr-xr-x 1 runner runner      0 Mar  6 10:28 client
+-rw-r--r-- 1 runner runner    459 Feb  9 11:10 components.json
+drwxr-xr-x 1 runner runner      0 Feb 10 05:47 .config
+drwxr-xr-x 1 runner runner      0 Mar 10 11:17 dist
+-rw-r--r-- 1 runner runner    325 Feb  9 11:10 drizzle.config.ts
+-rw-r--r-- 1 runner runner     67 Feb  9 11:10 .gitignore
+-rw-r--r-- 1 runner runner  12639 Feb 10 02:59 ICE_COMPARISON_REPORT.md
+-rw-r--r-- 1 runner runner  46516 Feb 10 14:31 ICE_DESIGN_SYSTEM.md
+-rw-r--r-- 1 runner runner  15113 Feb 10 03:08 ICE_ENTITY.md
+-rw-r--r-- 1 runner runner  12106 Feb 11 01:40 ICE_LOGO_ANIMATION_DATA.md
+-rw-r--r-- 1 runner runner  21970 Feb 10 02:57 ICE_PROJECT_REPORT.md
+drwxr-xr-x 1 runner runner      0 Feb 10 04:27 inventions
+-rw-r--r-- 1 runner runner  30280 Feb 10 17:57 inventions.tar.gz
+drwxr-xr-x 1 runner runner      0 Mar 10 11:10 .local
+drwxr-xr-x 1 runner runner      0 Mar 10 11:17 node_modules
+-rw-r--r-- 1 runner runner   4184 Mar 10 09:06 package.json
+-rw-r--r-- 1 runner runner 399032 Mar 10 09:06 package-lock.json
+-rw-r--r-- 1 runner runner     80 Feb  9 11:10 postcss.config.js
+drwxr-xr-x 1 runner runner      0 Mar  9 22:48 projects
+drwxr-xr-x 1 runner runner      0 Mar  9 22:49 .pythonlibs
+-rw-r--r-- 1 runner runner   1030 Mar 10 11:11 .replit
+-rw-r--r-- 1 runner runner  15456 Mar 10 11:13 replit.md
+drwxr-xr-x 1 runner runner      0 Feb  9 11:10 script
+drwxr-xr-x 1 runner runner      0 Mar 10 10:07 server
+drwxr-xr-x 1 runner runner      0 Feb 16 10:49 shared
+-rw-r--r-- 1 runner runner   3913 Mar  6 07:45 skills-lock.json
+-rw-r--r-- 1 runner runner   4050 Feb  9 11:10 tailwind.config.ts
+-rw-r--r-- 1 runner runner   1689 Mar 10 08:28 test-audio.html
+-rw-r--r-- 1 runner runner   5525 Mar 10 09:07 TODO.md
+-rw-r--r-- 1 runner runner    657 Feb  9 11:10 tsconfig.json
+drwxr-xr-x 1 runner runner      0 Mar 10 11:17 .upm
+-rw-r--r-- 1 runner runner   1080 Feb  9 11:10 vite.config.ts
+-rw-r--r-- 1 runner runner   4281 Mar 10 06:39 برومبت-محرك-التحويل-الذكي.md
+-rw-r--r-- 1 runner runner  45242 Feb 10 17:43 تقرير-شامل.md
+تم تشغيل الأمر "ls -la" بنجاح. النتيجة:
+
+total 91
+drwxr-xr-x 1 runner runner      0 Mar  6 07:45 .agents
+drwxr-xr-x 1 runner runner      0 Mar 10 11:07 attached_assets
+drwxr-xr-x 1 runner runner      0 Feb 10 13:34 backups
+drwxr-xr-x 1 runner runner      0 Mar  6 10:28 client
+-rw-r--r-- 1 runner runner    459 Feb  9 11:10 components.json
+drwxr-xr-x 1 runner runner      0 Feb 10 05:47 .config
+drwxr-xr-x 1 runner runner      0 Mar 10 11:17 dist
+-rw-r--r-- 1 runner runner    325 Feb  9 11:10 drizzle.config.ts
+-rw-r--r-- 1 runner runner     67 Feb  9 11:10 .gitignore
+-rw-r--r-- 1 runner runner  12639 Feb 10 02:59 ICE_COMPARISON_REPORT.md
+-rw-r--r-- 1 runner runner  46516 Feb 10 14:31 ICE_DESIGN_SYSTEM.md
+-rw-r--r-- 1 runner runner  15113 Feb 10 03:08 ICE_ENTITY.md
+-rw-r--r-- 1 runner runner  12106 Feb 11 01:40 ICE_LOGO_ANIMATION_DATA.md
+-rw-r--r-- 1 runner runner  21970 Feb 10 02:57 ICE_PROJECT_REPORT.md
+drwxr-xr-x 1 runner runner      0 Feb 10 04:27 inventions
+-rw-r--r-- 1 runner runner  30280 Feb 10 17:57 inventions.tar.gz
+drwxr-xr-x 1 runner runner      0 Mar 10 11:10 .local
+drwxr-xr-x 1 runner runner      0 Mar 10 11:17 node_modules
+-rw-r--r-- 1 runner runner   4184 Mar 10 09:06 package.json
+-rw-r--r-- 1 runner runner 399032 Mar 10 09:06 package-lock.json
+-rw-r--r-- 1 runner runner     80 Feb  9 11:10 postcss.config.js
+drwxr-xr-x 1 runner runner      0 Mar  9 22:48 projects
+drwxr-xr-x 1 runner runner      0 Mar  9 22:49 .pythonlibs
+-rw-r--r-- 1 runner runner   1030 Mar 10 11:11 .replit
+-rw-r--r-- 1 runner runner  15456 Mar 10 11:13 replit.md
+drwxr-xr-x 1 runner runner      0 Feb  9 11:10 script
+drwxr-xr-x 1 runner runner      0 Mar 10 10:07 server
+drwxr-xr-x 1 runner runner      0 Feb 16 10:49 shared
+-rw-r--r-- 1 runner runner   3913 Mar  6 07:45 skills-lock.json
+-rw-r--r-- 1 runner runner   4050 Feb  9 11:10 tailwind.config.ts
+-rw-r--r-- 1 runner runner   1689 Mar 10 08:28 test-audio.html
+-rw-r--r-- 1 runner runner   5525 Mar 10 09:07 TODO.md
+-rw-r--r-- 1 runner runner    657 Feb  9 11:10 tsconfig.json
+drwxr-xr-x 1 runner runner      0 Mar 10 11:17 .upm
+-rw-r--r-- 1 runner runner   1080 Feb  9 11:10 vite.config.ts
+-rw-r--r-- 1 runner runner   4281 Mar 10 06:39 برومبت-محرك-التحويل-الذكي.md
+-rw-r--r-- 1 runner runner  45242 Feb 10 17:43 تقرير-شامل.md
