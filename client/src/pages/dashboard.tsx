@@ -30,7 +30,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   ArrowRight,
-  Zap,
+  LayoutDashboard,
   ListChecks,
   Search,
 } from "lucide-react";
@@ -173,7 +173,7 @@ export default function Dashboard() {
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center justify-between gap-4 mb-8 flex-wrap">
           <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" data-testid="text-dashboard-title">
-            <Zap className="w-7 h-7" />
+            <LayoutDashboard className="w-7 h-7" />
             {t("dashboard.title", "Command Center")}
           </h1>
           <CreateTaskDialog />

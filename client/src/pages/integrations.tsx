@@ -7,7 +7,7 @@ import {
   HardDrive,
   Shield,
   Globe,
-  Zap,
+  Puzzle,
   Loader2,
   Terminal,
   FileCode,
@@ -29,7 +29,7 @@ const MANAGED_INTEGRATIONS = [
   { nameKey: "integrations.managed.postgres", typeKey: "integrations.managed.typeDb", icon: Database, status: "active" },
   { nameKey: "integrations.managed.storage", typeKey: "integrations.managed.typeStorage", icon: HardDrive, status: "active" },
   { nameKey: "integrations.managed.auth", typeKey: "integrations.managed.typeAuth", icon: Shield, status: "active" },
-  { nameKey: "integrations.managed.ai", typeKey: "integrations.managed.typeAI", icon: Zap, status: "active" },
+  { nameKey: "integrations.managed.ai", typeKey: "integrations.managed.typeAI", icon: Puzzle, status: "active" },
 ];
 
 const TOOL_CONNECTORS = [
@@ -68,7 +68,7 @@ export default function IntegrationsPage() {
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center justify-between gap-4 mb-8 flex-wrap">
           <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" data-testid="text-integrations-title">
-            <Zap className="w-7 h-7" />
+            <Puzzle className="w-7 h-7" />
             {t("integrations.title", "Integrations")}
           </h1>
           <div className="flex items-center gap-2">

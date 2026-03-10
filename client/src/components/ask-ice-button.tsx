@@ -1,4 +1,4 @@
-import { Bot } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useICEBridge } from "@/hooks/use-ice-bridge";
 
@@ -30,7 +30,7 @@ export function AskICEButton({ promptAr, promptEn, context }: AskICEButtonProps)
       }}
       data-testid="button-ask-ice"
     >
-      <Bot className="w-4 h-4 text-[hsl(43,76%,50%)] group-hover:animate-pulse" />
+      <Sparkles className="w-4 h-4 text-[hsl(43,76%,50%)] group-hover:animate-pulse" />
       <span className="text-xs font-semibold text-[hsl(43,76%,50%)]">
         {isArabic ? "اسأل آيس" : "Ask ICE"}
       </span>

@@ -4,12 +4,11 @@ import { useTranslation } from "react-i18next";
 import {
   Compass,
   X,
-  Bot,
   Sparkles,
   Terminal,
   Brain,
   BookOpen,
-  Zap,
+  Puzzle,
   FolderOpen,
   Globe,
   Code2,
@@ -54,7 +53,7 @@ const DIRECTIONS: Record<string, CompassDirection> = {
       { id: "terminal", labelAr: "طرفية", labelEn: "Terminal", path: "/terminal", icon: Terminal },
       { id: "infinity-engine", labelAr: "محرك إنفينتي", labelEn: "Infinity Engine", path: "/infinity-engine", icon: Brain },
       { id: "knowledge-base", labelAr: "قاعدة المعرفة", labelEn: "Knowledge Base", path: "/knowledge-base", icon: BookOpen },
-      { id: "inventions", labelAr: "اختراعات", labelEn: "Inventions", path: "/inventions", icon: Zap },
+      { id: "inventions", labelAr: "اختراعات", labelEn: "Inventions", path: "/inventions", icon: Lightbulb },
       { id: "voice", labelAr: "صوتي", labelEn: "Voice", path: "/voice", icon: Mic },
       { id: "app-converter", labelAr: "محوّل التطبيقات", labelEn: "App Converter", path: "/app-converter", icon: RefreshCw },
     ],
@@ -90,7 +89,7 @@ const DIRECTIONS: Record<string, CompassDirection> = {
       { id: "settings", labelAr: "إعدادات", labelEn: "Settings", path: "/settings", icon: Settings },
       { id: "policies", labelAr: "سياسات", labelEn: "Policies", path: "/policies", icon: ShieldCheck },
       { id: "authority", labelAr: "صلاحيات", labelEn: "Authority", path: "/authority", icon: Shield },
-      { id: "integrations", labelAr: "تكاملات", labelEn: "Integrations", path: "/integrations", icon: Zap },
+      { id: "integrations", labelAr: "تكاملات", labelEn: "Integrations", path: "/integrations", icon: Puzzle },
       { id: "admin", labelAr: "إدارة", labelEn: "Admin", path: "/admin", icon: UserCog },
       { id: "usage", labelAr: "استخدام", labelEn: "Usage", path: "/usage", icon: BarChart3 },
     ],
@@ -263,7 +262,7 @@ export function AbsoluteCompass() {
                   }}
                   data-testid="compass-center-ice"
                 >
-                  <Bot className="w-7 h-7 sm:w-8 sm:h-8 text-[hsl(43,76%,50%)]" />
+                  <Sparkles className="w-7 h-7 sm:w-8 sm:h-8 text-[hsl(43,76%,50%)]" />
                   <span className="text-[11px] sm:text-xs font-bold text-[hsl(43,76%,50%)]">
                     {isArabic ? "آيس" : "ICE"}
                   </span>

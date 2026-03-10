@@ -23,7 +23,7 @@ import {
   Activity,
   CheckCircle2,
   AlertTriangle,
-  Zap,
+  Lightbulb,
   FolderOpen,
   CalendarClock,
   Puzzle,
@@ -100,7 +100,7 @@ function IceOmegaDashboard() {
 
   const healthStats = [
     { icon: Activity, label: t("admin.iceStatus", "حالة النظام"), value: h?.status === "operational" ? "تشغيلي" : h?.status || "-", color: "text-green-500", testId: "stat-ice-status" },
-    { icon: Zap, label: t("admin.iceInventions", "الاختراعات"), value: h?.inventions.total || 0, sub: `${h?.inventions.active || 0} نشط`, color: "text-cyan-500", testId: "stat-ice-inventions" },
+    { icon: Lightbulb, label: t("admin.iceInventions", "الاختراعات"), value: h?.inventions.total || 0, sub: `${h?.inventions.active || 0} نشط`, color: "text-cyan-500", testId: "stat-ice-inventions" },
     { icon: Brain, label: t("admin.iceMemory", "الذاكرة"), value: h?.memory.entries || 0, sub: `من ${h?.memory.maxSize || 0}`, color: "text-indigo-500", testId: "stat-ice-memory" },
     { icon: Users, label: t("admin.iceSwarm", "عملاء السرب"), value: h?.swarm.activeAgents || 0, color: "text-yellow-500", testId: "stat-ice-swarm" },
   ];
@@ -153,7 +153,7 @@ function IceOmegaDashboard() {
 
       <div className="space-y-3">
         <h3 className="text-base font-semibold flex items-center gap-2">
-          <Zap className="w-4 h-4 text-primary" />
+          <Lightbulb className="w-4 h-4 text-primary" />
           الاختراعات الـ 27
         </h3>
         <div className="border border-border rounded-lg divide-y divide-border">
@@ -333,7 +333,7 @@ export default function AdminPage() {
   const overviewStats = [
     { icon: Users, label: t("admin.totalUsers", "Total Users"), value: s?.users.total || 0, sub: `${s?.users.online || 0} ${t("admin.online", "online")}`, color: "text-blue-500", testId: "stat-total-users" },
     { icon: Wifi, label: t("admin.onlineNow", "Online Now"), value: s?.users.online || 0, color: "text-green-500", testId: "stat-online-users" },
-    { icon: Zap, label: t("admin.activeTasks", "Active Tasks"), value: s?.tasks.executing || 0, sub: `${s?.tasks.pending || 0} ${t("admin.pendingCount", "pending")}`, color: "text-yellow-500", testId: "stat-active-tasks" },
+    { icon: Activity, label: t("admin.activeTasks", "Active Tasks"), value: s?.tasks.executing || 0, sub: `${s?.tasks.pending || 0} ${t("admin.pendingCount", "pending")}`, color: "text-yellow-500", testId: "stat-active-tasks" },
     { icon: CheckCircle2, label: t("admin.completedTasks", "Completed"), value: s?.tasks.completed || 0, color: "text-green-500", testId: "stat-completed-tasks" },
     { icon: Target, label: t("admin.totalTasks", "Total Tasks"), value: s?.tasks.total || 0, sub: `${s?.tasks.today || 0} ${t("admin.today", "today")}`, color: "text-primary", testId: "stat-total-tasks" },
     { icon: AlertTriangle, label: t("admin.failedTasks", "Failed"), value: s?.tasks.failed || 0, color: "text-destructive", testId: "stat-failed-tasks" },
@@ -490,7 +490,7 @@ export default function AdminPage() {
               <Sparkles className="w-3.5 h-3.5" />{t("admin.tabSuperpowers", "Superpowers")}
             </TabsTrigger>
             <TabsTrigger value="ice-omega" data-testid="tab-ice-omega" className="gap-1.5">
-              <Zap className="w-3.5 h-3.5" />{t("admin.tabIceOmega", "ICE Omega")}
+              <Brain className="w-3.5 h-3.5" />{t("admin.tabIceOmega", "ICE Omega")}
             </TabsTrigger>
           </TabsList>
 

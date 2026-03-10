@@ -10,7 +10,7 @@ import {
   Minus,
   Send,
   Loader2,
-  Bot,
+  Sparkles,
   User,
   GripHorizontal,
   Maximize2,
@@ -376,7 +376,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
           border: "1.5px solid hsla(200,80%,50%,0.35)",
         }}
       >
-        <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-[hsl(200,80%,50%)]" />
+        <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-[hsl(200,80%,50%)]" />
       </button>
     );
   }

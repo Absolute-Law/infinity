@@ -27,7 +27,6 @@ import {
   Flame,
   Search,
   Bug,
-  Zap,
   Users,
   Orbit,
   BarChart3,
@@ -1105,7 +1104,7 @@ export default function AdminSuperpowers() {
                           info: "border-l-blue-500/30 bg-transparent",
                         };
                         const typeIcons: Record<string, typeof Activity> = {
-                          action: Zap, task: BarChart3, audit: Eye, incident: Bug,
+                          action: Activity, task: BarChart3, audit: Eye, incident: Bug,
                         };
                         const TypeIcon = typeIcons[event.type] || Activity;
                         return (
@@ -1473,7 +1472,7 @@ export default function AdminSuperpowers() {
               {(galaxyData?.mostAccessed?.length || 0) > 0 && (
                 <Card className="p-5 space-y-3" data-testid="card-galaxy-hottest">
                   <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <Zap className="w-3.5 h-3.5" />
+                    <Activity className="w-3.5 h-3.5" />
                     {t("sp3.mostAccessed", "Most Accessed Knowledge")}
                   </h4>
                   <div className="space-y-1.5">

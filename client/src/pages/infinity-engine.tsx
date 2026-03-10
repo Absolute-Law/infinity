@@ -12,7 +12,7 @@ import {
   Brain, Shield, Network, Database, Activity,
   Lock, Unlock, AlertTriangle, CheckCircle, XCircle,
   Cpu, BarChart3, Search, Play, Eye, FileText,
-  Zap, Timer, GitBranch,
+  Timer, GitBranch, Loader2,
 } from "lucide-react";
 
 interface EngineStats {
@@ -232,7 +232,7 @@ export default function InfinityEnginePage() {
   const jobStatusLabel = (s: string) => isArabic ? (JOB_STATUS_AR[s] || s) : s;
 
   if (isLoading) {
-    return <div className="flex items-center justify-center h-full"><Zap className="w-8 h-8 animate-pulse text-primary" /></div>;
+    return <div className="flex items-center justify-center h-full"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
   }
 
   return (

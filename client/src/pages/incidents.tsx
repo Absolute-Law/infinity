@@ -8,7 +8,7 @@ import {
   ShieldAlert,
   Fingerprint,
   Lock,
-  Zap,
+  Terminal as TerminalIcon,
   ArrowRight,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -41,7 +41,7 @@ const typeConfig: Record<string, { labelKey: string; icon: React.ReactNode; vari
   },
   RUNTIME: {
     labelKey: "incidents.types.runtime",
-    icon: <Zap className="w-3.5 h-3.5" />,
+    icon: <TerminalIcon className="w-3.5 h-3.5" />,
     variant: "secondary",
   },
 };

@@ -30,7 +30,8 @@ import {
   Trash2,
   Calendar,
   Loader2,
-  Zap,
+  Play,
+  Clock as ClockIcon,
 } from "lucide-react";
 
 interface CreateTaskForm {
@@ -171,7 +172,7 @@ function CreateTaskDialog() {
             disabled={!isValid || createTask.isPending}
             data-testid="button-submit-scheduled-task"
           >
-            <Zap className="w-4 h-4" />
+            <Play className="w-4 h-4" />
             {createTask.isPending ? t("common.loading", "Loading...") : t("scheduledTasks.createTask", "Create Task")}
           </Button>
         </div>
@@ -260,7 +261,7 @@ function ScheduledTaskCard({ task }: { task: ScheduledTask }) {
             </div>
             {task.nextRunAt && (
               <div className="flex items-center gap-2 text-muted-foreground">
-                <Zap className="w-3.5 h-3.5" />
+                <ClockIcon className="w-3.5 h-3.5" />
                 <span>{t("scheduledTasks.nextRun", "Next Run")}: {formatDate(task.nextRunAt)}</span>
               </div>
             )}

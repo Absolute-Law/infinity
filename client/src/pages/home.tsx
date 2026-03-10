@@ -16,11 +16,10 @@ import {
   Cpu,
   MessageSquare,
   FolderOpen,
-  Bot,
   Activity,
   Sparkles,
   Globe,
-  Zap,
+  Puzzle,
   Server,
   CheckCircle2,
   Code2,
@@ -115,7 +114,7 @@ const SHOWCASE_IMAGES = [
 const PLATFORM_FEATURES = [
   { icon: Brain, labelAr: "ICE Omega — المحرك المعرفي", labelEn: "ICE Omega — Cognitive Engine", color: "hsl(280,70%,55%)" },
   { icon: Rocket, labelAr: "Infinity Engine — محرك التنفيذ", labelEn: "Infinity Engine — Execution", color: "hsl(43,76%,50%)" },
-  { icon: Bot, labelAr: "آيس — الواجهة الذكية", labelEn: "ICE — Smart Interface", color: "hsl(200,80%,50%)" },
+  { icon: Sparkles, labelAr: "آيس — الواجهة الذكية", labelEn: "ICE — Smart Interface", color: "hsl(200,80%,50%)" },
   { icon: Shield, labelAr: "حوكمة وأمان متقدم", labelEn: "Advanced Governance & Security", color: "hsl(140,60%,45%)" },
   { icon: Layers, labelAr: "32 نموذج ذكاء مجاني", labelEn: "32 Free AI Models", color: "hsl(340,70%,55%)" },
   { icon: Palette, labelAr: "بناء تطبيقات بالذكاء", labelEn: "AI-Powered App Building", color: "hsl(25,85%,55%)" },
@@ -228,7 +227,7 @@ export default function HomePage() {
             className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center shrink-0"
             style={{ background: "hsl(43,76%,50%,0.12)", border: "1px solid hsla(43,76%,50%,0.2)" }}
           >
-            <Bot className="w-6 h-6 sm:w-7 sm:h-7 text-[hsl(43,76%,50%)]" />
+            <Sparkles className="w-6 h-6 sm:w-7 sm:h-7 text-[hsl(43,76%,50%)]" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
@@ -424,7 +423,7 @@ export default function HomePage() {
           <div className="lg:col-span-2">
             <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
               <div className="flex items-center gap-2.5">
-                <Zap className="w-4.5 h-4.5 text-[hsl(43,76%,50%)]" />
+                <FolderOpen className="w-4.5 h-4.5 text-[hsl(43,76%,50%)]" />
                 <h2 className="text-sm font-semibold text-foreground" data-testid="text-recent-apps">
                   {t("home.recentApps")}
                 </h2>

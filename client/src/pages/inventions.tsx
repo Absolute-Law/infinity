@@ -10,7 +10,7 @@ import {
   Shield,
   Factory,
   Cpu,
-  Zap,
+  Lightbulb,
   Activity,
   CheckCircle2,
   Clock,
@@ -108,7 +108,7 @@ export default function InventionsPage() {
               className="w-10 h-10 rounded-md flex items-center justify-center"
               style={{ background: "hsl(43, 85%, 52%)", opacity: 0.9 }}
             >
-              <Zap className="w-5 h-5 text-white" />
+              <Lightbulb className="w-5 h-5 text-white" />
             </div>
             <div>
               <h1 className="text-xl font-bold" data-testid="text-page-title">
@@ -329,7 +329,7 @@ export default function InventionsPage() {
         <Card data-testid="card-entity-identity">
           <CardContent className="p-4 space-y-2">
             <div className="flex items-center gap-2 mb-2">
-              <Zap className="w-4 h-4" style={{ color: "hsl(43, 85%, 52%)" }} />
+              <Lightbulb className="w-4 h-4" style={{ color: "hsl(43, 85%, 52%)" }} />
               <span className="text-sm font-semibold">
                 {t("inventions.entityIdentity", "هوية آيس")}
               </span>

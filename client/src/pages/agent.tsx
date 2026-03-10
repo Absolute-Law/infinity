@@ -35,7 +35,6 @@ import {
   Send,
   Plus,
   Trash2,
-  Bot,
   User,
   ImagePlus,
   Camera,
@@ -55,9 +54,9 @@ import {
   ChevronDown,
   ChevronRight,
   Wrench,
-  Zap,
   PenLine,
   Sparkles,
+  Puzzle,
   Package,
   Globe,
   Database,
@@ -956,7 +955,7 @@ export default function AgentPage() {
               <SelectContent>
                 <SelectItem value="auto" data-testid="select-model-auto">
                   <div className="flex items-center gap-2">
-                    <Zap className="w-3 h-3 text-primary" />
+                    <Sparkles className="w-3 h-3 text-primary" />
                     <span>{t("agent.autoSelect", "Auto Select")}</span>
                   </div>
                 </SelectItem>
@@ -1057,7 +1056,7 @@ export default function AgentPage() {
             </div>
             {orchestration.currentAgent && (
               <div className="text-[10px] text-muted-foreground flex items-center gap-1.5">
-                <Zap className="w-2.5 h-2.5 text-primary" />
+                <Activity className="w-2.5 h-2.5 text-primary" />
                 {orchestration.currentAgentAr || orchestration.currentAgent} • {orchestration.currentModel.split("/").pop()?.replace(":free", "")}
               </div>
             )}
@@ -1074,7 +1073,7 @@ export default function AgentPage() {
               {tokenUsage && tokenUsage.totalTokens > 0 && (
                 <div className="flex items-center gap-1.5" data-testid="container-token-usage">
                   <Badge variant="outline" className="text-[9px] font-mono gap-1 border-primary/30">
-                    <Zap className="w-2.5 h-2.5 text-primary" />
+                    <Activity className="w-2.5 h-2.5 text-primary" />
                     {tokenUsage.totalTokens.toLocaleString()} tokens
                   </Badge>
                   <Badge variant="outline" className="text-[8px] font-mono text-muted-foreground">
@@ -1182,7 +1181,7 @@ export default function AgentPage() {
               >
                 {msg.role === "assistant" && (
                   <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
-                    <Bot className="w-4 h-4 text-primary" />
+                    <Sparkles className="w-4 h-4 text-primary" />
                   </div>
                 )}
                 <div
@@ -1216,7 +1215,7 @@ export default function AgentPage() {
             {isStreaming && (
               <div className="flex gap-3 justify-start" data-testid="message-streaming">
                 <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
-                  <Bot className="w-4 h-4 text-primary animate-pulse" />
+                  <Sparkles className="w-4 h-4 text-primary animate-pulse" />
                 </div>
                 <div className="max-w-[80%] rounded-xl px-4 py-3 bg-card border border-border space-y-2">
                   <div className="space-y-1.5 pb-2 border-b border-border">
@@ -1348,7 +1347,7 @@ export default function AgentPage() {
               </div>
 
               <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                <Zap className="w-3 h-3 text-primary/50" />
+                <Sparkles className="w-3 h-3 text-primary/50" />
                 <span className="hidden sm:inline">{t("agent.toolsNote", "Infinity — 24 tools")}</span>
               </div>
             </div>
@@ -1376,7 +1375,7 @@ export default function AgentPage() {
                     { labelAr: "طرفية", labelEn: "Terminal", path: "/terminal", icon: Terminal },
                     { labelAr: "محرك إنفينتي", labelEn: "Infinity Engine", path: "/infinity-engine", icon: Brain },
                     { labelAr: "قاعدة المعرفة", labelEn: "Knowledge Base", path: "/knowledge-base", icon: BookOpen },
-                    { labelAr: "اختراعات", labelEn: "Inventions", path: "/inventions", icon: Zap },
+                    { labelAr: "اختراعات", labelEn: "Inventions", path: "/inventions", icon: Lightbulb },
                     { labelAr: "صوتي", labelEn: "Voice", path: "/voice", icon: Mic },
                   ],
                 },
@@ -1414,7 +1413,7 @@ export default function AgentPage() {
                     { labelAr: "إعدادات", labelEn: "Settings", path: "/settings", icon: Settings2 },
                     { labelAr: "سياسات", labelEn: "Policies", path: "/policies", icon: ShieldCheck },
                     { labelAr: "صلاحيات", labelEn: "Authority", path: "/authority", icon: Shield },
-                    { labelAr: "تكاملات", labelEn: "Integrations", path: "/integrations", icon: Zap },
+                    { labelAr: "تكاملات", labelEn: "Integrations", path: "/integrations", icon: Puzzle },
                     { labelAr: "إدارة", labelEn: "Admin", path: "/admin", icon: UserCog },
                     { labelAr: "استخدام", labelEn: "Usage", path: "/usage", icon: BarChart3 },
                   ],
@@ -1595,7 +1594,7 @@ export default function AgentPage() {
                     <SelectContent>
                       <SelectItem value="auto">
                         <div className="flex items-center gap-1.5">
-                          <Zap className="w-3 h-3 text-primary" />
+                          <Sparkles className="w-3 h-3 text-primary" />
                           <span>{t("agent.autoSelect", "Auto Select")}</span>
                         </div>
                       </SelectItem>

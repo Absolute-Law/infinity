@@ -10,7 +10,7 @@ import {
   Cpu,
   Code2,
   Database,
-  Bot,
+  Sparkles,
 } from "lucide-react";
 
 const FEATURES = [
@@ -19,7 +19,7 @@ const FEATURES = [
   { icon: Cpu, key: "feature3" },
   { icon: Code2, key: "feature4" },
   { icon: Database, key: "feature5" },
-  { icon: Bot, key: "feature6" },
+  { icon: Sparkles, key: "feature6" },
 ];
 
 const CAPABILITY_KEYS = [

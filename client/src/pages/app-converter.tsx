@@ -19,8 +19,7 @@ import {
   Loader2,
   FileCode,
   FolderOpen,
-  Zap,
-  Bot,
+  Sparkles,
   Code2,
   Layers,
   Settings,
@@ -263,7 +262,7 @@ export default function AppConverterPage() {
               style={{ borderColor: "hsla(43,85%,52%,0.3)", color: "hsl(43,85%,52%)" }}
               data-testid="button-ask-ice-converter"
             >
-              <Bot className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5" />
               {isArabic ? "اسأل آيس" : "Ask ICE"}
             </Button>
           </div>
@@ -406,7 +405,7 @@ export default function AppConverterPage() {
                 className="gap-2 min-w-[200px]"
                 data-testid="button-start-conversion"
               >
-                <Zap className="w-4 h-4" />
+                <Play className="w-4 h-4" />
                 {isArabic ? "ابدأ التحويل" : "Start Conversion"}
                 <ArrowRight className="w-4 h-4" />
               </Button>
@@ -549,7 +548,7 @@ export default function AppConverterPage() {
                       style={{ borderColor: "hsla(43,85%,52%,0.3)", color: "hsl(43,85%,52%)" }}
                       data-testid="button-send-to-ice"
                     >
-                      <Bot className="w-3.5 h-3.5" />
+                      <Sparkles className="w-3.5 h-3.5" />
                       {isArabic ? "أرسل لآيس للمراجعة" : "Send to ICE for Review"}
                     </Button>
                     <Button
