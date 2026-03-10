@@ -431,13 +431,7 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
     setIsSpeaking(true);
     notifyTtsStart();
 
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
-    if (isIOS) {
-      speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
-      return;
-    }
+    
 
     const ttsLang = currentLang.startsWith("ar") ? "ar" : "en";
     const voiceParam = userVoiceId ? `&voice=${encodeURIComponent(userVoiceId)}` : "";
@@ -474,112 +468,36 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
         };
         audio.onerror = () => {
           if (!speakingRef.current) return;
-          console.warn("[Infinity TTS] Audio playback error, trying browser");
+          console.warn("[Infinity TTS] Audio playback error");
           audioRef.current = null;
           URL.revokeObjectURL(blobUrl);
           if (audioUrlRef.current === blobUrl) audioUrlRef.current = null;
-          speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
+          speakingRef.current = false;
+          setIsSpeaking(false);
+          notifyTtsStop();
         };
 
         audio.play().catch((err) => {
           if (!speakingRef.current) return;
-          console.warn("[Infinity TTS] Audio play failed, trying browser", err);
+          console.warn("[Infinity TTS] Audio play failed", err);
           audioRef.current = null;
           URL.revokeObjectURL(blobUrl);
           if (audioUrlRef.current === blobUrl) audioUrlRef.current = null;
-          speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
+          speakingRef.current = false;
+          setIsSpeaking(false);
+          notifyTtsStop();
         });
       })
       .catch((err) => {
         if (!speakingRef.current) return;
-        console.warn("[Infinity TTS] Server fetch failed, trying browser", err);
-        speakViaBrowserRef.current(cleaned, currentLang, userVoiceId);
+        console.warn("[Infinity TTS] Server TTS unavailable:", err.message);
+        speakingRef.current = false;
+        setIsSpeaking(false);
+        notifyTtsStop();
       });
   }, [getLang, stopSpeaking, isTtsEnabled, selectedVoiceId]);
 
-  const speakViaBrowserRef = useRef((cleaned: string, currentLang: string, userVoiceId: string) => {});
-
-  speakViaBrowserRef.current = (cleaned: string, currentLang: string, userVoiceId: string) => {
-    if (!("speechSynthesis" in window)) {
-      speakingRef.current = false;
-      setIsSpeaking(false);
-      notifyTtsStop();
-      return;
-    }
-
-    const gender = voiceGender || getVoiceSettings().gender;
-    const utterance = new SpeechSynthesisUtterance(cleaned);
-    utterance.lang = currentLang;
-    utterance.volume = 1.0;
-
-    const voices = window.speechSynthesis.getVoices();
-    const langPrefix = currentLang.split("-")[0];
-    const isArabic = langPrefix === "ar";
-
-    if (userVoiceId && userVoiceId.includes("|")) {
-      const [vName, vLang] = userVoiceId.split("|");
-      const exact = voices.find((v) => v.name === vName && v.lang === vLang);
-      if (exact) {
-        utterance.voice = exact;
-        console.log(`[Infinity TTS] Browser voice: "${exact.name}" (${exact.lang})`);
-      }
-    }
-
-    if (!utterance.voice) {
-      const scoreVoice = (v: SpeechSynthesisVoice): number => {
-        if (!v.lang.startsWith(langPrefix)) return -1;
-        let score = 0;
-        const name = v.name.toLowerCase();
-        const vLang = v.lang.toLowerCase();
-
-        if (/wavenet|neural|natural|premium|enhanced|studio/i.test(name)) score += 100;
-        if (/microsoft.*online.*natural|microsoft.*natural/i.test(name)) score += 90;
-        if (/google/i.test(name)) score += 80;
-        if (/microsoft/i.test(name)) score += 40;
-
-        if (isArabic) {
-          if (vLang === "ar-sa") score += 150;
-          if (/hala/i.test(name)) score += 200;
-          if (/naayf|fahad|noura|maha|salma/i.test(name)) score += 130;
-        } else {
-          if (/samantha|karen|daniel|jenny|aria|guy|ryan/i.test(name)) score += 65;
-        }
-
-        if (gender === "female" && /female|woman/i.test(name)) score += 15;
-        if (gender === "male" && /male(?!.)/i.test(name)) score += 15;
-        if (v.lang === currentLang) score += 30;
-        if (!v.localService) score += 10;
-        return score;
-      };
-
-      const scored = voices
-        .map((v) => ({ voice: v, score: scoreVoice(v) }))
-        .filter((s) => s.score >= 0)
-        .sort((a, b) => b.score - a.score);
-
-      if (scored.length > 0) {
-        utterance.voice = scored[0].voice;
-      }
-    }
-
-    const voiceDef = userVoiceId ? voiceDefsRef.current[userVoiceId] : undefined;
-    if (voiceDef) {
-      utterance.pitch = voiceDef.pitch;
-      utterance.rate = voiceDef.rate;
-    } else {
-      const selectedName = utterance.voice?.name?.toLowerCase() || "";
-      const isPremium = /wavenet|neural|natural|premium|enhanced|studio|google|hala|samantha|daniel|karen/i.test(selectedName);
-      const isSaudi = /hala|saudi|ar-sa/i.test(selectedName + utterance.voice?.lang);
-      utterance.rate = isSaudi ? 1.2 : (isPremium ? 1.2 : 1.25);
-      utterance.pitch = gender === "male" ? 0.9 : (isPremium ? 1.0 : 1.05);
-    }
-
-    utterance.onstart = () => { setIsSpeaking(true); };
-    utterance.onend = () => { speakingRef.current = false; setIsSpeaking(false); notifyTtsStop(); };
-    utterance.onerror = () => { speakingRef.current = false; setIsSpeaking(false); notifyTtsStop(); };
-
-    window.speechSynthesis.speak(utterance);
-  };
+  
 
   const requestPermissions = useCallback(async () => {
     try {
