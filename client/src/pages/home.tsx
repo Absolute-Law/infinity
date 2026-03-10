@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +27,7 @@ import {
   Database,
   Play,
   ArrowRight,
+  Loader2,
 } from "lucide-react";
 
 interface Project {
@@ -84,10 +86,23 @@ export default function HomePage() {
     }
   }, [visibleLines]);
 
+  const createAndChat = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/conversations", {
+        title: prompt.trim().slice(0, 40) || t("agent.newChat", "New Conversation"),
+      });
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+      const params = new URLSearchParams({ conv: data.id, prompt: prompt.trim() });
+      navigate(`/agent?${params.toString()}`);
+    },
+  });
+
   const handleStart = () => {
-    if (!prompt.trim()) return;
-    const params = new URLSearchParams({ prompt: prompt.trim() });
-    navigate(`/builder?${params.toString()}`);
+    if (!prompt.trim() || createAndChat.isPending) return;
+    createAndChat.mutate();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -286,10 +301,10 @@ export default function HomePage() {
                 <Button
                   size="icon"
                   onClick={handleStart}
-                  disabled={!prompt.trim()}
+                  disabled={!prompt.trim() || createAndChat.isPending}
                   data-testid="button-start"
                 >
-                  <Send className="w-5 h-5" />
+                  {createAndChat.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
                 </Button>
               </div>
             </div>

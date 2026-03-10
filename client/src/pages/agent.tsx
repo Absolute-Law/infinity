@@ -395,9 +395,14 @@ export default function AgentPage() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const { notify, requestPermission, isSupported, isGranted } = useNotifications();
-  const [selectedConversation, setSelectedConversation] = useState<number | null>(null);
+  const searchStr = typeof window !== "undefined" ? window.location.search : "";
+  const urlParams = new URLSearchParams(searchStr);
+  const initialConvId = urlParams.get("conv") ? Number(urlParams.get("conv")) : null;
+  const initialPrompt = urlParams.get("prompt") || "";
+  const [selectedConversation, setSelectedConversation] = useState<number | null>(initialConvId);
   const [selectedModel, setSelectedModel] = useState("auto");
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initialPrompt);
+  const [autoSendDone, setAutoSendDone] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState("");
   const [liveToolCalls, setLiveToolCalls] = useState<ToolCallEvent[]>([]);
@@ -418,7 +423,19 @@ export default function AgentPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pendingVoiceRef = useRef<string | null>(null);
 
-  const sendMessageRef = useRef<(() => void) | null>(null);
+  const sendMessageRef = useRef<((convId?: string) => void) | null>(null);
+
+  useEffect(() => {
+    if (initialConvId && initialPrompt && !autoSendDone && !isStreaming) {
+      setAutoSendDone(true);
+      if (typeof window !== "undefined" && window.history.replaceState) {
+        window.history.replaceState({}, "", "/agent");
+      }
+      setTimeout(() => {
+        sendMessageRef.current?.(String(initialConvId));
+      }, 500);
+    }
+  }, [initialConvId, initialPrompt, autoSendDone, isStreaming]);
 
   const handleVoiceInput = useCallback((transcript: string) => {
     if (isStreaming) return;
