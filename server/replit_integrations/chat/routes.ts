@@ -22,17 +22,12 @@ const ARABIC_VOICES: VoiceDef[] = [
   { id: "lulwa", name: "لؤلؤة", gender: "female", pitch: 1.0, rate: 1.0, style: "saudi" },
   { id: "aisha", name: "عائشة", gender: "female", pitch: 1.0, rate: 1.0, style: "saudi" },
   { id: "noura", name: "نورة", gender: "female", pitch: 1.0, rate: 1.0, style: "saudi" },
-  { id: "fahad", name: "فهد", gender: "male", pitch: 1.0, rate: 1.0, style: "saudi" },
-  { id: "sultan", name: "سلطان", gender: "male", pitch: 1.0, rate: 1.0, style: "saudi" },
 ];
 
 const ENGLISH_VOICES: VoiceDef[] = [
   { id: "diana", name: "Diana", gender: "female", pitch: 1.0, rate: 1.0, style: "natural" },
   { id: "hannah", name: "Hannah", gender: "female", pitch: 1.0, rate: 1.0, style: "natural" },
   { id: "autumn", name: "Autumn", gender: "female", pitch: 1.0, rate: 1.0, style: "natural" },
-  { id: "austin", name: "Austin", gender: "male", pitch: 1.0, rate: 1.0, style: "natural" },
-  { id: "daniel", name: "Daniel", gender: "male", pitch: 1.0, rate: 1.0, style: "natural" },
-  { id: "troy", name: "Troy", gender: "male", pitch: 1.0, rate: 1.0, style: "natural" },
 ];
 
 const DEFAULT_VOICE_AR = "lulwa";
@@ -2061,8 +2056,8 @@ export function registerChatRoutes(app: Express): void {
       const requestedVoice = (req.query.voice as string) || "";
       const lang = (req.query.lang as string) || "ar";
       const isArabic = lang.startsWith("ar");
-      const validArVoices = ["lulwa", "aisha", "noura", "fahad", "sultan"];
-      const validEnVoices = ["diana", "hannah", "autumn", "austin", "daniel", "troy"];
+      const validArVoices = ["lulwa", "aisha", "noura"];
+      const validEnVoices = ["diana", "hannah", "autumn"];
 
       let voice: string;
       let model: string;

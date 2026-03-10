@@ -507,7 +507,7 @@
       "testVoice": "اختبار الصوت",
       "neuralVoice": "الصوت",
       "autoSelect": "اختيار تلقائي",
-      "engineInfo": "مدعوم بتقنية Web Speech API + Google TTS — 24 صوت عربي (12 ذكر، 12 أنثى) و16 صوت إنجليزي بنبرة وسرعة مميزة لكل صوت"
+      "engineInfo": "مدعوم بتقنية Web Speech API + Groq TTS — أصوات أنثوية فقط (عربي: لؤلؤة، عائشة، نورة / إنجليزي: Diana, Hannah, Autumn)"
     },
     "governance": {
       "title": "إعدادات الحوكمة",

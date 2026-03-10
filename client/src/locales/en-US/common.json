@@ -507,7 +507,7 @@
       "testVoice": "Test Voice",
       "neuralVoice": "Voice",
       "autoSelect": "Auto-select",
-      "engineInfo": "Powered by Web Speech API + Google TTS - 24 Arabic voices (12 male, 12 female) and 16 English voices with unique pitch and speed"
+      "engineInfo": "Powered by Web Speech API + Groq TTS - Female voices only (Arabic: Lulwa, Aisha, Noura / English: Diana, Hannah, Autumn)"
     },
     "governance": {
       "title": "Governance Settings",
