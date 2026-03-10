@@ -462,13 +462,17 @@ export default function AgentPage() {
 
   const createConversation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/conversations", { title: "New Chat" });
+      const res = await apiRequest("POST", "/api/conversations", { 
+        title: input.trim().slice(0, 40) || t("agent.newChat", "New Conversation")
+      });
       return res.json();
     },
     onSuccess: (data: Conversation) => {
       queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
       setSelectedConversation(data.id);
       setConvDrawerOpen(false);
+      // Wait for state to update then send
+      setTimeout(() => sendMessage(data.id), 100);
     },
   });
 
@@ -568,9 +572,10 @@ export default function AgentPage() {
     }
   }, [entity.isCameraOn, entity.startCamera, entity.videoRef, entityStarted, toast, t]);
 
-  const sendMessage = async () => {
+  const sendMessage = async (overrideConvId?: string) => {
+    const convId = overrideConvId || selectedConversation;
     if (!input.trim() && !imagePreview) return;
-    if (!selectedConversation) return;
+    if (!convId) return;
     if (isStreaming) return;
 
     entity.stopSpeaking();
@@ -594,7 +599,7 @@ export default function AgentPage() {
         setImagePreview(null);
       }
 
-      const response = await fetch(`/api/conversations/${selectedConversation}/messages`, {
+      const response = await fetch(`/api/conversations/${convId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -980,454 +985,154 @@ export default function AgentPage() {
       )}
 
       <div className="flex-1 flex flex-col min-h-0" data-testid="agent-page">
-        {!selectedConversation ? (
-          <div className="flex-1 overflow-y-auto bg-background">
-            <div className="max-w-2xl mx-auto px-6 pt-6 pb-8">
-              <div className="flex gap-3 mb-6" data-testid="entity-greeting">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 border border-primary/30">
-                  <Sparkles className="w-5 h-5 text-primary" />
-                </div>
-                <div className="flex-1 rounded-xl bg-card border border-border px-4 py-3">
-                  <p className="text-sm font-semibold text-primary mb-1" data-testid="text-entity-name">
-                    {t("agent.title", "ICE")}
-                  </p>
-                  <p className="text-sm text-foreground leading-relaxed" data-testid="text-entity-greeting">
-                    {t("agent.entityGreeting", "مرحباً! أنا آيس — مهندس البرمجيات الخاص بك. اكتب فكرتك وسأناقشك فيها وأحسّنها، ثم أبني لك التطبيق كاملاً. لديّ ٢٨ أداة ووكلاء متخصصون لتنفيذ أي شيء.")}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground mt-2" data-testid="text-entity-desc">
-                    {t("agent.descriptionAdvanced")}
-                  </p>
-                </div>
+        <ScrollArea className="flex-1">
+          <div className="max-w-3xl mx-auto p-6 space-y-6">
+            <div className="flex gap-3 mb-4" data-testid="entity-greeting-unified">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 border border-primary/30">
+                <Sparkles className="w-5 h-5 text-primary" />
               </div>
+              <div className="flex-1 rounded-xl bg-card border border-border px-4 py-3">
+                <p className="text-sm font-semibold text-primary mb-1">{t("agent.title", "ICE")}</p>
+                <p className="text-sm text-foreground leading-relaxed">
+                  {t("agent.entityGreeting", "مرحباً! أنا آيس — مهندس البرمجيات الخاص بك. اكتب فكرتك وسأناقشك فيها وأحسّنها، ثم أبني لك التطبيق كاملاً.")}
+                </p>
+                <p className="text-[11px] text-muted-foreground mt-2">
+                  {t("agent.descriptionAdvanced", "نظام ذكاء اصطناعي متطور بقدرات 7 مراحل استدلال، 28 أداة برمجية، واستخدام غير محدود.")}
+                </p>
+              </div>
+            </div>
 
-              <div className="rounded-xl border border-primary/40 overflow-hidden" data-testid="home-prompt-panel">
-                <div className="p-4 space-y-3">
-                  <Textarea
-                    ref={textareaRef}
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        if (input.trim()) {
-                          startEntitySystems();
-                          createConversation.mutate();
-                        }
-                      }
-                    }}
-                    placeholder={t("agent.homePlaceholder", "Describe your idea, '/' for integrations...")}
-                    className="resize-none min-h-[120px] border-0 text-sm focus-visible:ring-0 shadow-none"
-                    data-testid="input-home-prompt"
-                  />
-
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2">
-                      <Select value={selectedModel} onValueChange={setSelectedModel}>
-                        <SelectTrigger className="text-[11px] w-auto gap-1.5 border-0 shadow-none" data-testid="select-build-model">
-                          <Globe className="w-3.5 h-3.5" />
-                          <SelectValue placeholder={t("agent.build", "Build")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="auto" data-testid="select-model-auto">
-                            <div className="flex items-center gap-2">
-                              <Zap className="w-3 h-3 text-primary" />
-                              <span>{t("agent.autoSelect", "Auto Select")}</span>
-                            </div>
-                          </SelectItem>
-                          {models?.map((m) => (
-                            <SelectItem key={m.id} value={m.id}>
-                              <span className="font-medium">{m.name}</span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*,.pdf,.txt,.csv,.json,.md"
-                        className="hidden"
-                        onChange={handleImageUpload}
+            {allMessages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                data-testid={`message-${msg.role}-${msg.id}`}
+              >
+                {msg.role === "assistant" && (
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
+                    <Bot className="w-4 h-4 text-primary" />
+                  </div>
+                )}
+                <div
+                  className={`max-w-[80%] rounded-xl px-4 py-3 ${
+                    msg.role === "user"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-card border border-border"
+                  }`}
+                >
+                  {msg.role === "assistant" && (
+                    <>
+                      <SavedToolBlocks
+                        toolCalls={(msg as any).toolCalls || []}
+                        toolResults={(msg as any).toolResults || []}
                       />
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => fileInputRef.current?.click()}
-                        title={t("agent.uploadFile", "Upload File")}
-                        data-testid="button-upload-file-home"
-                      >
-                        <ImagePlus className="w-4 h-4" />
-                      </Button>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => {
-                          if (!entityStarted) startEntitySystems();
-                          else entity.toggleMic();
-                        }}
-                        title={t("agent.startListening", "Voice Input")}
-                        data-testid="button-mic-home"
-                      >
-                        {entity.isMicOn ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        data-testid="button-settings-home"
-                      >
-                        <Settings2 className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        className="gap-2"
-                        onClick={async () => {
-                          await startEntitySystems();
-                          createConversation.mutate();
-                        }}
-                        disabled={createConversation.isPending}
-                        data-testid="button-start-conversation"
-                      >
-                        {createConversation.isPending ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <>
-                            {t("agent.start", "Start")}
-                            <Send className="w-3.5 h-3.5" />
-                          </>
-                        )}
-                      </Button>
-                    </div>
+                      <MarkdownContent content={msg.content} />
+                    </>
+                  )}
+                  {msg.role === "user" && (
+                    <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                  )}
+                </div>
+                {msg.role === "user" && (
+                  <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0 mt-1 border border-border">
+                    <User className="w-4 h-4 text-secondary-foreground" />
                   </div>
-                </div>
+                )}
               </div>
+            ))}
 
-              <div className="flex items-center gap-4 mt-4 flex-wrap" data-testid="text-partnerships">
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="text-nvidia-partnership">
-                  <Globe className="w-3.5 h-3.5" />
-                  {t("agent.webApp", "Web app")}
+            {isStreaming && (
+              <div className="flex gap-3 justify-start" data-testid="message-streaming">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
+                  <Bot className="w-4 h-4 text-primary animate-pulse" />
                 </div>
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="text-google-partnership">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  {t("agent.autoModel", "Auto")}
-                </div>
-              </div>
-
-              {imagePreview && (
-                <div className="mt-4 relative inline-block">
-                  <img src={imagePreview} alt="Upload preview" className="h-20 rounded-lg border border-border" data-testid="img-upload-preview-home" />
-                  <Button size="icon" variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 rounded-full" onClick={() => setImagePreview(null)}>
-                    <X className="w-3 h-3" />
-                  </Button>
-                </div>
-              )}
-
-              {conversations && conversations.length > 0 && (
-                <div className="mt-12">
-                  <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-lg font-bold text-foreground" data-testid="text-recent-conversations">
-                      {t("agent.recentConversations", "Your recent conversations")}
-                    </h2>
-                    <Button
-                      variant="ghost"
-                      className="text-xs gap-1 text-muted-foreground"
-                      onClick={() => setConvDrawerOpen(true)}
-                      data-testid="button-view-all-conversations"
-                    >
-                      {t("agent.viewAll", "View All")}
-                      <ChevronRight className="w-3 h-3" />
-                    </Button>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {conversations.slice(0, 4).map((conv) => (
+                <div className="max-w-[80%] rounded-xl px-4 py-3 bg-card border border-border space-y-2">
+                  <div className="space-y-1.5 pb-2 border-b border-border">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                        {t("agent.progress", "Progress")}
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                       <div
-                        key={conv.id}
-                        className="flex items-center gap-3 p-3 rounded-lg border border-border hover-elevate cursor-pointer"
-                        onClick={() => {
-                          setSelectedConversation(conv.id);
-                        }}
-                        data-testid={`card-recent-conv-${conv.id}`}
-                      >
-                        <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center shrink-0">
-                          <Sparkles className="w-5 h-5 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{conv.title}</p>
-                          <p className="text-[11px] text-muted-foreground">
-                            {new Date(conv.createdAt).toLocaleDateString()}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
+                        className="h-full bg-primary rounded-full transition-all duration-500 ease-out"
+                        style={{ width: currentRound > 0 ? `${Math.min(100, (currentRound / Math.max(1, maxRounds)) * 100)}%` : "5%" }}
+                      />
+                    </div>
                   </div>
+                  {streamingContent ? (
+                    <MarkdownContent content={streamingContent} />
+                  ) : (
+                    <div className="flex items-center gap-2.5 text-sm text-muted-foreground py-1">
+                      <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                      {agentStatus || t("agent.thinking", "Thinking...")}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-
-            <div className="px-6 py-3 border-t border-border flex items-center justify-center">
-              <p className="text-[11px] text-muted-foreground/50" data-testid="text-stats-footer">
-                {t("agent.statsFooter", "28 tools · 21 AI models · unlimited usage")}
-              </p>
-            </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
           </div>
-        ) : (
-          <>
-            <div className="flex items-center gap-2 flex-wrap px-4 py-2 border-b border-border">
+        </ScrollArea>
+
+        <div className="border-t border-border p-4 bg-background/80 glass-effect">
+          <div className="max-w-3xl mx-auto space-y-3">
+            {imagePreview && (
+              <div className="relative inline-block">
+                <img src={imagePreview} alt="Upload preview" className="h-20 rounded-lg border border-border" />
+                <Button size="icon" variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 rounded-full" onClick={() => setImagePreview(null)}>
+                  <X className="w-3 h-3" />
+                </Button>
+              </div>
+            )}
+            <div className="flex items-end gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,.pdf,.txt,.csv,.json,.md"
+                className="hidden"
+                onChange={handleImageUpload}
+              />
+              <Button size="icon" variant="ghost" onClick={() => fileInputRef.current?.click()} disabled={isStreaming}>
+                <ImagePlus className="w-4 h-4" />
+              </Button>
+              <Textarea
+                ref={textareaRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    if (!selectedConversation) {
+                      createConversation.mutate();
+                    } else {
+                      sendMessage();
+                    }
+                  }
+                }}
+                placeholder={t("agent.placeholder", "Message ICE...")}
+                className="resize-none min-h-[120px] text-sm rounded-xl border-primary/20 focus-visible:ring-primary/30"
+                rows={4}
+                disabled={isStreaming}
+              />
               <Button
                 size="icon"
-                variant="ghost"
-                onClick={() => setSelectedConversation(null)}
-                data-testid="button-back-to-home"
-                title={t("common.back", "Back")}
+                className="h-10 w-10 rounded-full"
+                onClick={() => {
+                  if (!selectedConversation) createConversation.mutate();
+                  else sendMessage();
+                }}
+                disabled={isStreaming || (!input.trim() && !imagePreview)}
               >
-                <ArrowLeft className="w-4 h-4" />
+                {isStreaming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               </Button>
-              <span className="text-sm text-muted-foreground truncate">
-                {conversations?.find(c => c.id === selectedConversation)?.title || t("agent.newChat", "New Conversation")}
-              </span>
             </div>
-            <ScrollArea className="flex-1">
-              <div className="max-w-3xl mx-auto p-6 space-y-6">
-                <div className="flex gap-3 mb-4" data-testid="entity-conv-greeting">
-                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
-                    <Sparkles className="w-4 h-4 text-primary" />
-                  </div>
-                  <div className="max-w-[80%] rounded-xl px-4 py-3 bg-card border border-border">
-                    <p className="text-xs font-semibold text-primary mb-1">{t("agent.title", "ICE")}</p>
-                    <p className="text-sm text-foreground leading-relaxed">
-                      {t("agent.entityGreeting", "مرحباً! أنا آيس — مهندس البرمجيات الخاص بك. اكتب فكرتك وسأناقشك فيها وأحسّنها، ثم أبني لك التطبيق كاملاً. لديّ ٢٨ أداة ووكلاء متخصصون لتنفيذ أي شيء.")}
-                    </p>
-                  </div>
-                </div>
-                {allMessages.length === 0 && !isStreaming && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto mt-4">
-                    {[
-                      { icon: Zap, text: t("agent.ex1", "Build me a Snake game with HTML/CSS/JS"), color: "text-emerald-400" },
-                      { icon: Globe, text: t("agent.ex2", "Create a portfolio website with modern design"), color: "text-blue-400" },
-                      { icon: Database, text: t("agent.ex3", "Build a to-do app with database storage"), color: "text-amber-400" },
-                      { icon: FileCode, text: t("agent.ex4", "Write a Python script that analyzes CSV data"), color: "text-purple-400" },
-                      { icon: Terminal, text: t("agent.ex5", "Create a REST API with Express.js"), color: "text-cyan-400" },
-                      { icon: Package, text: t("agent.ex6", "Build a calculator app with React"), color: "text-pink-400" },
-                    ].map(({ icon: Icon, text, color }) => (
-                      <button
-                        key={text}
-                        className="flex items-start gap-3 p-3 rounded-lg border border-border text-left text-sm hover-elevate active-elevate-2 transition-colors"
-                        onClick={() => { setInput(text); textareaRef.current?.focus(); }}
-                        data-testid={`button-example-prompt`}
-                      >
-                        <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${color}`} />
-                        <span className="text-foreground/80">{text}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {allMessages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                    data-testid={`message-${msg.role}-${msg.id}`}
-                  >
-                    {msg.role === "assistant" && (
-                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
-                        <Bot className="w-4 h-4 text-primary" />
-                      </div>
-                    )}
-                    <div
-                      className={`max-w-[80%] rounded-xl px-4 py-3 ${
-                        msg.role === "user"
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-card border border-border"
-                      }`}
-                    >
-                      {msg.role === "assistant" && (
-                        <>
-                          <SavedToolBlocks
-                            toolCalls={(msg as any).toolCalls || []}
-                            toolResults={(msg as any).toolResults || []}
-                          />
-                          <MarkdownContent content={msg.content} />
-                        </>
-                      )}
-                      {msg.role === "user" && (
-                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                      )}
-                    </div>
-                    {msg.role === "user" && (
-                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0 mt-1 border border-border">
-                        <User className="w-4 h-4 text-secondary-foreground" />
-                      </div>
-                    )}
-                  </div>
-                ))}
-
-                {isStreaming && (
-                  <div className="flex gap-3 justify-start" data-testid="message-streaming">
-                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1 border border-primary/20">
-                      <Bot className="w-4 h-4 text-primary animate-pulse" />
-                    </div>
-                    <div className="max-w-[80%] rounded-xl px-4 py-3 bg-card border border-border space-y-2">
-                      {isStreaming && (
-                        <div className="space-y-1.5 pb-2 border-b border-border" data-testid="progress-bar-container">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                              {t("agent.progress", "Progress")}
-                            </span>
-                            <span className="text-[10px] text-muted-foreground" data-testid="text-step-counter">
-                              {currentRound > 0 ? (
-                                <>
-                                  {t("agent.roundOf", "Round {{current}} / {{max}}", { current: currentRound, max: maxRounds })}
-                                  {" · "}
-                                  {maxRounds - currentRound > 0
-                                    ? `${maxRounds - currentRound} ${t("agent.stepsRemaining", "remaining")}`
-                                    : t("agent.finishing", "Finishing...")}
-                                  {completedSteps > 0 && ` · ${completedSteps} ${t("agent.stepsCompleted", "steps done")}`}
-                                </>
-                              ) : (
-                                t("agent.analyzing", "Analyzing...")
-                              )}
-                            </span>
-                          </div>
-                          <div className="h-1.5 bg-muted rounded-full overflow-hidden" data-testid="progress-bar">
-                            <div
-                              className="h-full bg-primary rounded-full transition-all duration-500 ease-out"
-                              style={{ width: currentRound > 0 ? `${Math.min(100, (currentRound / Math.max(1, maxRounds)) * 100)}%` : "5%" }}
-                            />
-                          </div>
-                        </div>
-                      )}
-                      {liveToolCalls.length > 0 && (
-                        <div className="space-y-1">
-                          {liveToolCalls.map((tc, i) => {
-                            const tr = liveToolResults.find(r => r.id === tc.id);
-                            return (
-                              <ToolCallBlock
-                                key={tc.id || i}
-                                toolCall={tc}
-                                toolResult={tr}
-                                isLive
-                              />
-                            );
-                          })}
-                        </div>
-                      )}
-                      {streamingContent ? (
-                        <MarkdownContent content={streamingContent} />
-                      ) : agentStatus ? (
-                        <div className="flex items-center gap-2.5 text-sm text-muted-foreground py-1">
-                          <div className="relative">
-                            <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                          </div>
-                          {agentStatus}
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2.5 text-sm text-muted-foreground py-1">
-                          <div className="relative">
-                            <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                          </div>
-                          {t("agent.thinking", "Thinking...")}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-            </ScrollArea>
-
-            <div className="border-t border-border p-4 bg-background/80 glass-effect">
-              <div className="max-w-3xl mx-auto space-y-3">
-                {imagePreview && (
-                  <div className="relative inline-block">
-                    <img
-                      src={imagePreview}
-                      alt="Upload preview"
-                      className="h-20 rounded-lg border border-border"
-                      data-testid="img-upload-preview"
-                    />
-                    <Button
-                      size="icon"
-                      variant="destructive"
-                      className="absolute -top-2 -right-2 h-5 w-5 rounded-full"
-                      onClick={() => setImagePreview(null)}
-                      data-testid="button-remove-image"
-                    >
-                      <X className="w-3 h-3" />
-                    </Button>
-                  </div>
-                )}
-                <div className="flex items-end gap-2">
-                  <div className="flex gap-1">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*,.pdf,.txt,.csv,.json,.md"
-                      className="hidden"
-                      onChange={handleImageUpload}
-                    />
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isStreaming}
-                      title={t("agent.uploadFile", "Upload File (Image, PDF, Text)")}
-                      data-testid="button-upload-file"
-                    >
-                      <ImagePlus className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant={entity.isMicOn ? "default" : "ghost"}
-                      onClick={() => {
-                        if (!entityStarted) startEntitySystems();
-                        else entity.toggleMic();
-                      }}
-                      disabled={isStreaming}
-                      title={entity.isMicOn ? t("agent.stopListening", "Stop Listening") : t("agent.startListening", "Voice Input")}
-                      data-testid="button-mic"
-                    >
-                      {entity.isMicOn ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={captureFromCamera}
-                      disabled={isStreaming}
-                      title={t("agent.capture", "Capture Photo")}
-                      data-testid="button-camera"
-                    >
-                      <Camera className="w-4 h-4" />
-                    </Button>
-                    <canvas ref={canvasRef} className="hidden" />
-                  </div>
-                  <Textarea
-                    ref={textareaRef}
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder={t("agent.placeholder", "Message ICE...")}
-                    className="resize-none min-h-[44px] max-h-[200px] text-sm rounded-xl"
-                    rows={1}
-                    disabled={isStreaming}
-                    data-testid="input-agent-message"
-                  />
-                  <Button
-                    size="icon"
-                    onClick={sendMessage}
-                    disabled={isStreaming || (!input.trim() && !imagePreview)}
-                    data-testid="button-send-message"
-                  >
-                    {isStreaming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  </Button>
-                </div>
-                <div className="flex items-center justify-center gap-2 flex-wrap text-[10px] text-muted-foreground" data-testid="text-tools-note">
-                  <Zap className="w-3 h-3 text-primary/50" />
-                  {t("agent.toolsNote", "Infinity — 24 tools: shell, files, web, SQL, code execution, projects, and more. All languages. Zero limits.")}
-                </div>
-              </div>
+            <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
+              <Zap className="w-3 h-3 text-primary/50" />
+              {t("agent.toolsNote", "Infinity — 24 tools: shell, files, web, SQL, code execution, projects, and more. All languages. Zero limits.")}
             </div>
-          </>
-        )}
+          </div>
+        </div>
       </div>
 
       <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>

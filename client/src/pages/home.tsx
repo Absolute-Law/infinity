@@ -195,12 +195,12 @@ export default function HomePage() {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
               <span className="text-lg font-bold text-[hsl(43,76%,50%)]" data-testid="text-ice-name">
-                {t("home.quickChat")}
+                {t("agent.title", "ICE")}
               </span>
               <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             </div>
             <span className="text-sm text-[hsl(0,0%,50%)] block" data-testid="text-ice-desc">
-              {t("agent.description")}
+              {t("agent.entityGreeting", "مرحباً! أنا آيس — مهندس البرمجيات الخاص بك. اكتب فكرتك وسأناقشك فيها وأحسّنها، ثم أبني لك التطبيق كاملاً.")}
             </span>
           </div>
           <ArrowRight className="w-5 h-5 text-[hsl(43,76%,50%,0.5)] shrink-0" />
