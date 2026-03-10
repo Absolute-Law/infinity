@@ -452,7 +452,7 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
         audioRef.current = audio;
 
         audio.onplay = () => {
-          console.log("[Infinity TTS] Server audio playing (Noura)");
+          console.log("[Infinity TTS] Server audio playing");
           setIsSpeaking(true);
         };
         audio.onended = () => {

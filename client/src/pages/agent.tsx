@@ -1175,9 +1175,51 @@ export default function AgentPage() {
                 {isStreaming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               </Button>
             </div>
-            <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
-              <Zap className="w-3 h-3 text-primary/50" />
-              {t("agent.toolsNote", "Infinity — 24 tools: shell, files, web, SQL, code execution, projects, and more. All languages. Zero limits.")}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => entity.toggleTts()}
+                  className={`p-2 rounded-lg transition-all ${entity.isTtsEnabled ? "text-primary bg-primary/10 border border-primary/20" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}
+                  title={entity.isTtsEnabled ? "TTS ON" : "TTS OFF"}
+                  data-testid="input-toggle-tts"
+                >
+                  {entity.isTtsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                </button>
+                <button
+                  onClick={() => entity.toggleMic()}
+                  className={`p-2 rounded-lg transition-all ${entity.isMicOn ? "text-primary bg-primary/10 border border-primary/20" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}
+                  data-testid="input-toggle-mic"
+                >
+                  {entity.isMicOn ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
+                </button>
+                <button
+                  onClick={() => { if (entity.isCameraOn) entity.stopCamera(); else entity.startCamera(); }}
+                  className={`p-2 rounded-lg transition-all ${entity.isCameraOn ? "text-primary bg-primary/10 border border-primary/20" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}
+                  data-testid="input-toggle-camera"
+                >
+                  <Camera className="w-4 h-4" />
+                </button>
+
+                {entity.isTtsEnabled && (
+                  <Select value={entity.selectedVoiceId || "lulwa"} onValueChange={(v) => entity.setSelectedVoiceId(v)}>
+                    <SelectTrigger className="w-[100px] text-[10px] h-7 border-primary/20 ms-1" data-testid="input-select-voice">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {entity.availableVoices.map((v) => (
+                        <SelectItem key={v.id} value={v.id}>
+                          <span className="text-[10px]">{v.name}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                <Zap className="w-3 h-3 text-primary/50" />
+                <span className="hidden sm:inline">{t("agent.toolsNote", "Infinity — 24 tools")}</span>
+              </div>
             </div>
           </div>
         </div>

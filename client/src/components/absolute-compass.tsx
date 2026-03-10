@@ -194,22 +194,23 @@ export function AbsoluteCompass() {
     <>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95"
+        className="fixed bottom-4 end-4 z-[60] w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95"
         style={{
           background: isOpen
-            ? "hsl(0,0%,12%)"
-            : "linear-gradient(135deg, hsl(43,76%,55%) 0%, hsl(38,70%,40%) 100%)",
+            ? "hsla(0,0%,12%,0.85)"
+            : "hsla(43,76%,50%,0.2)",
+          backdropFilter: "blur(12px)",
           boxShadow: isOpen
-            ? "0 0 20px -5px hsla(0,0%,100%,0.1)"
-            : "0 0 30px -3px hsla(43,76%,50%,0.5), 0 0 60px -10px hsla(43,76%,50%,0.3)",
-          border: `2px solid ${isOpen ? "hsla(0,0%,30%,0.5)" : "hsla(43,76%,50%,0.6)"}`,
+            ? "0 0 15px -5px hsla(0,0%,100%,0.1)"
+            : "0 0 20px -5px hsla(43,76%,50%,0.25)",
+          border: `1.5px solid ${isOpen ? "hsla(0,0%,30%,0.4)" : "hsla(43,76%,50%,0.35)"}`,
         }}
         data-testid="button-compass"
       >
         {isOpen ? (
-          <X className="w-5 h-5 sm:w-6 sm:h-6 text-[hsl(0,0%,60%)]" />
+          <X className="w-4 h-4 sm:w-5 sm:h-5 text-[hsl(0,0%,60%)]" />
         ) : (
-          <Compass className="w-5 h-5 sm:w-6 sm:h-6 text-black" />
+          <Compass className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
         )}
       </button>
 
