@@ -507,7 +507,7 @@
       "testVoice": "اختبار الصوت",
       "neuralVoice": "الصوت",
       "autoSelect": "اختيار تلقائي",
-      "engineInfo": "مدعوم بتقنية Web Speech API + Groq TTS — أصوات أنثوية فقط (عربي: لؤلؤة، عائشة، نورة / إنجليزي: Diana, Hannah, Autumn)"
+      "engineInfo": "مدعوم بتقنية Azure Neural TTS + Groq — أصوات أنثوية فقط (عربي: ليلى، لؤلؤة، عائشة، نورة / إنجليزي: Diana, Hannah, Autumn)"
     },
     "governance": {
       "title": "إعدادات الحوكمة",

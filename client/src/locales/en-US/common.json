@@ -507,7 +507,7 @@
       "testVoice": "Test Voice",
       "neuralVoice": "Voice",
       "autoSelect": "Auto-select",
-      "engineInfo": "Powered by Web Speech API + Groq TTS - Female voices only (Arabic: Lulwa, Aisha, Noura / English: Diana, Hannah, Autumn)"
+      "engineInfo": "Powered by Azure Neural TTS + Groq - Female voices only (Arabic: Layla, Lulwa, Aisha, Noura / English: Diana, Hannah, Autumn)"
     },
     "governance": {
       "title": "Governance Settings",

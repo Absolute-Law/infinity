@@ -72,11 +72,11 @@ function getVoiceSettings(): { gender: "male" | "female"; ttsEnabled: boolean; v
         gender: parsed.voiceGender || "female",
         ttsEnabled: parsed.ttsEnabled !== false,
         voiceLang: parsed.voiceLang || "auto",
-        voiceId: parsed.voiceId || "lulwa",
+        voiceId: parsed.voiceId || "layla",
       };
     }
   } catch {}
-  return { gender: "female", ttsEnabled: true, voiceLang: "auto", voiceId: "lulwa" };
+  return { gender: "female", ttsEnabled: true, voiceLang: "auto", voiceId: "layla" };
 }
 
 const TAB_ID = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);

@@ -19,6 +19,7 @@ interface VoiceDef {
 }
 
 const ARABIC_VOICES: VoiceDef[] = [
+  { id: "layla", name: "ليلى", gender: "female", pitch: 1.0, rate: 1.0, style: "azure-neural" },
   { id: "lulwa", name: "لؤلؤة", gender: "female", pitch: 1.0, rate: 1.0, style: "saudi" },
   { id: "aisha", name: "عائشة", gender: "female", pitch: 1.0, rate: 1.0, style: "saudi" },
   { id: "noura", name: "نورة", gender: "female", pitch: 1.0, rate: 1.0, style: "saudi" },
@@ -30,7 +31,15 @@ const ENGLISH_VOICES: VoiceDef[] = [
   { id: "autumn", name: "Autumn", gender: "female", pitch: 1.0, rate: 1.0, style: "natural" },
 ];
 
-const DEFAULT_VOICE_AR = "lulwa";
+const AZURE_VOICE_MAP: Record<string, string> = {
+  "layla": "ar-LB-LaylaNeural",
+  "laila-bh": "ar-BH-LailaNeural",
+  "fatima": "ar-AE-FatimaNeural",
+  "salma": "ar-EG-SalmaNeural",
+  "amina": "ar-DZ-AminaNeural",
+};
+
+const DEFAULT_VOICE_AR = "layla";
 const DEFAULT_VOICE_EN = "diana";
 
 const ALL_VOICES: Record<string, VoiceDef[]> = {
@@ -2040,13 +2049,81 @@ export function registerChatRoutes(app: Express): void {
     res.json(allVoices);
   });
 
+  async function azureTTS(text: string, voiceName: string): Promise<Buffer | null> {
+    const azureKey = process.env.AZURE_SPEECH_KEY;
+    const azureRegion = process.env.AZURE_SPEECH_REGION || "eastus";
+    if (!azureKey) return null;
+
+    const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ar-LB'>
+      <voice name='${voiceName}'>
+        <prosody rate='0%' pitch='0%'>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</prosody>
+      </voice>
+    </speak>`;
+
+    try {
+      const azureRes = await fetch(
+        `https://${azureRegion}.tts.speech.microsoft.com/cognitiveservices/v1`,
+        {
+          method: "POST",
+          headers: {
+            "Ocp-Apim-Subscription-Key": azureKey,
+            "Content-Type": "application/ssml+xml",
+            "X-Microsoft-OutputFormat": "audio-16khz-128kbitrate-mono-mp3",
+          },
+          body: ssml,
+        }
+      );
+
+      if (!azureRes.ok) {
+        const errText = await azureRes.text().catch(() => "Unknown error");
+        console.error(`[TTS-Azure] Error ${azureRes.status}: ${errText}`);
+        return null;
+      }
+
+      const buffer = Buffer.from(await azureRes.arrayBuffer());
+      if (buffer.length < 100) return null;
+      console.log(`[TTS-Azure] Generated ${buffer.length} bytes with voice ${voiceName}`);
+      return buffer;
+    } catch (err: any) {
+      console.error(`[TTS-Azure] Exception: ${err?.message}`);
+      return null;
+    }
+  }
+
+  async function groqTTS(text: string, voice: string, model: string): Promise<Buffer | null> {
+    const groqKey = process.env.GROQ_API_KEY;
+    if (!groqKey) return null;
+
+    try {
+      const groqRes = await fetch("https://api.groq.com/openai/v1/audio/speech", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${groqKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ model, input: text, voice, response_format: "wav" }),
+      });
+
+      if (!groqRes.ok) {
+        const errText = await groqRes.text().catch(() => "Unknown error");
+        console.error(`[TTS-Groq] Error ${groqRes.status}: ${errText}`);
+        return null;
+      }
+
+      const buffer = Buffer.from(await groqRes.arrayBuffer());
+      if (buffer.length < 100) return null;
+      console.log(`[TTS-Groq] Generated ${buffer.length} bytes with voice ${voice}`);
+      return buffer;
+    } catch (err: any) {
+      console.error(`[TTS-Groq] Exception: ${err?.message}`);
+      return null;
+    }
+  }
+
   app.get("/api/tts", async (req: Request, res: Response) => {
     try {
       const text = req.query.text as string;
       if (!text) return res.status(400).json({ error: "Text is required" });
-
-      const groqKey = process.env.GROQ_API_KEY;
-      if (!groqKey) return res.status(500).json({ error: "GROQ_API_KEY not configured" });
 
       const cleanText = text.slice(0, 1500).trim();
       if (!cleanText) return res.status(400).json({ error: "Empty text" });
@@ -2056,52 +2133,51 @@ export function registerChatRoutes(app: Express): void {
       const requestedVoice = (req.query.voice as string) || "";
       const lang = (req.query.lang as string) || "ar";
       const isArabic = lang.startsWith("ar");
-      const validArVoices = ["lulwa", "aisha", "noura"];
+      const validArVoices = ["layla", "lulwa", "aisha", "noura"];
       const validEnVoices = ["diana", "hannah", "autumn"];
 
       let voice: string;
-      let model: string;
       if (isArabic) {
         voice = validArVoices.includes(requestedVoice) ? requestedVoice : DEFAULT_VOICE_AR;
-        model = "canopylabs/orpheus-arabic-saudi";
       } else {
         voice = validEnVoices.includes(requestedVoice) ? requestedVoice : DEFAULT_VOICE_EN;
-        model = "canopylabs/orpheus-v1-english";
       }
 
-      console.log(`[TTS] Using model=${model}, voice=${voice}, lang=${lang}`);
+      console.log(`[TTS] Requested voice=${voice}, lang=${lang}`);
 
-      const groqRes = await fetch("https://api.groq.com/openai/v1/audio/speech", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${groqKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model,
-          input: cleanText,
-          voice,
-          response_format: "wav",
-        }),
-      });
+      let audioBuffer: Buffer | null = null;
+      let contentType = "audio/mp3";
+      let voiceLabel = "ليلى";
 
-      if (!groqRes.ok) {
-        const errText = await groqRes.text().catch(() => "Unknown error");
-        console.error("[TTS] Groq error:", groqRes.status, errText);
-        return res.status(groqRes.status).json({ error: `Groq TTS failed: ${errText}` });
+      const azureVoiceName = AZURE_VOICE_MAP[voice];
+      if (azureVoiceName) {
+        audioBuffer = await azureTTS(cleanText, azureVoiceName);
+        if (audioBuffer) {
+          contentType = "audio/mp3";
+          voiceLabel = "ليلى (Azure)";
+        }
       }
 
-      const audioBuffer = Buffer.from(await groqRes.arrayBuffer());
-      console.log(`[TTS] Audio generated: ${audioBuffer.length} bytes`);
-
-      if (audioBuffer.length < 100) {
-        return res.status(500).json({ error: "TTS returned empty audio" });
+      if (!audioBuffer) {
+        const groqVoice = voice === "layla" ? "lulwa" : voice;
+        const model = isArabic ? "canopylabs/orpheus-arabic-saudi" : "canopylabs/orpheus-v1-english";
+        const groqVoiceFinal = isArabic ? groqVoice : (validEnVoices.includes(groqVoice) ? groqVoice : DEFAULT_VOICE_EN);
+        audioBuffer = await groqTTS(cleanText, groqVoiceFinal, model);
+        if (audioBuffer) {
+          contentType = "audio/wav";
+          voiceLabel = groqVoiceFinal + " (Groq)";
+        }
       }
 
-      res.setHeader("Content-Type", "audio/wav");
+      if (!audioBuffer) {
+        return res.status(500).json({ error: "All TTS providers failed" });
+      }
+
+      console.log(`[TTS] Success: ${audioBuffer.length} bytes via ${voiceLabel}`);
+      res.setHeader("Content-Type", contentType);
       res.setHeader("Content-Length", audioBuffer.length);
       res.setHeader("Cache-Control", "public, max-age=3600");
-      res.setHeader("X-Voice-Name", encodeURIComponent("نورة"));
+      res.setHeader("X-Voice-Name", encodeURIComponent(voiceLabel));
       res.send(audioBuffer);
     } catch (error: any) {
       console.error("[TTS] Error:", error?.message || error);
