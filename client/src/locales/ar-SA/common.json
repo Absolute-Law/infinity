@@ -536,11 +536,12 @@
     "high": "عالي"
   },
   "widget": {
-    "title": "Infinity",
+    "title": "آيس",
+    "iceTitle": "آيس — ICE",
     "autoModel": "اختيار تلقائي",
-    "autoNote": "الاختيار التلقائي للنموذج مفعّل",
-    "placeholder": "اسأل إنفينيتي...",
-    "emptyMessage": "اسأل إنفينيتي أي شيء. الاختيار التلقائي للنموذج مفعّل.",
+    "autoNote": "آيس — الاختيار التلقائي مفعّل",
+    "placeholder": "اسأل آيس...",
+    "emptyMessage": "اسألني أي شيء يا ملكي. أنا آيس.",
     "newSession": "جلسة جديدة"
   },
   "common": {

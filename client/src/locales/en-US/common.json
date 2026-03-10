@@ -536,11 +536,12 @@
     "high": "HIGH"
   },
   "widget": {
-    "title": "Infinity",
+    "title": "ICE",
+    "iceTitle": "ICE — آيس",
     "autoModel": "Auto Select",
-    "autoNote": "Auto model selection enabled",
-    "placeholder": "Ask Infinity...",
-    "emptyMessage": "Ask Infinity anything. Auto model selection is enabled.",
+    "autoNote": "ICE — Auto model selection enabled",
+    "placeholder": "Ask ICE...",
+    "emptyMessage": "Ask me anything, my King. I'm ICE.",
     "newSession": "New Session"
   },
   "common": {

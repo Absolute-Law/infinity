@@ -9,6 +9,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Languages, Download, LogOut, Loader2, X } from "lucide-react";
+import { useState } from "react";
 import { setLocale } from "@/lib/i18n";
 import { usePWA } from "@/hooks/use-pwa";
 import { useAuth } from "@/hooks/use-auth";
@@ -45,6 +46,7 @@ import TerminalPage from "@/pages/terminal";
 import KnowledgeBasePage from "@/pages/knowledge-base";
 import InventionsPage from "@/pages/inventions";
 import AppConverterPage from "@/pages/app-converter";
+import { FloatingWidget } from "@/components/floating-widget";
 
 function PanelRouter() {
   return (
@@ -158,6 +160,7 @@ function AuthenticatedApp() {
   const { i18n } = useTranslation();
   const isArabic = i18n.language === "ar-SA";
   const isICEView = location === "/" || location === "/agent";
+  const [omegaVisible, setOmegaVisible] = useState(false);
 
   return (
     <div className="flex flex-col" style={{ height: "100dvh" }}>
@@ -275,6 +278,11 @@ function AuthenticatedApp() {
       </main>
 
       <AbsoluteCompass />
+      <FloatingWidget
+        visible={omegaVisible}
+        onClose={() => setOmegaVisible(false)}
+        onOpen={() => setOmegaVisible(true)}
+      />
     </div>
   );
 }

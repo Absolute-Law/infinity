@@ -385,7 +385,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
         data-testid="widget-minimized"
       >
         <MiniAnimatedLogo size={22} />
-        <span className="text-xs font-semibold">Infinity</span>
+        <span className="text-xs font-semibold">ICE</span>
         {isStreaming && <Loader2 className="w-3 h-3 animate-spin text-primary" />}
         {lastModel && (
           <Badge variant="outline" className="text-[9px] font-mono" data-testid="widget-badge-model">
@@ -416,7 +416,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
         <GripHorizontal className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
         <MiniAnimatedLogo size={28} />
         <div className="flex-1 min-w-0">
-          <div className="text-xs font-semibold truncate" data-testid="widget-title">{t("widget.title", "Infinity")}</div>
+          <div className="text-xs font-semibold truncate" data-testid="widget-title">{t("widget.iceTitle", "آيس — ICE")}</div>
           <div className="text-[9px] text-muted-foreground flex items-center gap-1 flex-wrap">
             <Cpu className="w-2.5 h-2.5" />
             {lastModel ? (
@@ -441,7 +441,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
               <MiniAnimatedLogo size={40} />
             </div>
             <p className="text-[11px] text-muted-foreground" data-testid="widget-empty-text">
-              {t("widget.emptyMessage", "Ask Infinity anything. Auto model selection is enabled.")}
+              {t("widget.emptyMessage", "اسألني أي شيء يا ملكي. أنا آيس.")}
             </p>
             <div className="flex flex-wrap justify-center gap-1 mt-3">
               {[Terminal, FileCode, Search, BarChart3].map((Icon, i) => (
@@ -520,7 +520,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
                 sendMessage();
               }
             }}
-            placeholder={t("widget.placeholder", "Ask Infinity...")}
+            placeholder={t("widget.placeholder", "اسأل آيس...")}
             className="resize-none min-h-[36px] max-h-[80px] text-[11px] rounded-lg"
             rows={1}
             disabled={isStreaming}
@@ -537,7 +537,7 @@ export function FloatingWidget({ visible, onClose, onOpen, syncConversationId }:
         </div>
         <div className="flex items-center justify-center gap-1.5 mt-1.5 text-[9px] text-muted-foreground flex-wrap">
           <Cpu className="w-2.5 h-2.5" />
-          {t("widget.autoNote", "Auto model selection enabled")}
+          {t("widget.autoNote", "آيس — الاختيار التلقائي مفعّل")}
         </div>
       </div>
     </div>
