@@ -79,6 +79,7 @@ function enforceModelGuard(params: any): void {
   
   if (params.model.startsWith("openrouter/")) return;
   
+  // Force use of free models only
   if (!params.model.endsWith(OPENROUTER_FREE_SUFFIX)) {
     console.warn(`[CostGuard] BLOCKED paid model on OpenRouter: ${params.model} → adding :free`);
     params.model = params.model + OPENROUTER_FREE_SUFFIX;

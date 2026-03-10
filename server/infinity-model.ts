@@ -173,28 +173,28 @@ class InfinityRouter {
   }
 
   selectModel(input: string, domain: DomainType, hasImage: boolean): string {
-    if (hasImage) return "meta-llama/llama-4-scout-17b-16e-instruct";
+    if (hasImage) return "meta-llama/llama-3.2-11b-vision-instruct:free";
 
     const lower = input.toLowerCase();
     for (const kw of VISION_KEYWORDS) {
-      if (lower.includes(kw)) return "meta-llama/llama-4-scout-17b-16e-instruct";
+      if (lower.includes(kw)) return "meta-llama/llama-3.2-11b-vision-instruct:free";
     }
 
     switch (domain) {
       case "reasoning":
-        return "moonshotai/kimi-k2-instruct";
+        return "deepseek/deepseek-r1:free";
       case "coding":
-        return "moonshotai/kimi-k2-instruct";
+        return "qwen/qwen3-coder-480b:free";
       case "creative":
-        return "moonshotai/kimi-k2-instruct";
+        return "google/gemini-2.0-flash-exp:free";
       case "data":
-        return "moonshotai/kimi-k2-instruct";
+        return "qwen/qwen3-coder-480b:free";
       case "research":
-        return "moonshotai/kimi-k2-instruct";
+        return "deepseek/deepseek-r1:free";
       default: {
         const wordCount = input.split(/\s+/).length;
-        if (wordCount < 20) return "llama-3.1-8b-instant";
-        return "moonshotai/kimi-k2-instruct";
+        if (wordCount < 20) return "meta-llama/llama-3.1-8b-instruct:free";
+        return "google/gemini-2.0-flash-exp:free";
       }
     }
   }
