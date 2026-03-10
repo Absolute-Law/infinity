@@ -72,11 +72,11 @@ function getVoiceSettings(): { gender: "male" | "female"; ttsEnabled: boolean; v
         gender: parsed.voiceGender || "female",
         ttsEnabled: parsed.ttsEnabled !== false,
         voiceLang: parsed.voiceLang || "auto",
-        voiceId: parsed.voiceId || "layla",
+        voiceId: parsed.voiceId || "lulwa",
       };
     }
   } catch {}
-  return { gender: "female", ttsEnabled: true, voiceLang: "auto", voiceId: "layla" };
+  return { gender: "female", ttsEnabled: true, voiceLang: "auto", voiceId: "lulwa" };
 }
 
 const TAB_ID = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -328,7 +328,7 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
           setCurrentTranscript("");
         }
         silenceTimerRef.current = null;
-      }, 2000);
+      }, 1200);
     };
 
     recognition.onerror = (e: any) => {

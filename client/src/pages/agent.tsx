@@ -1332,7 +1332,7 @@ export default function AgentPage() {
                 </button>
 
                 {entity.isTtsEnabled && (
-                  <Select value={entity.selectedVoiceId || "layla"} onValueChange={(v) => entity.setSelectedVoiceId(v)}>
+                  <Select value={entity.selectedVoiceId || "lulwa"} onValueChange={(v) => entity.setSelectedVoiceId(v)}>
                     <SelectTrigger className="w-[100px] text-[10px] h-7 border-primary/20 ms-1" data-testid="input-select-voice">
                       <SelectValue />
                     </SelectTrigger>
@@ -1503,7 +1503,7 @@ export default function AgentPage() {
 
                   {entity.isTtsEnabled && entity.availableVoices.length > 0 && (
                     <div className="px-2 py-1">
-                      <Select value={entity.selectedVoiceId || "layla"} onValueChange={(v) => entity.setSelectedVoiceId(v)}>
+                      <Select value={entity.selectedVoiceId || "lulwa"} onValueChange={(v) => entity.setSelectedVoiceId(v)}>
                         <SelectTrigger className="w-full text-[11px] h-8 border-primary/20" data-testid="select-tts-voice">
                           <Volume2 className="w-3 h-3 shrink-0 text-primary" />
                           <SelectValue />
@@ -1646,7 +1646,7 @@ export default function AgentPage() {
                   <button
                     onClick={() => entity.toggleTts()}
                     className={`p-1.5 rounded-md transition-colors ${entity.isTtsEnabled ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground"}`}
-                    title={entity.isTtsEnabled ? "Layla ON" : "Layla OFF"}
+                    title={entity.isTtsEnabled ? "Lulwa ON" : "Lulwa OFF"}
                     data-testid="workflow-toggle-tts"
                   >
                     {entity.isTtsEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
