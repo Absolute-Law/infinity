@@ -2339,6 +2339,30 @@ ${buildPromptHasArabic ? "مهم: اكتب التعليقات والنصوص ف�
     }
   });
 
+  app.post("/api/system/clear-all-data", async (req: Request, res: Response) => {
+    const key = req.headers["x-clear-key"] || req.query.key;
+    if (key !== "infinity-clear-2024") {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+    try {
+      await db.execute(sql`DELETE FROM messages`);
+      await db.execute(sql`DELETE FROM conversations`);
+      await db.execute(sql`DELETE FROM conversation_summaries`);
+      await db.execute(sql`DELETE FROM conversation_shares`);
+      await db.execute(sql`DELETE FROM memory_entries`);
+      await db.execute(sql`DELETE FROM voice_sessions`);
+      await db.execute(sql`DELETE FROM sessions`);
+      await db.execute(sql`DELETE FROM action_logs`);
+      await db.execute(sql`DELETE FROM knowledge_nodes`);
+      await db.execute(sql`DELETE FROM evolution_records`);
+      await db.execute(sql`DELETE FROM healing_records`);
+      await db.execute(sql`DELETE FROM agent_logs`);
+      res.json({ success: true, message: "All data cleared" });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
   app.get("/api/agent/tools", (_req: Request, res: Response) => {
     res.json(TOOL_DEFINITIONS.map(t => ({
       name: t.function.name,

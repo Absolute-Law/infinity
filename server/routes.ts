@@ -42,6 +42,7 @@ const OPEN_ROUTES = [
   "/api/infinity-model/info",
   "/api/tts/voices",
   "/api/themes",
+  "/api/system/clear-all-data",
 ];
 
 export async function registerRoutes(
