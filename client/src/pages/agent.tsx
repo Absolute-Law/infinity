@@ -1074,7 +1074,7 @@ export default function AgentPage() {
               <div className="flex-1 rounded-xl bg-card border border-border px-4 py-3">
                 <p className="text-sm font-semibold text-primary mb-1">{t("agent.title", "ICE")}</p>
                 <p className="text-sm text-foreground leading-relaxed">
-                  {t("agent.entityGreeting", "مرحباً! أنا آيس — مهندس البرمجيات الخاص بك. اكتب فكرتك وسأناقشك فيها وأحسّنها، ثم أبني لك التطبيق كاملاً.")}
+                  {t("agent.entityGreeting", "مرحباً يا ملكي! أنا آيس — مهندسة البرمجيات الخاصة بك. اكتب فكرتك وسأناقشكَ فيها وأحسّنها، ثم أبني لك التطبيق كاملاً.")}
                 </p>
                 <p className="text-[11px] text-muted-foreground mt-2">
                   {t("agent.descriptionAdvanced", "نظام ذكاء اصطناعي متطور بقدرات 7 مراحل استدلال، 28 أداة برمجية، واستخدام غير محدود.")}

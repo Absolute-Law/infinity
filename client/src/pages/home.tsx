@@ -215,7 +215,7 @@ export default function HomePage() {
               <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             </div>
             <span className="text-sm text-[hsl(0,0%,50%)] block" data-testid="text-ice-desc">
-              {t("agent.entityGreeting", "مرحباً! أنا آيس — مهندس البرمجيات الخاص بك. اكتب فكرتك وسأناقشك فيها وأحسّنها، ثم أبني لك التطبيق كاملاً.")}
+              {t("agent.entityGreeting", "مرحباً يا ملكي! أنا آيس — مهندسة البرمجيات الخاصة بك. اكتب فكرتك وسأناقشكَ فيها وأحسّنها، ثم أبني لك التطبيق كاملاً.")}
             </span>
           </div>
           <ArrowRight className="w-5 h-5 text-[hsl(43,76%,50%,0.5)] shrink-0" />

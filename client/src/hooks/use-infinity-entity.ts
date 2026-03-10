@@ -299,6 +299,10 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
     let finalTranscript = "";
 
     recognition.onresult = (event: any) => {
+      if (speakingRef.current) {
+        return;
+      }
+
       let interim = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
@@ -314,6 +318,9 @@ export function useInfinityEntity(options: UseInfinityEntityOptions = {}): UseIn
 
       if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = setTimeout(() => {
+        if (speakingRef.current) {
+          return;
+        }
         const text = finalTranscript.trim();
         if (text && onVoiceInputRef.current) {
           onVoiceInputRef.current(text);
