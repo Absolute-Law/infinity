@@ -138,8 +138,22 @@ interface ToolResultEvent {
   id: string;
 }
 
+interface WorkflowStep {
+  step: string;
+  stepAr: string;
+  status: string;
+  detail?: string;
+  timestamp: number;
+}
+
+interface TokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
 interface StreamEvent {
-  type: "token" | "tool_call" | "tool_result" | "done" | "error" | "orchestration";
+  type: "token" | "tool_call" | "tool_result" | "done" | "error" | "orchestration" | "workflow_step" | "status";
   content?: string;
   tool?: string;
   args?: Record<string, any>;
@@ -149,6 +163,8 @@ interface StreamEvent {
   toolCalls?: number;
   event?: string;
   orchestration?: any;
+  tokenUsage?: TokenUsage;
+  workflowSteps?: WorkflowStep[];
 }
 
 interface OrchestrationInfo {
@@ -432,6 +448,8 @@ export default function AgentPage() {
   const [maxRounds, setMaxRounds] = useState(15);
   const [completedSteps, setCompletedSteps] = useState(0);
   const [orchestration, setOrchestration] = useState<OrchestrationInfo | null>(null);
+  const [workflowSteps, setWorkflowSteps] = useState<WorkflowStep[]>([]);
+  const [tokenUsage, setTokenUsage] = useState<TokenUsage | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [entityStarted, setEntityStarted] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
@@ -655,6 +673,8 @@ export default function AgentPage() {
     setMaxRounds(15);
     setCompletedSteps(0);
     setOrchestration(null);
+    setWorkflowSteps([]);
+    setTokenUsage(null);
     setAgentStatus(t("agent.thinking", "Thinking..."));
 
     try {
@@ -743,8 +763,24 @@ export default function AgentPage() {
                   setCompletedSteps(prev => prev + 1);
                 }
 
+                if (event.type === "workflow_step") {
+                  const ws = event as any;
+                  setWorkflowSteps(prev => {
+                    const existing = prev.findIndex(s => s.step === ws.step && s.status !== "done");
+                    if (existing >= 0) {
+                      const updated = [...prev];
+                      updated[existing] = { step: ws.step, stepAr: ws.stepAr, status: ws.status, detail: ws.detail, timestamp: ws.timestamp };
+                      return updated;
+                    }
+                    return [...prev, { step: ws.step, stepAr: ws.stepAr, status: ws.status, detail: ws.detail, timestamp: ws.timestamp }];
+                  });
+                }
+
                 if (event.type === "done") {
                   setAgentStatus("");
+                  if (event.tokenUsage) {
+                    setTokenUsage(event.tokenUsage);
+                  }
                   const orch = (event as any).orchestration;
                   if (orch?.orchestrated) {
                     setOrchestration(prev => prev ? {
@@ -1025,6 +1061,62 @@ export default function AgentPage() {
                 {orchestration.currentAgentAr || orchestration.currentAgent} • {orchestration.currentModel.split("/").pop()?.replace(":free", "")}
               </div>
             )}
+          </div>
+        )}
+
+        {workflowSteps.length > 0 && (
+          <div className="mt-2 p-2.5 rounded-md bg-card border border-border space-y-1" data-testid="container-workflow">
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center gap-1.5 text-[11px]">
+                <Activity className="w-3.5 h-3.5 text-primary" />
+                <span className="font-semibold text-primary">{t("agent.workflowSteps", "خطوات التنفيذ")}</span>
+              </div>
+              {tokenUsage && tokenUsage.totalTokens > 0 && (
+                <div className="flex items-center gap-1.5" data-testid="container-token-usage">
+                  <Badge variant="outline" className="text-[9px] font-mono gap-1 border-primary/30">
+                    <Zap className="w-2.5 h-2.5 text-primary" />
+                    {tokenUsage.totalTokens.toLocaleString()} tokens
+                  </Badge>
+                  <Badge variant="outline" className="text-[8px] font-mono text-muted-foreground">
+                    ↑{tokenUsage.promptTokens.toLocaleString()} ↓{tokenUsage.completionTokens.toLocaleString()}
+                  </Badge>
+                </div>
+              )}
+            </div>
+            {workflowSteps.map((ws, idx) => {
+              const stepIcons: Record<string, any> = {
+                analyze: Brain,
+                orchestrate: Crown,
+                model_select: Cpu,
+                generate: Sparkles,
+                tool_exec: Terminal,
+                complete: CheckCircle2,
+              };
+              const StepIcon = stepIcons[ws.step] || Activity;
+              const isDone = ws.status === "done";
+              const isRunning = ws.status === "running";
+              return (
+                <div key={`${ws.step}-${idx}`} className="flex items-center gap-2 text-[10px]" data-testid={`workflow-step-${ws.step}-${idx}`}>
+                  <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${isDone ? "bg-emerald-500/20" : isRunning ? "bg-primary/20" : "bg-muted"}`}>
+                    {isRunning ? (
+                      <Loader2 className="w-2.5 h-2.5 animate-spin text-primary" />
+                    ) : isDone ? (
+                      <StepIcon className="w-2.5 h-2.5 text-emerald-500" />
+                    ) : (
+                      <StepIcon className="w-2.5 h-2.5 text-muted-foreground" />
+                    )}
+                  </div>
+                  <span className={`${isDone ? "text-foreground" : isRunning ? "text-primary font-medium" : "text-muted-foreground"}`}>
+                    {ws.stepAr}
+                  </span>
+                  {ws.detail && (
+                    <span className="text-[9px] text-muted-foreground truncate max-w-[200px]" title={ws.detail}>
+                      — {ws.detail}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
 

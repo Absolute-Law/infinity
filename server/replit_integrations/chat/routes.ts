@@ -1706,6 +1706,22 @@ export function registerChatRoutes(app: Express): void {
       const allToolResults: any[] = [];
       let toolRound = 0;
       let currentSubtaskIdx = 0;
+      let totalPromptTokens = 0;
+      let totalCompletionTokens = 0;
+      let totalTokens = 0;
+      const workflowSteps: { step: string; stepAr: string; status: string; detail?: string; timestamp: number }[] = [];
+
+      const emitStep = (step: string, stepAr: string, status: string, detail?: string) => {
+        const entry = { step, stepAr, status, detail, timestamp: Date.now() };
+        workflowSteps.push(entry);
+        res.write(`data: ${JSON.stringify({ type: "workflow_step", ...entry })}\n\n`);
+      };
+
+      emitStep("analyze", "تحليل الطلب", "done", content.slice(0, 80));
+      if (orchestrationPlan?.isComplex) {
+        emitStep("orchestrate", "تخطيط المهام", "done", orchestrationPlan.strategy);
+      }
+      emitStep("model_select", "اختيار النموذج", "done", model.split("/").pop()?.replace(":free", ""));
 
       while (toolRound < MAX_TOOL_ROUNDS) {
         toolRound++;
@@ -1752,8 +1768,9 @@ export function registerChatRoutes(app: Express): void {
 
         if (!chiefRetryResult) {
           const errMsg = "All AI models are temporarily busy. Please try again in a moment.";
+          emitStep("error", "فشل الاتصال بالنموذج", "done", errMsg);
           res.write(`data: ${JSON.stringify({ type: "token", content: errMsg })}\n\n`);
-          res.write(`data: ${JSON.stringify({ type: "done" })}\n\n`);
+          res.write(`data: ${JSON.stringify({ type: "done", tokenUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, workflowSteps })}\n\n`);
           fullResponse = errMsg;
           await chatStorage.createMessage(conversationId, "assistant", fullResponse, "text");
           res.end();
@@ -1766,12 +1783,21 @@ export function registerChatRoutes(app: Express): void {
           model = chiefRetryResult.model;
         }
 
+        if (response.usage) {
+          totalPromptTokens += response.usage.prompt_tokens || 0;
+          totalCompletionTokens += response.usage.completion_tokens || 0;
+          totalTokens += response.usage.total_tokens || 0;
+        }
+
         const choice = response.choices[0];
         if (!choice) break;
 
         const message = choice.message;
 
         if (message.content) {
+          if (toolRound === 1 && !fullResponse) {
+            emitStep("generate", "توليد الرد", "running");
+          }
           fullResponse += message.content;
           res.write(`data: ${JSON.stringify({ type: "token", content: message.content })}\n\n`);
         }
@@ -1790,6 +1816,8 @@ export function registerChatRoutes(app: Express): void {
             try {
               fnArgs = JSON.parse(fn.arguments);
             } catch {}
+
+            emitStep("tool_exec", `تنفيذ أداة: ${fnName}`, "running", JSON.stringify(fnArgs).slice(0, 100));
 
             res.write(`data: ${JSON.stringify({
               type: "tool_call",
@@ -1898,12 +1926,34 @@ export function registerChatRoutes(app: Express): void {
         status: "completed",
       }).catch(err => console.warn("Action log failed:", err));
 
+      emitStep("generate", "توليد الرد", "done");
+      emitStep("complete", "اكتمل", "done");
+
+      const finalSteps: typeof workflowSteps = [];
+      const seenSteps = new Map<string, number>();
+      for (const ws of workflowSteps) {
+        const key = ws.step === "tool_exec" ? `${ws.step}_${ws.detail}` : ws.step;
+        const existingIdx = seenSteps.get(key);
+        if (existingIdx !== undefined) {
+          finalSteps[existingIdx] = ws;
+        } else {
+          seenSteps.set(key, finalSteps.length);
+          finalSteps.push(ws);
+        }
+      }
+
       res.write(`data: ${JSON.stringify({ 
         type: "done", 
         toolCalls: allToolCalls.length, 
         model, 
         autoSelected: isAutoMode,
         orchestration: orchestrationSummary,
+        tokenUsage: {
+          promptTokens: totalPromptTokens,
+          completionTokens: totalCompletionTokens,
+          totalTokens: totalTokens,
+        },
+        workflowSteps: finalSteps,
       })}\n\n`);
       res.end();
     } catch (error: any) {

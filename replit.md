@@ -24,7 +24,9 @@ The system employs a React + TypeScript frontend built with Vite, TanStack Query
 - **All-Language Code Support**: Supports execution and management of code in JavaScript/TypeScript, Python, Go, Rust, C/C++, Java, C#, PHP, Ruby, Dart, Lua, Bash, and SQL.
 - **Project Building**: Can create projects from 14 templates within `projects/{userId}/` or from scratch. Projects can be packaged as ZIP, live-previewed, and deployment configurations (Dockerfile, docker-compose.yml, nginx.conf, .env.example, DEPLOY.md) are auto-generated.
 - **Safety Features**: Includes a blocked commands list, path traversal protection, command timeouts, per-user project isolation, and governance rules. SQL safety includes blocking critical operations and requiring WHERE clauses.
-- **Streaming**: Server-Sent Events (SSE) provide real-time rendering of tool execution and orchestration progress.
+- **Streaming**: Server-Sent Events (SSE) provide real-time rendering of tool execution and orchestration progress. Includes `workflow_step` events showing ICE's thinking steps (analyze, model_select, tool_exec, generate, complete) and token usage (`promptTokens`, `completionTokens`, `totalTokens`) in the `done` event.
+- **Workflow Panel & Token Counter**: Real-time panel showing ICE's execution steps with icons and status (running/done). Token usage badge displays total tokens, input tokens (↑), and output tokens (↓) after each response.
+- **Trust & Honesty Law**: System prompt enforces absolute honesty — lying, faking tasks, hiding errors, or deception equals immediate shutdown. No warnings, no second chances.
 - **Task Lifecycle**: Tasks transition through states: pending, planning, planned, confirming, executing, completed/failed/stopped/rejected/halted.
 - **Two-Phase Approval**: A critical workflow requiring plan approval (Phase A) and execution approval (Phase B) before execution.
 - **Risk Scoring**: Tasks are assigned a risk score from 0-100.
