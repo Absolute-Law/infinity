@@ -1128,5 +1128,30 @@
     "fromDocument": "From document",
     "totalDocuments": "Total Documents",
     "totalChunks": "Total Chunks"
+  },
+  "widget": {
+    "title": "Quick Chat with ICE",
+    "iceTitle": "ICE — آيس",
+    "autoModel": "Auto Select",
+    "emptyMessage": "Ask me anything, my King. I am ICE.",
+    "placeholder": "Ask ICE...",
+    "autoNote": "ICE — Auto-select enabled"
+  },
+  "agent": {
+    "thinking": "ICE is thinking...",
+    "processing": "Processing...",
+    "usingTool": "Using tool: {{tool}}",
+    "noOutput": "(no output)",
+    "emptyResponse": "No response was received. Please try again.",
+    "toolLabel_execute_shell": "Execute Shell",
+    "toolLabel_read_file": "Read File",
+    "toolLabel_write_file": "Write File",
+    "toolLabel_list_directory": "List Directory",
+    "toolLabel_search_files": "Search Files",
+    "toolLabel_analyze_code": "Analyze Code",
+    "toolLabel_system_info": "System Info",
+    "toolLabel_create_project": "Create Project",
+    "toolLabel_package_project": "Package Project",
+    "toolLabel_list_projects": "List Projects"
   }
 }

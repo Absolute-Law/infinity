@@ -1136,5 +1136,30 @@
     "fromDocument": "من مستند",
     "totalDocuments": "إجمالي المستندات",
     "totalChunks": "إجمالي الأجزاء"
+  },
+  "widget": {
+    "title": "محادثة سريعة مع آيس",
+    "iceTitle": "آيس — ICE",
+    "autoModel": "اختيار تلقائي",
+    "emptyMessage": "اسألني أي شيء يا ملكي. أنا آيس.",
+    "placeholder": "اسأل آيس...",
+    "autoNote": "آيس — الاختيار التلقائي مفعّل"
+  },
+  "agent": {
+    "thinking": "آيس تفكر...",
+    "processing": "جارٍ المعالجة...",
+    "usingTool": "تستخدم أداة: {{tool}}",
+    "noOutput": "(لا يوجد مخرجات)",
+    "emptyResponse": "لم يتم استلام رد. حاول مرة أخرى.",
+    "toolLabel_execute_shell": "تنفيذ أمر",
+    "toolLabel_read_file": "قراءة ملف",
+    "toolLabel_write_file": "كتابة ملف",
+    "toolLabel_list_directory": "عرض المجلد",
+    "toolLabel_search_files": "بحث في الملفات",
+    "toolLabel_analyze_code": "تحليل الكود",
+    "toolLabel_system_info": "معلومات النظام",
+    "toolLabel_create_project": "إنشاء مشروع",
+    "toolLabel_package_project": "تجميع المشروع",
+    "toolLabel_list_projects": "عرض المشاريع"
   }
 }
