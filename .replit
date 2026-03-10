@@ -52,3 +52,4 @@ integrations = ["javascript_openrouter_ai_integrations:2.0.0", "javascript_log_i
 [userenv.shared]
 LOCAL_AI_URL = ""
 LOCAL_AI_MODEL = "default"
+AZURE_SPEECH_REGION = "eastus"
