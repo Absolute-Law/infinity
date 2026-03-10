@@ -50,6 +50,12 @@ The system employs a React + TypeScript frontend built with Vite, TanStack Query
 - **RAG Knowledge Base System**: Allows uploading documents for auto-chunking and keyword-indexing. The AI searches this knowledge base to inject relevant context and source citations into responses.
 - **Infinity Model (v3.0)**: A custom multi-layered AI orchestration engine with a 7-stage processing pipeline, 4 modes, 6 auto-detected domains, multi-model ensemble, bilingual domain prompts, and response quality scoring.
 
+## Security
+- **Rate Limiting** (`express-rate-limit` in `server/index.ts`): Global (120 req/min), Chat (30/min per user), TTS (20/min), Auth (30/15min). Applied before all routes.
+- **SESSION_SECRET**: Stored as Replit secret. Fallback generates random 32-byte hex if missing (logs warning). No more hardcoded default.
+- **Request Size Limit**: 10MB for JSON and URL-encoded bodies.
+- **TODO items remaining**: input sanitization, execute_shell whitelist, CORS, DB encryption.
+
 ## Cost Protection
 - **CostGuard System** (`server/cost-guard.ts`): Prevents any paid API calls. All OpenRouter calls are forced to use `:free` suffix. Daily call limit of 5,000 prevents runaway costs. Status visible at `/api/infinity/status`.
 - **SafeOpenRouterClient**: A proxy wrapper that intercepts every OpenRouter API call and forces `:free` suffix on any model that doesn't have it. Used in all three entry points: `infinity-routes.ts`, `chat/routes.ts`, and `routes.ts`.

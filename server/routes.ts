@@ -17,7 +17,7 @@ import { ragEngine } from "./rag-engine";
 import OpenAI from "openai";
 import { createSafeOpenRouterClient } from "./cost-guard";
 
-const HMAC_SECRET = process.env.SESSION_SECRET || "infinity-default-secret-change-me";
+const HMAC_SECRET = process.env.SESSION_SECRET || (() => { console.warn("[SECURITY] SESSION_SECRET not set! Using random fallback."); return randomUUID() + randomUUID(); })();
 const TOKEN_TTL_SECONDS = 300;
 
 let LOCKDOWN_ACTIVE = false;

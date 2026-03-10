@@ -52,8 +52,9 @@
 - `execute_shell` tool يسمح بتنفيذ أي أمر بدون sandboxing حقيقي
 
 **الإصلاح المطلوب**:
-- [ ] نقل `SESSION_SECRET` إلى environment variable عشوائي وقوي
-- [ ] إضافة rate limiting باستخدام `express-rate-limit` (مثلاً: 30 طلب/دقيقة للـ chat)
+- [x] نقل `SESSION_SECRET` إلى environment variable عشوائي وقوي ✅ (موجود كـ secret + fallback عشوائي آمن بدلاً من القيمة الثابتة)
+- [x] إضافة rate limiting باستخدام `express-rate-limit` ✅ (global: 120/min, chat: 30/min, TTS: 20/min, auth: 30/15min)
+- [x] إضافة حد لحجم الطلبات (10MB) ✅
 - [ ] إضافة input sanitization وvalidation لكل الـ endpoints
 - [ ] تقييد `execute_shell` بقائمة أوامر مسموحة (whitelist)
 - [ ] إضافة CORS headers صحيحة
