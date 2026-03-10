@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2, Globe, MoreVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { AskICEButton } from "@/components/ask-ice-button";
+
 
 interface Project {
   name: string;
@@ -79,6 +81,7 @@ export default function PublishedPage() {
           </div>
         )}
       </div>
+      <AskICEButton promptAr="ساعدني في إدارة التطبيقات المنشورة" promptEn="Help me manage published apps" />
     </div>
   );
 }

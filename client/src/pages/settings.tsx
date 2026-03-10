@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Settings as SettingsIcon, Globe, Mic, Shield, Volume2 } from "lucide-react";
+import { AskICEButton } from "@/components/ask-ice-button";
+
 
 interface InfinitySettings {
   voiceEnabled: boolean;
@@ -245,6 +247,7 @@ export default function Settings() {
           </Button>
         </div>
       </div>
+      <AskICEButton promptAr="ساعدني في ضبط إعدادات المنصة" promptEn="Help me configure platform settings" />
     </div>
   );
 }

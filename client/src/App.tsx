@@ -44,6 +44,7 @@ import InfinityEnginePage from "@/pages/infinity-engine";
 import TerminalPage from "@/pages/terminal";
 import KnowledgeBasePage from "@/pages/knowledge-base";
 import InventionsPage from "@/pages/inventions";
+import AppConverterPage from "@/pages/app-converter";
 
 function PanelRouter() {
   return (
@@ -74,6 +75,7 @@ function PanelRouter() {
       <Route path="/terminal" component={TerminalPage} />
       <Route path="/knowledge-base" component={KnowledgeBasePage} />
       <Route path="/inventions" component={InventionsPage} />
+      <Route path="/app-converter" component={AppConverterPage} />
       <Route component={NotFound} />
     </Switch>
   );

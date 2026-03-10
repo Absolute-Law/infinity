@@ -27,6 +27,7 @@ import {
   Mic,
   Activity,
   Clock,
+  RefreshCw,
   type LucideIcon,
 } from "lucide-react";
 
@@ -55,6 +56,7 @@ const DIRECTIONS: Record<string, CompassDirection> = {
       { id: "knowledge-base", labelAr: "قاعدة المعرفة", labelEn: "Knowledge Base", path: "/knowledge-base", icon: BookOpen },
       { id: "inventions", labelAr: "اختراعات", labelEn: "Inventions", path: "/inventions", icon: Zap },
       { id: "voice", labelAr: "صوتي", labelEn: "Voice", path: "/voice", icon: Mic },
+      { id: "app-converter", labelAr: "محوّل التطبيقات", labelEn: "App Converter", path: "/app-converter", icon: RefreshCw },
     ],
   },
   east: {

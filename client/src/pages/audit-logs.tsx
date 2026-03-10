@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
+import { AskICEButton } from "@/components/ask-ice-button";
+
 
 export default function AuditLogs() {
   const [severityFilter, setSeverityFilter] = useState<string>("all");
@@ -183,6 +185,7 @@ export default function AuditLogs() {
           </div>
         )}
       </div>
+      <AskICEButton promptAr="حلل سجلات التدقيق وأظهر الأنماط المهمة" promptEn="Analyze audit logs and show important patterns" />
     </div>
   );
 }

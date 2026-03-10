@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RiskBadge } from "@/components/status-badge";
+import { AskICEButton } from "@/components/ask-ice-button";
 import {
   Mic,
   MicOff,
@@ -349,6 +350,7 @@ export default function VoiceConsole() {
           )}
         </CardContent>
       </Card>
+      <AskICEButton promptAr="ساعدني في إعداد نظام الصوت" promptEn="Help me set up the voice system" />
     </div>
   );
 }

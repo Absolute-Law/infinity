@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Shield, ShieldCheck, ShieldAlert, Lock, CheckCircle2, XCircle, RefreshCw } from "lucide-react";
+import { AskICEButton } from "@/components/ask-ice-button";
+
 
 interface AuthorityStatus {
   profile: {
@@ -239,6 +241,7 @@ export default function Authority() {
           )}
         </CardContent>
       </Card>
+      <AskICEButton promptAr="ساعدني في إدارة الصلاحيات والأمان" promptEn="Help me manage permissions and security" />
     </div>
   );
 }

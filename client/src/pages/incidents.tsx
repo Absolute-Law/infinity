@@ -12,6 +12,8 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { AskICEButton } from "@/components/ask-ice-button";
+
 
 const typeConfig: Record<string, { labelKey: string; icon: React.ReactNode; variant: "destructive" | "outline" | "secondary"; className?: string }> = {
   DRIFT: {
@@ -198,6 +200,7 @@ export default function Incidents() {
           </div>
         </div>
       </div>
+      <AskICEButton promptAr="راجع الحوادث واقترح حلولاً" promptEn="Review incidents and suggest solutions" />
     </div>
   );
 }

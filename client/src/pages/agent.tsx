@@ -103,6 +103,7 @@ import { Input } from "@/components/ui/input";
 import type { Conversation, Message } from "@shared/schema";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useInfinityEntity } from "@/hooks/use-infinity-entity";
+import { useICEBridgeListener } from "@/hooks/use-ice-bridge";
 
 interface AgentModel {
   id: string;
@@ -467,6 +468,30 @@ export default function AgentPage() {
       sendMessageRef.current?.();
     }, 100);
   }, [isStreaming]);
+
+  const pendingBridgePromptRef = useRef<string | null>(null);
+
+  const handleICEBridgePrompt = useCallback((prompt: string) => {
+    if (isStreaming) {
+      pendingBridgePromptRef.current = prompt;
+      return;
+    }
+    setInput(prompt);
+    setTimeout(() => {
+      textareaRef.current?.focus();
+    }, 100);
+  }, [isStreaming]);
+
+  useEffect(() => {
+    if (!isStreaming && pendingBridgePromptRef.current) {
+      const p = pendingBridgePromptRef.current;
+      pendingBridgePromptRef.current = null;
+      setInput(p);
+      setTimeout(() => textareaRef.current?.focus(), 100);
+    }
+  }, [isStreaming]);
+
+  useICEBridgeListener(handleICEBridgePrompt);
 
   const entity = useInfinityEntity({
     onVoiceInput: handleVoiceInput,

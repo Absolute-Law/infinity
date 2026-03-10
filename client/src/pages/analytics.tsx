@@ -4,6 +4,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Users, MapPin, Globe, Heart, Loader2, Clock } from "lucide-react";
+import { AskICEButton } from "@/components/ask-ice-button";
+
 
 interface UserStats {
   totalUsers: number;
@@ -226,6 +228,7 @@ export default function Analytics() {
           )}
         </Card>
       </div>
+      <AskICEButton promptAr="حلل بيانات المستخدمين وأظهر الرؤى" promptEn="Analyze user data and show insights" />
     </div>
   );
 }

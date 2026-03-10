@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { BookOpen, Search, Plus, Trash2, FileText, Tag, Database } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { AskICEButton } from "@/components/ask-ice-button";
+
 
 interface RagDocument {
   id: string;
@@ -346,6 +348,7 @@ export default function KnowledgeBase() {
           </div>
         )}
       </div>
+      <AskICEButton promptAr="ساعدني في تنظيم قاعدة المعرفة" promptEn="Help me organize the knowledge base" />
     </div>
   );
 }

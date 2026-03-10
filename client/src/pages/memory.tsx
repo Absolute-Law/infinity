@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Brain, Search, Star, Archive, Plus, Tag } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { AskICEButton } from "@/components/ask-ice-button";
+
 
 const typeConfig: Record<string, { label: string; className: string }> = {
   episodic: {
@@ -368,6 +370,7 @@ export default function Memory() {
           ))}
         </div>
       )}
+      <AskICEButton promptAr="راجع الذاكرة واسترجع المعلومات المهمة" promptEn="Review memory and retrieve important info" />
     </div>
   );
 }

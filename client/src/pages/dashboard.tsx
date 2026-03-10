@@ -35,6 +35,8 @@ import {
   Search,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { AskICEButton } from "@/components/ask-ice-button";
+
 
 function CreateTaskDialog() {
   const [open, setOpen] = useState(false);
@@ -270,6 +272,7 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+      <AskICEButton promptAr="ساعدني في إدارة المهام وتحليل الأداء" promptEn="Help me manage tasks and analyze performance" />
     </div>
   );
 }
