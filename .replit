@@ -21,7 +21,6 @@ PORT = "5000"
 deploymentTarget = "autoscale"
 run = ["npm", "run", "start"]
 build = ["npm", "run", "build"]
-publicDir = "dist/public"
 
 [workflows]
 runButton = "Project"
@@ -36,13 +35,17 @@ task = "workflow.run"
 args = "Start application"
 
 [[workflows.workflow]]
-name = "Start application"
+name = "Run Fullstack App"
 author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "Npm start"
 
 [agent]
 integrations = ["javascript_openrouter_ai_integrations:2.0.0", "javascript_log_in_with_replit:2.0.0"]
