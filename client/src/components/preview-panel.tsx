@@ -61,7 +61,7 @@ export function PreviewPanel({ content, title, projectUrl, onClose }: PreviewPan
       className={`flex flex-col bg-[hsl(0,0%,5%)] ${
         isFullscreen
           ? "fixed inset-0 z-[100]"
-          : "h-full border-s border-border"
+          : "w-1/2 h-full border-s border-border"
       }`}
       data-testid="preview-panel"
     >
@@ -141,6 +141,7 @@ export function PreviewPanel({ content, title, projectUrl, onClose }: PreviewPan
             key={iframeKey}
             ref={iframeRef}
             src={projectUrl}
+            sandbox="allow-scripts allow-same-origin allow-modals allow-forms allow-popups"
             className="w-full h-full border-0"
             title={title || "Preview"}
             data-testid="iframe-preview-panel"

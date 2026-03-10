@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PreviewPanel, extractPreviewContent, extractProjectPreview } from "@/components/preview-panel";
 import {
   Select,
   SelectContent,
@@ -96,6 +97,7 @@ import {
   VolumeX,
   ChevronUp,
   Palette,
+  AppWindow,
 } from "lucide-react";
 import { useTheme, COLOR_THEMES } from "@/components/theme-provider";
 import { Input } from "@/components/ui/input";
@@ -456,6 +458,9 @@ export default function AgentPage() {
   const [convDrawerOpen, setConvDrawerOpen] = useState(false);
   const [featuresDrawerOpen, setFeaturesDrawerOpen] = useState(false);
   const [workflowBarOpen, setWorkflowBarOpen] = useState(false);
+  const [previewContent, setPreviewContent] = useState<string | null>(null);
+  const [previewProjectUrl, setPreviewProjectUrl] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const colorThemeActions = useTheme();
   const [, navigate] = useLocation();
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -465,6 +470,8 @@ export default function AgentPage() {
   const pendingVoiceRef = useRef<string | null>(null);
 
   const sendMessageRef = useRef<((convId?: string) => void) | null>(null);
+  const liveToolCallsRef = useRef<ToolCallEvent[]>([]);
+  const liveToolResultsRef = useRef<ToolResultEvent[]>([]);
 
   useEffect(() => {
     if (initialConvId && initialPrompt && !autoSendDone && !isStreaming) {
@@ -668,6 +675,8 @@ export default function AgentPage() {
     setStreamingContent("");
     setLiveToolCalls([]);
     setLiveToolResults([]);
+    liveToolCallsRef.current = [];
+    liveToolResultsRef.current = [];
     setCurrentRound(0);
     setMaxRounds(15);
     setCompletedSteps(0);
@@ -751,14 +760,22 @@ export default function AgentPage() {
 
                 if (event.type === "tool_call") {
                   setAgentStatus(t("agent.usingTool", "Using tool: {{tool}}", { tool: getToolLabel(event.tool!, t) }));
-                  setLiveToolCalls(prev => [...prev, event as ToolCallEvent]);
+                  setLiveToolCalls(prev => {
+                    const updated = [...prev, event as ToolCallEvent];
+                    liveToolCallsRef.current = updated;
+                    return updated;
+                  });
                   if ((event as any).round) setCurrentRound((event as any).round);
                   if ((event as any).maxRounds) setMaxRounds((event as any).maxRounds);
                 }
 
                 if (event.type === "tool_result") {
                   setAgentStatus(t("agent.processing", "Processing results..."));
-                  setLiveToolResults(prev => [...prev, event as ToolResultEvent]);
+                  setLiveToolResults(prev => {
+                    const updated = [...prev, event as ToolResultEvent];
+                    liveToolResultsRef.current = updated;
+                    return updated;
+                  });
                   setCompletedSteps(prev => prev + 1);
                 }
 
@@ -799,6 +816,23 @@ export default function AgentPage() {
                     }
                   }
 
+                  const preview = extractPreviewContent(accumulated);
+                  if (preview) {
+                    setPreviewContent(preview);
+                    setPreviewProjectUrl(null);
+                    setPreviewOpen(true);
+                  }
+
+                  const projUrl = extractProjectPreview(
+                    liveToolCallsRef.current,
+                    liveToolResultsRef.current
+                  );
+                  if (projUrl) {
+                    setPreviewProjectUrl(projUrl);
+                    setPreviewContent(null);
+                    setPreviewOpen(true);
+                  }
+
                   notify(t("agent.taskComplete", "Infinity completed your task"), {
                     body: accumulated.slice(0, 120) + (accumulated.length > 120 ? "..." : ""),
                     tag: "infinity-done",
@@ -825,6 +859,8 @@ export default function AgentPage() {
       setStreamingContent("");
       setLiveToolCalls([]);
       setLiveToolResults([]);
+      liveToolCallsRef.current = [];
+      liveToolResultsRef.current = [];
       setAgentStatus("");
       queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedConversation] });
     }
@@ -1023,6 +1059,18 @@ export default function AgentPage() {
                 {isGranted ? <Bell className="w-4 h-4 text-primary" /> : <BellOff className="w-4 h-4 text-muted-foreground" />}
               </Button>
             )}
+
+            {(previewContent || previewProjectUrl) && (
+              <Button
+                size="icon"
+                variant={previewOpen ? "default" : "ghost"}
+                onClick={() => setPreviewOpen(!previewOpen)}
+                title={previewOpen ? t("agent.hidePreview", "إخفاء المعاينة") : t("agent.showPreview", "عرض المعاينة")}
+                data-testid="button-toggle-preview"
+              >
+                <AppWindow className="w-4 h-4" />
+              </Button>
+            )}
           </div>
         </div>
 
@@ -1155,7 +1203,8 @@ export default function AgentPage() {
         </div>
       )}
 
-      <div className="flex-1 flex flex-col min-h-0" data-testid="agent-page">
+      <div className="flex-1 flex min-h-0" data-testid="agent-content-split">
+        <div className={`flex flex-col min-h-0 ${previewOpen ? "w-1/2" : "flex-1"} transition-all duration-300`} data-testid="agent-page">
         <ScrollArea className="flex-1">
           <div className={`max-w-3xl mx-auto p-6 space-y-6 ${workflowBarOpen ? "pb-20" : ""}`}>
             <div className="flex gap-3 mb-4" data-testid="entity-greeting-unified">
@@ -1353,6 +1402,15 @@ export default function AgentPage() {
             </div>
           </div>
         </div>
+      </div>
+
+        {previewOpen && (previewContent || previewProjectUrl) && (
+          <PreviewPanel
+            content={previewContent || ""}
+            projectUrl={previewProjectUrl || undefined}
+            onClose={() => setPreviewOpen(false)}
+          />
+        )}
       </div>
 
       <Sheet open={featuresDrawerOpen} onOpenChange={setFeaturesDrawerOpen}>
