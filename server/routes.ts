@@ -41,6 +41,7 @@ const OPEN_ROUTES = [
   "/api/infinity/status",
   "/api/infinity-model/info",
   "/api/tts/voices",
+  "/api/themes",
 ];
 
 export async function registerRoutes(
@@ -48,6 +49,19 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   setupTerminalWebSocket(httpServer, getSession());
+
+  app.get("/api/themes", (_req, res) => {
+    res.json([
+      { id: "gold", name: "Gold", nameAr: "ذهبي" },
+      { id: "ice", name: "Ice Blue", nameAr: "أزرق جليدي" },
+      { id: "emerald", name: "Emerald", nameAr: "زمردي" },
+      { id: "ruby", name: "Ruby", nameAr: "ياقوتي" },
+      { id: "violet", name: "Violet", nameAr: "بنفسجي" },
+      { id: "cyan", name: "Cyan", nameAr: "سماوي" },
+      { id: "rose", name: "Rose", nameAr: "وردي" },
+      { id: "orange", name: "Orange", nameAr: "برتقالي" },
+    ]);
+  });
 
   app.post("/api/lockdown/toggle", (req, res) => {
     const ip = req.ip || req.socket.remoteAddress || "unknown";

@@ -96,7 +96,9 @@ import {
   Volume2,
   VolumeX,
   ChevronUp,
+  Palette,
 } from "lucide-react";
+import { useTheme, COLOR_THEMES } from "@/components/theme-provider";
 import { Input } from "@/components/ui/input";
 import type { Conversation, Message } from "@shared/schema";
 import { useNotifications } from "@/hooks/use-notifications";
@@ -436,6 +438,7 @@ export default function AgentPage() {
   const [convDrawerOpen, setConvDrawerOpen] = useState(false);
   const [featuresDrawerOpen, setFeaturesDrawerOpen] = useState(false);
   const [workflowBarOpen, setWorkflowBarOpen] = useState(false);
+  const colorThemeActions = useTheme();
   const [, navigate] = useLocation();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -725,6 +728,17 @@ export default function AgentPage() {
                       agentsUsed: orch.agentsUsed || [],
                     } : null);
                   }
+
+                  const themeMatch = accumulated.match(/\[THEME:(\w+)\]/);
+                  if (themeMatch) {
+                    const themeId = themeMatch[1].toLowerCase();
+                    const validTheme = COLOR_THEMES.find(ct => ct.id === themeId);
+                    if (validTheme) {
+                      colorThemeActions.setColorTheme(themeId);
+                      toast({ title: `${t("agent.themeChanged", "Theme changed to")} ${validTheme.nameAr}` });
+                    }
+                  }
+
                   notify(t("agent.taskComplete", "Infinity completed your task"), {
                     body: accumulated.slice(0, 120) + (accumulated.length > 120 ? "..." : ""),
                     tag: "infinity-done",
@@ -1401,6 +1415,39 @@ export default function AgentPage() {
                       {entity.isMicOn ? t("common.on", "ON") : t("common.off", "OFF")}
                     </Badge>
                   </button>
+                </div>
+              </div>
+
+              <div data-testid="features-section-themes">
+                <div className="flex items-center gap-2 px-2 py-1.5 mb-1">
+                  <Palette className="w-3.5 h-3.5 text-primary" />
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                    {t("agent.themes", "Themes")}
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5 px-2">
+                  {COLOR_THEMES.map((ct) => (
+                    <button
+                      key={ct.id}
+                      onClick={() => colorThemeActions.setColorTheme(ct.id)}
+                      className={`flex flex-col items-center gap-1 rounded-lg p-2 transition-all ${
+                        colorThemeActions.colorTheme === ct.id
+                          ? "bg-primary/15 border border-primary/30 ring-1 ring-primary/20"
+                          : "hover:bg-muted border border-transparent"
+                      }`}
+                      data-testid={`theme-select-${ct.id}`}
+                    >
+                      <div
+                        className="w-6 h-6 rounded-full border-2"
+                        style={{
+                          background: ct.preview,
+                          borderColor: colorThemeActions.colorTheme === ct.id ? ct.preview : "transparent",
+                          boxShadow: colorThemeActions.colorTheme === ct.id ? `0 0 8px ${ct.preview}40` : "none",
+                        }}
+                      />
+                      <span className="text-[9px] text-muted-foreground">{ct.nameAr}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
