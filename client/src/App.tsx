@@ -4,16 +4,15 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Languages, Download, LogOut, Loader2, ArrowLeft, ArrowRight } from "lucide-react";
+import { Languages, Download, LogOut, Loader2, X } from "lucide-react";
 import { setLocale } from "@/lib/i18n";
 import { usePWA } from "@/hooks/use-pwa";
 import { useAuth } from "@/hooks/use-auth";
+import { AbsoluteCompass, getPanelTitle } from "@/components/absolute-compass";
 
 import LandingPage from "@/pages/landing";
 import PendingApproval from "@/pages/pending-approval";
@@ -41,17 +40,14 @@ import IntegrationsPage from "@/pages/integrations";
 import UsagePage from "@/pages/usage";
 import FrameworksPage from "@/pages/frameworks";
 import BuilderPage from "@/pages/builder";
-import HomePage from "@/pages/home";
 import InfinityEnginePage from "@/pages/infinity-engine";
 import TerminalPage from "@/pages/terminal";
 import KnowledgeBasePage from "@/pages/knowledge-base";
 import InventionsPage from "@/pages/inventions";
 
-function Router() {
+function PanelRouter() {
   return (
     <Switch>
-      <Route path="/" component={HomePage} />
-      <Route path="/agent" component={AgentPage} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/task/:id" component={TaskDetail} />
       <Route path="/audit" component={AuditLogs} />
@@ -74,7 +70,6 @@ function Router() {
       <Route path="/usage" component={UsagePage} />
       <Route path="/frameworks" component={FrameworksPage} />
       <Route path="/builder" component={BuilderPage} />
-      <Route path="/landing" component={LandingPage} />
       <Route path="/infinity-engine" component={InfinityEnginePage} />
       <Route path="/terminal" component={TerminalPage} />
       <Route path="/knowledge-base" component={KnowledgeBasePage} />
@@ -156,62 +151,134 @@ function UserMenu() {
   );
 }
 
-function BackButton() {
+function AuthenticatedApp() {
   const [location, navigate] = useLocation();
   const { i18n } = useTranslation();
-  const isRTL = i18n.language === "ar-SA";
-
-  if (location === "/") return null;
-
-  return (
-    <Button
-      size="icon"
-      variant="ghost"
-      onClick={() => navigate("/")}
-      data-testid="button-back"
-    >
-      {isRTL ? <ArrowRight className="w-4 h-4" /> : <ArrowLeft className="w-4 h-4" />}
-    </Button>
-  );
-}
-
-function AuthenticatedApp() {
-  const style = {
-    "--sidebar-width": "16rem",
-    "--sidebar-width-icon": "3rem",
-  };
+  const isArabic = i18n.language === "ar-SA";
+  const isICEView = location === "/" || location === "/agent";
 
   return (
-    <SidebarProvider defaultOpen={false} style={style as React.CSSProperties}>
-      <div className="flex w-full" style={{ height: "100dvh" }}>
-        <AppSidebar />
-        <div className="flex flex-col flex-1 min-w-0">
-          <header className="flex items-center justify-between gap-2 px-2 sm:px-3 py-1.5 border-b sticky top-0 z-50 bg-background" style={{ paddingTop: "max(0.375rem, env(safe-area-inset-top))" }}>
-            <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
-              <SidebarTrigger data-testid="button-sidebar-toggle" />
-              <BackButton />
-              <Link href="/" className="flex items-center cursor-pointer min-w-0" data-testid="link-header-home">
-                <span className="text-sm sm:text-base font-bold tracking-[0.2em] sm:tracking-[0.25em] cyber-shimmer-text truncate" style={{ fontFamily: "'Oxanium', 'Orbitron', sans-serif", letterSpacing: "0.2em" }} data-testid="text-header-logo">INFINITY</span>
-              </Link>
-            </div>
-            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-              <InstallButton />
-              <LanguageToggle />
-              <ThemeToggle />
-              <UserMenu />
-            </div>
-          </header>
-          <main className="flex-1 overflow-y-auto overflow-x-hidden">
-            <Router />
-          </main>
+    <div className="flex flex-col" style={{ height: "100dvh" }}>
+      <header
+        className="flex items-center justify-between gap-2 px-2 sm:px-3 py-1.5 border-b sticky top-0 z-50 bg-background"
+        style={{ paddingTop: "max(0.375rem, env(safe-area-inset-top))" }}
+      >
+        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+          <Link href="/" className="flex items-center cursor-pointer min-w-0" data-testid="link-header-home">
+            <span
+              className="text-sm sm:text-base font-bold tracking-[0.2em] sm:tracking-[0.25em] cyber-shimmer-text truncate"
+              style={{ fontFamily: "'Oxanium', 'Orbitron', sans-serif", letterSpacing: "0.2em" }}
+              data-testid="text-header-logo"
+            >
+              INFINITY
+            </span>
+          </Link>
+          {!isICEView && (
+            <span
+              className="text-[11px] sm:text-xs font-medium ms-2 sm:ms-3 px-2 py-0.5 rounded"
+              style={{
+                color: "hsl(43,76%,50%)",
+                background: "hsla(43,76%,50%,0.08)",
+                border: "1px solid hsla(43,76%,50%,0.15)",
+              }}
+              data-testid="text-panel-name"
+            >
+              {getPanelTitle(location, i18n.language)}
+            </span>
+          )}
         </div>
-      </div>
-    </SidebarProvider>
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+          {!isICEView && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => navigate("/")}
+              className="gap-1.5 text-xs"
+              style={{
+                borderColor: "hsla(43,76%,50%,0.3)",
+                color: "hsl(43,76%,50%)",
+              }}
+              data-testid="button-back-to-ice"
+            >
+              ← {isArabic ? "آيس" : "ICE"}
+            </Button>
+          )}
+          <InstallButton />
+          <LanguageToggle />
+          <ThemeToggle />
+          <UserMenu />
+        </div>
+      </header>
+
+      <main className="flex-1 relative overflow-hidden">
+        <div
+          className="absolute inset-0 transition-all duration-500"
+          style={!isICEView ? {
+            opacity: 0.08,
+            filter: "blur(12px)",
+            transform: "scale(0.96)",
+            pointerEvents: "none",
+          } : {}}
+        >
+          <AgentPage />
+        </div>
+
+        {!isICEView && (
+          <div className="absolute inset-0 z-40 flex items-center justify-center p-0 sm:p-4">
+            <div
+              className="w-full h-full sm:max-w-6xl sm:max-h-[92vh] sm:rounded-xl overflow-hidden flex flex-col"
+              style={{
+                border: "1px solid hsla(43,76%,50%,0.15)",
+                background: "hsl(0,0%,3%)",
+                boxShadow: "0 0 80px -15px hsla(43,76%,50%,0.12), 0 0 120px -30px hsla(43,76%,50%,0.08)",
+              }}
+              data-testid="panel-window"
+            >
+              <div
+                className="flex items-center justify-between px-4 py-2 border-b shrink-0"
+                style={{
+                  borderColor: "hsla(43,76%,50%,0.1)",
+                  background: "linear-gradient(180deg, hsl(0,0%,6%) 0%, hsl(0,0%,4%) 100%)",
+                }}
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(0,65%,50%)" }} />
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(45,90%,55%)" }} />
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(140,60%,45%)" }} />
+                  </div>
+                  <span
+                    className="text-sm font-semibold"
+                    style={{ color: "hsl(43,76%,50%)" }}
+                    data-testid="text-window-title"
+                  >
+                    {getPanelTitle(location, i18n.language)}
+                  </span>
+                </div>
+                <button
+                  onClick={() => navigate("/")}
+                  className="p-1.5 rounded-lg transition-colors hover:bg-white/5"
+                  data-testid="button-close-panel"
+                >
+                  <X className="w-4 h-4 text-[hsl(0,0%,40%)]" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto overflow-x-hidden">
+                <PanelRouter />
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <AbsoluteCompass />
+    </div>
   );
 }
 
 function AppContent() {
-  const { user, isLoading, isApproved, isPending, isRejected, needsCode } = useAuth();
+  const { user, isLoading, isApproved, needsCode } = useAuth();
 
   if (isLoading) {
     return (

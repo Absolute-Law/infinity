@@ -28,6 +28,9 @@ The system employs a React + TypeScript frontend built with Vite, TanStack Query
 - **Task Lifecycle**: Tasks transition through states: pending, planning, planned, confirming, executing, completed/failed/stopped/rejected/halted.
 - **Two-Phase Approval**: A critical workflow requiring plan approval (Phase A) and execution approval (Phase B) before execution.
 - **Risk Scoring**: Tasks are assigned a risk score from 0-100.
+- **Universal View (Single-Screen Architecture)**: The entire app is a single screen. ICE (AgentPage) is always rendered as the background/desktop. All other pages open as floating windows on top of ICE with a glass-morphism window frame (title bar with traffic lights, close button). No sidebar — navigation is via the Absolute Compass.
+- **Absolute Compass™**: A floating golden compass button at the bottom-center of the screen. Opens a full-screen overlay with 4 directional sections (North=Create, East=Build, South=Monitor, West=Control) arranged in a cross pattern with ICE at the center. Replaces the traditional sidebar navigation. Each direction groups related panels.
+- **Panel Window System**: When a compass item is clicked, the corresponding page opens as a floating window. ICE is blurred/dimmed behind it. Close button returns to full ICE view. Routes still work via wouter for deep-linking.
 - **UI/UX**: Bilingual UI (Arabic/English) with automatic RTL support, dark mode, and responsive design. Features a canvas-based animated infinity symbol as a widget avatar.
 - **PWA Support**: Includes a manifest, service worker for network-first caching, and an install prompt.
 - **Authentication & Admin Approval**: Uses Replit Auth (OpenID Connect). The first user is admin; subsequent users require admin approval.
