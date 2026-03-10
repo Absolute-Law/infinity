@@ -500,14 +500,13 @@
       "voiceSelection": "Voice Selection",
       "ttsEnabled": "Text-to-Speech",
       "gender": "Voice Gender",
-      "male": "Male",
       "female": "Female",
       "voiceLang": "Voice Language",
       "auto": "Auto-detect",
       "testVoice": "Test Voice",
       "neuralVoice": "Voice",
       "autoSelect": "Auto-select",
-      "engineInfo": "Powered by Azure Neural TTS + Groq - Female voices only (Arabic: Layla, Lulwa, Aisha, Noura / English: Diana, Hannah, Autumn)"
+      "engineInfo": "Powered by Groq Orpheus — Female voices only (Arabic: Lulwa, Aisha, Noura / English: Diana, Hannah, Autumn)"
     },
     "governance": {
       "title": "Governance Settings",

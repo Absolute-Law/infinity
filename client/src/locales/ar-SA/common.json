@@ -500,14 +500,13 @@
       "voiceSelection": "اختيار الصوت",
       "ttsEnabled": "تحويل النص لكلام",
       "gender": "نوع الصوت",
-      "male": "ذكر",
       "female": "أنثى",
       "voiceLang": "لغة الصوت",
       "auto": "اكتشاف تلقائي",
       "testVoice": "اختبار الصوت",
       "neuralVoice": "الصوت",
       "autoSelect": "اختيار تلقائي",
-      "engineInfo": "مدعوم بتقنية Azure Neural TTS + Groq — أصوات أنثوية فقط (عربي: ليلى، لؤلؤة، عائشة، نورة / إنجليزي: Diana, Hannah, Autumn)"
+      "engineInfo": "مدعوم بتقنية Groq Orpheus — أصوات أنثوية فقط (عربي: لؤلؤة، عائشة، نورة / إنجليزي: Diana, Hannah, Autumn)"
     },
     "governance": {
       "title": "إعدادات الحوكمة",

@@ -4,7 +4,7 @@ interface UseInfinityEntityOptions {
   onVoiceInput?: (transcript: string) => void;
   autoStart?: boolean;
   language?: string;
-  voiceGender?: "male" | "female";
+  voiceGender?: "female";
 }
 
 export interface VoiceInfo {
@@ -63,7 +63,7 @@ function cleanTextForSpeech(text: string): string {
   return cleaned;
 }
 
-function getVoiceSettings(): { gender: "male" | "female"; ttsEnabled: boolean; voiceLang: string; voiceId: string } {
+function getVoiceSettings(): { gender: "female"; ttsEnabled: boolean; voiceLang: string; voiceId: string } {
   try {
     const stored = localStorage.getItem("infinity-settings");
     if (stored) {
