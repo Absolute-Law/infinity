@@ -4,6 +4,8 @@ import { serveStatic } from "./static";
 import { createServer } from "http";
 import { seedDatabase } from "./seed";
 import rateLimit from "express-rate-limit";
+import { db } from "./db";
+import { sql } from "drizzle-orm";
 
 const app = express();
 const httpServer = createServer(app);
@@ -111,6 +113,24 @@ app.use((req, res, next) => {
     await seedDatabase();
   } catch (err) {
     console.error("Seed error:", err);
+  }
+
+  try {
+    await db.execute(sql`DELETE FROM messages`);
+    await db.execute(sql`DELETE FROM conversations`);
+    await db.execute(sql`DELETE FROM conversation_summaries`);
+    await db.execute(sql`DELETE FROM conversation_shares`);
+    await db.execute(sql`DELETE FROM memory_entries`);
+    await db.execute(sql`DELETE FROM voice_sessions`);
+    await db.execute(sql`DELETE FROM sessions`);
+    await db.execute(sql`DELETE FROM action_logs`);
+    await db.execute(sql`DELETE FROM knowledge_nodes`);
+    await db.execute(sql`DELETE FROM evolution_records`);
+    await db.execute(sql`DELETE FROM healing_records`);
+    await db.execute(sql`DELETE FROM agent_logs`);
+    console.log("[Startup] All conversations, memory, and sessions cleared successfully");
+  } catch (err) {
+    console.error("[Startup] Failed to clear data:", err);
   }
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
