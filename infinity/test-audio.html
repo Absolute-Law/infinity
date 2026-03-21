@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>اختبار صوت النموذج</title>
+<style>
+  body {font-family: Arial, sans-serif; text-align: center; margin-top: 50px;}
+  #level {font-size: 2rem; margin-top: 20px;}
+</style>
+</head>
+<body>
+<h1>اختبار الميكروفون</h1>
+<button id="startBtn">ابدأ الاختبار</button>
+<div id="level">المستوى: -</div>
+<script>
+let audioContext, analyser, dataArray, source;
+function init() {
+  document.getElementById('startBtn').addEventListener('click', start);
+}
+function start() {
+  navigator.mediaDevices.getUserMedia({ audio: true })
+    .then(stream => {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioContext.createAnalyser();
+      source = audioContext.createMediaStreamSource(stream);
+      source.connect(analyser);
+      analyser.fftSize = 256;
+      const bufferLength = analyser.frequencyBinCount;
+      dataArray = new Uint8Array(bufferLength);
+      checkAudioLevel();
+    })
+    .catch(err => {
+      console.error('خطأ في الوصول للميكروفون:', err);
+      alert('لا يمكن الوصول للميكروفون. تأكد من إعطاء الإذن.');
+    });
+}
+function checkAudioLevel() {
+  analyser.getByteFrequencyData(dataArray);
+  let sum = 0;
+  for (let i = 0; i < dataArray.length; i++) {
+    sum += dataArray[i];
+  }
+  const avg = sum / dataArray.length;
+  document.getElementById('level').textContent = 'المستوى: ' + Math.round(avg);
+  requestAnimationFrame(checkAudioLevel);
+}
+window.onload = init;
+window.init = init;
+window.checkAudioLevel = checkAudioLevel;
+</script>
+</body>
+</html>
